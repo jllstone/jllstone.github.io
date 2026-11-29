@@ -124,7 +124,7 @@
   ].join('\n');
   var FS = [
     'precision highp float;varying vec3 vN,vC,vW,vL;varying vec2 vE;uniform vec3 uCF;',
-    'uniform vec3 uKey,uKeyC,uSky,uGnd,uFogC;uniform vec4 uFog,uOpt,uDis,uTint;uniform vec3 uPL[6],uPC[6];uniform float uPR[6];uniform sampler2D uSM;uniform vec2 uSMs;',
+    'uniform vec3 uKey,uKeyC,uSky,uGnd,uFogC;uniform vec4 uFog,uOpt,uDis,uTint,uSeam;uniform vec3 uPL[6],uPC[6];uniform float uPR[6];uniform sampler2D uSM;uniform vec2 uSMs;',
     NOISE,
     'float unpack(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}',
     'float shadow(vec3 n){if(vL.x<0.||vL.x>1.||vL.y<0.||vL.y>1.)return 1.;float b=.0016+.0035*(1.-max(dot(n,uKey),0.));float s=0.;',
@@ -157,6 +157,11 @@
     'for(int i=0;i<6;i++){if(uPR[i]>0.){vec3 dl=uPL[i]-vW;float d=length(dl);float a=max(0.,1.-d/uPR[i]);a*=a;',
     '  float lam=max(dot(n,dl/d),0.)*.8+.2;c+=uPC[i]*a*lam*(mat>1.5&&mat<3.5?1.5:1.)*(mat>.5&&mat<1.5?1.2:1.)*base*1.4+uPC[i]*a*.06;}}',
     'c=mix(c,vC,e);',
+    // 冷暖双时空：金丝裂隙 u=x-z 左侧是师傅那年的窑火，右侧是阿蓝的霜夜
+    'if(uSeam.y>.5){float su=vW.x-vW.z-uSeam.x;float wk=1.-smoothstep(-.05,.05,su);',
+    '  vec3 wc=c*vec3(1.3,.74,.5)+vec3(.12,.035,0.)*(.7+.3*sin(uSeam.z*3.1+vW.y*5.+vW.x*2.));',
+    '  float fr=smoothstep(.5,.95,n.y)*smoothstep(.42,.78,vn(vW*7.3));vec3 cc=c*vec3(.8,.9,1.16)+vec3(0.,.015,.05);cc=mix(cc,vec3(.84,.92,1.),fr*.42);',
+    '  c=mix(cc,wc,wk);c=mix(c,vec3(1.,.87,.52),(1.-smoothstep(0.,.03,abs(su)))*.9);}',
     'float f=smoothstep(uFog.x,uFog.y,vW.y);c=mix(uFogC,c,mix(.25+.75*f,1.,e*.6));',
     'float al=smoothstep(uFog.z,uFog.w,vW.y)*uOpt.y*uTint.a;',
     'gl_FragColor=vec4(c*al,al);}'
@@ -187,7 +192,7 @@
       return o;
     };
     var common = ['uM', 'uCen', 'uSc', 'uLX', 'uLY', 'uLZ', 'uLS', 'uCR', 'uCU', 'uCF'];
-    this.P = mk(VS, FS, common.concat(['uKey', 'uKeyC', 'uSky', 'uGnd', 'uFogC', 'uFog', 'uOpt', 'uDis', 'uTint', 'uPL', 'uPC', 'uPR', 'uSM', 'uSMs']));
+    this.P = mk(VS, FS, common.concat(['uKey', 'uKeyC', 'uSky', 'uGnd', 'uFogC', 'uFog', 'uOpt', 'uDis', 'uTint', 'uSeam', 'uPL', 'uPC', 'uPR', 'uSM', 'uSMs']));
     this.SP = mk(SVS, SFS, common);
     // 阴影贴图
     this.smN = 2048;
@@ -252,7 +257,7 @@
     for (var k2 = 0; k2 < 8; k2++) gl.disableVertexAttribArray(k2);
     gl.useProgram(P.pr); setCommon(P);
     gl.uniform3fv(u.uKey, norm(v.key)); gl.uniform3fv(u.uKeyC, v.keyC); gl.uniform3fv(u.uSky, v.sky); gl.uniform3fv(u.uGnd, v.gnd); gl.uniform3fv(u.uFogC, v.fogC);
-    gl.uniform4fv(u.uFog, v.fog);
+    gl.uniform4fv(u.uFog, v.fog); gl.uniform4f(u.uSeam, v.seam !== undefined && v.seam !== null ? v.seam : 0, v.seam !== undefined && v.seam !== null ? 1 : 0, v.time || 0, 0);
     var pl = [], pc = [], pr = [];
     for (i = 0; i < 6; i++) { var L = v.lights[i]; if (L) { pl.push(L.p[0], L.p[1], L.p[2]); pc.push(L.c[0], L.c[1], L.c[2]); pr.push(L.r); } else { pl.push(0, 0, 0); pc.push(0, 0, 0); pr.push(0); } }
     gl.uniform3fv(u.uPL, pl); gl.uniform3fv(u.uPC, pc); gl.uniform1fv(u.uPR, pr);

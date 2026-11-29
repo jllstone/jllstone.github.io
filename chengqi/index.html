@@ -89,12 +89,14 @@ body.opening #chapter,body.opening #bre,body.opening #who,body.opening #hint{dis
 
 /* 终章：文字落在叠合成形的大器下方，史实退为角标 */
 #finale{justify-content:flex-end;padding:0 24px max(18px,env(safe-area-inset-bottom));color:#efe8da;pointer-events:none}
-#finale.on{pointer-events:auto}
+#finale.on{pointer-events:none}#finale.on .f-btns button{pointer-events:auto}
 .f-big{font-size:clamp(26px,4vw,40px);font-weight:400;letter-spacing:.5em;padding-left:.5em;text-shadow:0 0 18px rgba(255,248,236,.9);opacity:0}
-.f-sub{font-size:clamp(14px,2vw,17px);letter-spacing:.4em;padding-left:.4em;color:#e8c46a;opacity:0}
+.f-sub{font-size:clamp(24px,4.2vw,36px);letter-spacing:.42em;padding-left:.42em;color:#efe8da;text-shadow:0 0 18px rgba(255,236,200,.5);opacity:0}
+.f-tip{margin-top:10px;font-size:11px;letter-spacing:.18em;line-height:1.8;text-align:center;max-width:26em;color:rgba(239,232,218,.6);opacity:0}
+#finale.on .f-tip{animation:rise 1.4s ease .9s forwards}
 #finale.on .f-big{animation:rise 1.6s ease .3s forwards}
 #finale.on .f-sub{animation:rise 1.4s ease .2s forwards}
-.f-btns{margin-top:18px;display:flex;gap:18px;opacity:0}
+.f-btns{margin-top:18px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;opacity:0}
 #finale.on .f-btns{animation:rise 1.4s ease 1.2s forwards}
 .f-btns button{font-size:13px;font-weight:700;letter-spacing:.4em;padding:10px 16px 10px calc(16px + .4em);border:1px solid rgba(232,196,106,.45);color:#efe8da}
 .f-cred{margin-top:16px;max-width:min(34em,100%);text-align:center;font-size:10px;line-height:1.8;letter-spacing:.1em;opacity:0}
@@ -157,13 +159,13 @@ body.cap #hud,body.cap #who,body.cap #hint,body.cap #endline{display:none}
   </section>
 
   <section id="finale" class="screen">
-    <p class="f-sub">窑火重燃，一脉接续。</p>
-    <div class="f-btns"><button id="again">再走一遍</button><button id="pick">选章</button></div>
-    <p class="f-cred">景泰蓝，即铜胎掐丝珐琅，明代景泰年间技艺成熟，因而得名。一九五一年，梁思成、林徽因组织抢救，请回改行多年的老艺人。二〇〇六年，景泰蓝制作技艺列入第一批国家级非物质文化遗产名录。谨以此作，致敬所有守着火的人。</p>
+    <p class="f-sub">器，成了。</p>
+    <p class="f-tip">瓶身上的金丝与蓝釉，是你这一程走过的路。拖动，转一转它。</p>
+    <div class="f-btns"><button id="savev">存下这只器</button><button id="again">再走一遍</button><button id="pick">选章</button></div>
   </section>
 
   <section id="levels" class="screen solid">
-    <h2>七道工序</h2>
+    <h2>七幕 · 六道工序</h2>
     <div id="lvlist"></div>
     <button id="lvclose">返回</button>
   </section>

@@ -97,25 +97,25 @@
     { mode: 'yu', root: 57, bpm: 54, lead: 'xun', drone: [45, 52], wind: 1, beatsPerBar: 4,
       A: [[5, 3], [4, 1], [3, 2], [2, 2], [3, 4], [null, 2], [2, 1], [1, 1], [0, 2], [1, 2], [0, 6]],
       B: [[2, 2], [3, 2], [5, 3], [6, 1], [5, 4], [3, 2], [4, 2], [3, 2], [2, 2], [1, 4], [null, 4]] },
-    { mode: 'gong', root: 50, bpm: 60, lead: 'bell', drone: [38, 45], perc: 'hammer', beatsPerBar: 4,
+    { mode: 'gong', root: 50, bpm: 60, lead: 'cu', drone: [38, 45], perc: 'hammer', beatsPerBar: 4,
       A: [[5, 2], [7, 2], [8, 4], [7, 2], [5, 2], [6, 4], [5, 2], [3, 2], [4, 4], [null, 4]],
       B: [[8, 2], [9, 2], [10, 4], [8, 2], [7, 2], [5, 4], [7, 2], [6, 2], [5, 6], [null, 2]] },
-    { mode: 'zhi', root: 55, bpm: 64, lead: 'qin', drone: [43, 50], beatsPerBar: 4, arp: 'qin',
+    { mode: 'zhi', root: 55, bpm: 64, lead: 'pluck', drone: [43, 50], beatsPerBar: 4, arp: 'pluckLo',
       A: [[5, 1], [6, 1], [7, 2, 2], [6, 2], [5, 1], [4, 1], [5, 4], [7, 1], [8, 1], [9, 2, -2], [7, 2], [6, 4], [null, 2]],
       B: [[9, 2], [8, 1], [7, 1], [8, 2, 2], [7, 2], [5, 2], [6, 2], [7, 4], [5, 2], [4, 2], [5, 4], [null, 2]] },
     { mode: 'gong', root: 55, bpm: 72, lead: 'qin', drone: [43, 50], beatsPerBar: 4, arp: 'qinUp',
       A: [[5, 1], [7, 1], [8, 1], [9, 1], [10, 2], [9, 2], [8, 2], [7, 1], [8, 1], [9, 4], [null, 2], [7, 1], [8, 1], [10, 2], [9, 2], [7, 4]],
       B: [[10, 2], [11, 2], [12, 3], [11, 1], [10, 2], [9, 2], [8, 4], [9, 2], [7, 2], [8, 6], [null, 2]] },
-    { mode: 'yu', root: 52, bpm: 58, lead: 'xun', drone: [40, 47, 52], perc: 'heart', beatsPerBar: 4, tense: 1,
+    { mode: 'yu', root: 52, bpm: 58, lead: 'none', drone: [40, 47, 52], perc: 'heart', roar: 1, beatsPerBar: 4, tense: 1,
       A: [[5, 4], [6, 2], [5, 2], [3, 4], [4, 4], [3, 2], [2, 2], [0, 6], [null, 2]],
       B: [[7, 4], [8, 2], [7, 2], [6, 3], [5, 1], [3, 4], [2, 2], [3, 2], [5, 6], [null, 2]] },
-    { mode: 'shang', root: 50, bpm: 50, lead: 'qin', drone: [38, 45], beatsPerBar: 4,
+    { mode: 'shang', root: 50, bpm: 50, lead: 'qing', drone: [38, 45], sand: 1, beatsPerBar: 4,
       A: [[5, 2], [null, 1], [7, 1], [8, 3, -2], [7, 1], [5, 4], [null, 2], [6, 2], [5, 1], [4, 1], [3, 4, 2], [null, 4]],
       B: [[8, 2], [9, 2], [10, 4, -2], [8, 2], [7, 2], [8, 4], [null, 2], [7, 1], [6, 1], [5, 6], [null, 2]] },
     { mode: 'yu', root: 57, bpm: 60, lead: 'duo', drone: [45, 52], beatsPerBar: 4, bells: 1,
       A: [[5, 2], [7, 2], [8, 4], [null, 4], [7, 2], [8, 2], [10, 4], [null, 4]],
       B: [[10, 2], [8, 2], [7, 4], [null, 4], [8, 2], [7, 2], [5, 6], [null, 2]] },
-    { mode: 'gong', root: 55, bpm: 76, lead: 'xiao', drone: [43, 50, 55], perc: 'warm', beatsPerBar: 4, arp: 'qinUp', bells: 1,
+    { mode: 'gong', root: 55, bpm: 76, lead: 'xiao', double: 'qin', drone: [43, 50, 55], perc: 'warm', beatsPerBar: 4, arp: 'qinUp', bells: 1,
       A: [[7, 2], [8, 1], [9, 1], [10, 2], [9, 1], [8, 1], [7, 2], [5, 2], [7, 4], [8, 2], [10, 2], [12, 4], [11, 2], [10, 2], [9, 4], [null, 4]],
       B: [[12, 2], [11, 1], [10, 1], [9, 2], [10, 2], [12, 4], [10, 2], [9, 2], [8, 2], [7, 2], [8, 2], [9, 2], [10, 8]] }
   ];
@@ -128,6 +128,8 @@
       seq.forEach(function (s, idx) {
         var bt = off + s[0]; if (bt < b0 || bt >= b1 || s[1][0] === null) return;
         var d = s[1][0] + (s[2] === 3 && idx % 3 === 1 ? 1 : 0), m = deg(S.mode, S.root, d);
+        if (S.lead === 'none') return;
+        if (S.double) out.push([bt, S.double, m - 12, s[1][1], 0.55, s[1][2] || 0]);
         if (S.lead === 'duo') out.push([bt, (Math.floor(s[0] / 8) % 2) ? 'xun' : 'xiao', (Math.floor(s[0] / 8) % 2) ? m - 12 : m, s[1][1], 0.9]);
         else out.push([bt, S.lead, m, s[1][1], 0.9, s[1][2] || 0]);
       });
@@ -144,9 +146,12 @@
         if (S.perc === 'hammer' && (inb === 0 || (inb === 2 && r < 0.5))) out.push([bt3 + (inb === 2 ? 0.5 : 0), 'hammer', 1100 + (bar % 3) * 140, 0.5, inb === 0 ? 0.5 : 0.3]);
         if (S.perc === 'heart' && inb === 0) { out.push([bt3, 'drum', 70, 1, 0.42]); out.push([bt3 + 0.36, 'drum', 64, 1, 0.26]); }
         if (S.perc === 'warm' && (inb === 0 || inb === 2)) out.push([bt3, 'drum', inb ? 120 : 95, 1, inb ? 0.25 : 0.4]);
+        if (S.arp === 'pluckLo' && b % 2 === 0) { out.push([bt3, 'pluck', deg(S.mode, S.root, [0, 3, 2, 4][(b / 2) % 4] + (bar % 2 ? 1 : 0)), 1, 0.45]); continue; }
         if (S.arp && b % 2 === 0) { var steps = S.arp === 'qinUp' ? [0, 2, 3, 4] : [0, 3, 2, 4]; out.push([bt3, 'arp', deg(S.mode, S.root - 12, steps[(b / 2) % 4] + (bar % 2 ? 1 : 0)), 2, 0.4]); }
         if (S.bells && b % 8 === 6 && r < 0.7) out.push([bt3 + 0.5, 'bellhi', deg(S.mode, S.root + 12, Math.floor(r * 5)), 2, 0.35]);
         if (S.wind && b % 16 === 0) out.push([bt3, 'wind', 0, 16, 0.5]);
+        if (S.roar && b % 8 === 0) out.push([bt3, 'roar', 0, 8, 0.6]);
+        if (S.sand && b % 2 === 1) out.push([bt3 + 0.25, 'sand', 0, 1.2, 0.3 + 0.3 * r]);
       }
     }
     return out;
@@ -156,6 +161,11 @@
     if (k === 'qin') qin(b, n[2], t, n[3] * spb, mus, 0.72 * v, n[5]);
     else if (k === 'arp') qin(b, n[2], t, n[3] * spb, mus, 0.32 * v);
     else if (k === 'bell') bell(b, n[2] - 12, t, mus, 0.24 * v, 3.6);
+    else if (k === 'cu') { bell(b, n[2] - 12, t, mus, 0.16 * v, 1.1); drum(b, t, mus, 0.07 * v, 140); noiseSrc(b, t, 0.06, mus, 0.05 * v, 'bandpass', 2400, 3); } // 闷铜锤：短促的铜响 + 一记闷击
+    else if (k === 'pluck') { var pf = mtof(n[2] + 12), ps = b.ctx.createBufferSource(), pg = b.ctx.createGain(); ps.buffer = ksBuf(b, pf, 1.6, 1); pg.gain.setValueAtTime(0.32 * v, t); pg.gain.setTargetAtTime(0.0001, t + 0.25, 0.22); ps.connect(pg); pg.connect(mus); ps.start(t); ps.stop(t + 1.7); osc(b, 'sine', pf * 3.01, t, 0.25, mus, 0.03 * v); } // 金属拨丝
+    else if (k === 'qing') qing(b, n[2] + 12, t, mus, 0.09 * v);
+    else if (k === 'roar') { var ro = noiseSrc(b, t, n[3] * spb, mus, 0.06 * v, 'lowpass', 160, 0.9, n[3] * spb * 0.45); ro.f.frequency.linearRampToValueAtTime(320, t + n[3] * spb * 0.5); ro.f.frequency.linearRampToValueAtTime(140, t + n[3] * spb); } // 窑火呼啸
+    else if (k === 'sand') { var sd = noiseSrc(b, t, n[3] * spb * 0.6, mus, 0.022 * v, 'bandpass', 2600, 0.8, n[3] * spb * 0.25); sd.f.frequency.linearRampToValueAtTime(1800, t + n[3] * spb * 0.6); } // 沙沙磨石
     else if (k === 'bellhi') bell(b, n[2], t, mus, 0.07 * v, 2.2);
     else if (k === 'xun' || k === 'xiao') wind(b, n[2], t, n[3] * spb * 0.92, mus, (k === 'xun' ? 0.085 : 0.1) * v, k);
     else if (k === 'pad') pad(b, n[2], t, n[3] * spb, mus, (n[2].length > 2 ? 0.009 : 0.014) * v);
@@ -202,6 +212,12 @@
     reignite: function (b, t) { var o = out(b, 1, 0.8); drum(b, t, o, 0.32, 70); drum(b, t + 0.5, o, 0.26, 80); var w = noiseSrc(b, t, 2.6, o, 0.06, 'lowpass', 300, 0.6, 1); w.f.frequency.linearRampToValueAtTime(1400, t + 2.4); pad(b, [43, 50, 55, 59, 62], t + 0.3, 3, o, 0.012); },
     card: function (b, t, ch) { var S = SONGS[ch], o = out(b, 1, 1); qing(b, deg(S.mode, S.root, 5), t, o, 0.1); bell(b, deg(S.mode, S.root - 12, 0), t + 0.05, o, 0.12, 4); },
     finale: function (b, t) { var o = out(b, 1, 1); [0, 2, 4, 5, 7, 9, 10].forEach(function (d, i) { bell(b, deg('gong', 55, d), t + i * 0.42, o, 0.12, 4); qin(b, deg('gong', 43, d), t + i * 0.42, 2, o, 0.16); }); pad(b, [43, 50, 55, 59], t, 6, o, 0.012); },
+    seam: function (b, t, warmSide) { var o = out(b, 1, 0.7), w = noiseSrc(b, t, 0.9, o, 0.05, warmSide ? 'lowpass' : 'highpass', warmSide ? 260 : 3200, 0.8, 0.25); if (warmSide) { w.f.frequency.linearRampToValueAtTime(520, t + 0.5); drum(b, t + 0.05, o, 0.12, 60); } else { [0, 2, 4].forEach(function (d, i) { bell(b, deg('yu', 81, d), t + 0.08 + i * 0.07, o, 0.025, 2); }); } },
+    knock: function (b, t, k) { var o = out(b, 1, 0.5); hammer(b, t, o, 0.09, 900 + (k % 3) * 160); drum(b, t, o, 0.06, 150); },
+    tremble: function (b, t) { var o = out(b, 1, 0.3); for (var i = 0; i < 6; i++) osc(b, 'triangle', 150 + (i % 2) * 14, t + i * 0.055, 0.05, o, 0.07); },
+    steady: function (b, t) { var S = SONGS[cur.ch], o = out(b, 1, 0.9); drum(b, t, o, 0.18, 90); [0, 2, 4, 7].forEach(function (d, i) { qin(b, deg(S.mode, S.root, d + 5), t + 0.1 + i * 0.12, 1.4, o, 0.18); }); },
+    shell: function (b, t, k) { var o = out(b, 1, 0.6); if (k) { bell(b, 45, t, o, 0.12, 2.4); var w = noiseSrc(b, t, 0.7, o, 0.05, 'bandpass', 700, 1.4, 0.3); w.f.frequency.linearRampToValueAtTime(1600, t + 0.6); } else osc(b, 'triangle', 220, t, 0.06, o, 0.04); },
+    orbit: function (b, t, top) { var o = out(b, 1, 0.8); if (top) { [0, 2, 4, 5, 7].forEach(function (d, i) { bell(b, deg('zhi', 79, d), t + i * 0.06, o, 0.03, 2.4); }); } else osc(b, 'sine', 660, t, 0.1, o, 0.025); },
     ui: function (b, t) { var o = out(b, 1, 0.4); osc(b, 'sine', 1320, t, 0.12, o, 0.03); },
     titleForm: function (b, t) { var o = out(b, 1, 0.9); for (var i = 0; i < 12; i++) { var x = b.ctx.createOscillator(), g = b.ctx.createGain(), tt = t + 0.4 + i * 0.13; x.type = 'sine'; x.frequency.setValueAtTime(1600 + i * 90, tt); x.frequency.exponentialRampToValueAtTime(3400 + i * 120, tt + 0.16); env(g, tt, 0.004, 0.022, 0.3); x.connect(g); g.connect(o); x.start(tt); x.stop(tt + 0.4); }
       [0, 2, 4, 7, 9].forEach(function (d, i) { qing(b, deg('gong', 67, d), t + 1.9 + i * 0.16, o, 0.05); }); var w = noiseSrc(b, t + 2.7, 1.0, o, 0.05, 'lowpass', 300, 0.6, 0.4); w.f.frequency.linearRampToValueAtTime(1200, t + 3.5); bell(b, 43, t + 3.7, o, 0.2, 5); bell(b, deg('gong', 67, 4), t + 4.0, o, 0.06, 3); },
