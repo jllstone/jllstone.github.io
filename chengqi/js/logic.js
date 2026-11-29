@@ -52,13 +52,14 @@
   function tDirI(p, st, d) { return p.kind === 'rot' ? rot90(d, p.axis, st) : [d[0], d[1], d[2]]; }
 
   function build(def) {
-    var W = { def: def, parts: [], byId: {}, nodes: [], start: null, start2: null, chars: [], haloR: def.haloR || 2.3 };
+    var W = { def: def, parts: [], byId: {}, nodes: [], start: null, start2: null, chars: [], haloR: def.haloR || 2.3,
+      view: 'iso', seam: def.seam ? def.seam.at : null };
     def.parts.forEach(function (pd) {
       var p = {
         id: pd.id, kind: pd.kind || 'static', axis: pd.axis || 'y', pivot: pd.pivot || [0, 0, 0],
         min: pd.min, max: pd.max, state: pd.state || 0, val: pd.state || 0,
         handles: pd.handles || [], follow: pd.follow || null, hold: pd.hold || null,
-        collapse: pd.collapse || null, glaze: pd.glaze || null, filled: !!(pd.glaze && pd.glaze.filled), onlyA: !!pd.onlyA, rough: !!pd.rough, polished: false,
+        collapse: pd.collapse || null, glaze: pd.glaze || null, temper: !!pd.temper, steady: pd.steady || null, filled: !!(pd.glaze && pd.glaze.filled), onlyA: !!pd.onlyA, rough: !!pd.rough, polished: false,
         def: pd, cells: [], nodes: []
       };
       (pd.boxes || []).forEach(function (b) {
@@ -97,7 +98,26 @@
     return W;
   }
 
-  function partOpen(p) { return (!p.glaze || p.filled) && (!p.rough || p.polished); }
+  function partOpen(p, W) { return (!p.glaze || p.filled) && (!p.rough || p.polished) && !(W && p.temper && warm(W, p)); }
+  // 冷暖双时空：金丝裂隙在 u = x - z = W.seam 处；u 小于它的一侧是师傅的火（过去），另一侧是阿蓝的霜夜（现在）
+  function uOf(p) { var c = p.def.temperAt || p.pivot; return c[0] - c[2]; }
+  function warm(W, p) { return W.seam !== null && uOf(p) < W.seam; }
+  // 裂隙能否挪到 s：有人站着的铜丝桥不能被烧软
+  function canSeam(W, s) {
+    for (var i = 0; i < W.parts.length; i++) {
+      var p = W.parts[i]; if (!p.temper || !anyOn(W, p)) continue;
+      if ((uOf(p) < s) !== warm(W, p)) return false;
+    }
+    return true;
+  }
+  // 师傅的颤杆：要阿蓝走到他身边扶住，才稳得住
+  function steadyOK(W, p) {
+    var sd = p.steady; if (!sd) return true;
+    var m = W.chars[1], a = W.chars[0], eq = function (n, c) { return n && n.cell && n.cell[0] === c[0] && n.cell[1] === c[1] && n.cell[2] === c[2]; };
+    if (!eq(m, sd.m)) return false;
+    for (var i = 0; i < sd.a.length; i++) if (eq(a, sd.a[i])) return true;
+    return false;
+  }
   function occupied(W, n) { for (var i = 0; i < W.chars.length; i++) if (W.chars[i] === n) return true; return false; }
   function inHalos(W, n) {
     if (W.chars.length < 2) return false;
@@ -113,13 +133,13 @@
   function settle(W) {
     var occ = {}, flat = {}, stairs = {}, i, n, p, wc;
     W.parts.forEach(function (p) {
-      if (!partOpen(p) && (p.glaze)) return; // 未灌釉的丝格是镂空的，不占体积
+      if (!partOpen(p, W) && (p.glaze || p.temper)) return; // 未灌釉的丝格是镂空的、烧软的铜丝不成桥：都不占体积
       p.cells.forEach(function (c) { var w = tCell(p, p.state, c); occ[key(w[0], w[1], w[2])] = 1; });
     });
     for (i = 0; i < W.nodes.length; i++) {
       n = W.nodes[i]; p = n.part; wc = tCell(p, p.state, n.c);
       var wn = tDirI(p, p.state, n.n);
-      n.cell = wc; n.adj = []; n.active = wn[1] === 1 && wc[1] >= -1 && partOpen(p) && !n.hollow;
+      n.cell = wc; n.adj = []; n.active = wn[1] === 1 && wc[1] >= -1 && partOpen(p, W) && !n.hollow;
       if (n.stair) { n.dir = tDirI(p, p.state, n.stair); n.stand = [wc[0], wc[1], wc[2]]; if (n.active) stairs[key(wc[0], wc[1], wc[2])] = n; }
       else {
         n.stand = [wc[0], wc[1] + 0.5, wc[2]];
@@ -182,15 +202,25 @@
       var g = W.parts[i]; if (!g.glaze || !g.filled || !anyOn(W, g)) continue;
       for (var k = 0; k < g.glaze.need.length; k++) if (g.glaze.need[k][0] === part.id) return true;
     }
+    if (part.temper && !warm(W, part)) return true; // 冷下来的铜丝是硬的
+    if (part.steady && !steadyOK(W, part)) return true;
     if (part.kind !== 'rot' || part.axis === 'y') return false;
     for (i = 0; i < W.chars.length; i++) if (W.chars[i] && W.chars[i].part === part) return true;
     return false;
   }
-  function needsMet(W, p) { for (var i = 0; i < p.glaze.need.length; i++) { var nd = p.glaze.need[i]; if (W.byId[nd[0]].state !== nd[1]) return false; } return true; }
+  // need 项：[丝id, 状态]，或 ['view','top']——只有正顶视图里，不同高度的金丝才在投影里闭成圈
+  function needsMet(W, p, noView) {
+    for (var i = 0; i < p.glaze.need.length; i++) {
+      var nd = p.glaze.need[i];
+      if (nd[0] === 'view') { if (!noView && W.view !== nd[1]) return false; continue; }
+      if (W.byId[nd[0]].state !== nd[1]) return false;
+    }
+    return true;
+  }
   // 金丝一离开，丝格里的釉就散回空框；返回散掉的丝格
   function drain(W) {
     var out = [];
-    W.parts.forEach(function (p) { if (p.glaze && p.filled && p.glaze.need.length && !needsMet(W, p)) { p.filled = false; out.push(p); } });
+    W.parts.forEach(function (p) { if (p.glaze && p.filled && p.glaze.need.length && !needsMet(W, p, true)) { p.filled = false; out.push(p); } });
     if (out.length) settle(W);
     return out;
   }
@@ -216,7 +246,7 @@
   // 丝格是否已合拢、可以灌釉
   function canFill(W, p) { return !!(p.glaze && !p.filled && needsMet(W, p)); }
 
-  var api = { build: build, settle: settle, path: path, edge: edge, locked: locked, anyOn: anyOn, followTarget: followTarget, canFill: canFill, drain: drain, needsMet: needsMet,
+  var api = { partOpen: partOpen, warm: warm, uOf: uOf, canSeam: canSeam, steadyOK: steadyOK, build: build, settle: settle, path: path, edge: edge, locked: locked, anyOn: anyOn, followTarget: followTarget, canFill: canFill, drain: drain, needsMet: needsMet,
     occupied: occupied, scr: scr, tPoint: tPoint, tCell: tCell, rot90: rot90, AXV: AXV, key: key };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SY_LOGIC = api;
 })(typeof window !== 'undefined' ? window : this);
