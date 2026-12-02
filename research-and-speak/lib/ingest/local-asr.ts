@@ -65,7 +65,60 @@ function macPythonUserBins(bin: string) {
   }
 }
 
+const LOCAL_ASR_ENV_KEYS = [
+  "YTDLP_COOKIES",
+  "YT_DLP_COOKIES",
+  "YTDLP_COOKIES_FROM_BROWSER",
+  "YT_DLP_COOKIES_FROM_BROWSER",
+  "YT_DLP_PATH",
+  "FFMPEG_PATH",
+  "WHISPER_CPP_CLI",
+  "WHISPER_CPP_MODEL",
+  "WHISPER_CPP_MODEL_PATH",
+] as const
+
+/** Next may not surface every .env key to route handlers; read them from disk. */
+function ensureLocalAsrEnvFromFiles() {
+  for (const name of [".env.local", ".env"] as const) {
+    const file = join(ROOT, name)
+    if (!existsSync(file)) continue
+    let raw = ""
+    try {
+      raw = readFileSync(file, "utf8")
+    } catch {
+      continue
+    }
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim()
+      if (!trimmed || trimmed.startsWith("#")) continue
+      const eq = trimmed.indexOf("=")
+      if (eq <= 0) continue
+      const key = trimmed.slice(0, eq).trim()
+      if (
+        !LOCAL_ASR_ENV_KEYS.includes(
+          key as (typeof LOCAL_ASR_ENV_KEYS)[number],
+        )
+      ) {
+        continue
+      }
+      let value = trimmed.slice(eq + 1).trim()
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1)
+      }
+      // Prefer explicit process env; otherwise fill from file.
+      if (!process.env[key]?.trim()) {
+        process.env[key] = value
+      }
+    }
+  }
+}
+
 export function resolveLocalAsrPaths() {
+  ensureLocalAsrEnvFromFiles()
+
   const ytDlp =
     process.env.YT_DLP_PATH?.trim() ||
     firstExisting([
