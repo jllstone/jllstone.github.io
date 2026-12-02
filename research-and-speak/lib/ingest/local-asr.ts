@@ -51,12 +51,28 @@ function which(bin: string) {
   return null
 }
 
+function macPythonUserBins(bin: string) {
+  const home = process.env.HOME || ""
+  if (!home) return [] as string[]
+  const root = join(home, "Library/Python")
+  if (!existsSync(root)) return []
+  try {
+    return readdirSync(root)
+      .map((ver) => join(root, ver, "bin", bin))
+      .filter((p) => existsSync(p))
+  } catch {
+    return []
+  }
+}
+
 export function resolveLocalAsrPaths() {
   const ytDlp =
     process.env.YT_DLP_PATH?.trim() ||
     firstExisting([
       which("yt-dlp") || "",
       join(process.env.HOME || "", ".local/bin/yt-dlp"),
+      ...macPythonUserBins("yt-dlp"),
+      join(process.env.HOME || "", "bin/yt-dlp"),
       "/usr/local/bin/yt-dlp",
       "/opt/homebrew/bin/yt-dlp",
     ])
@@ -65,6 +81,7 @@ export function resolveLocalAsrPaths() {
     process.env.FFMPEG_PATH?.trim() ||
     firstExisting([
       which("ffmpeg") || "",
+      join(process.env.HOME || "", "bin/ffmpeg"),
       "/usr/bin/ffmpeg",
       "/opt/homebrew/bin/ffmpeg",
       "/usr/local/bin/ffmpeg",
