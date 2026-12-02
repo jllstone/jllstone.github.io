@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Research &amp; Speak — 问题与上下文交接</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --card: #ffffff;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --line: rgba(0,0,0,.08);
+      --code: #f0f0f2;
+      --accent: #0071e3;
+    }
+    body {
+      margin: 0;
+      font-family: "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      background: linear-gradient(180deg, #eef1f6, var(--bg) 240px);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    main {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 24px;
+      padding: 36px 40px;
+      box-shadow: 0 10px 40px rgba(0,0,0,.06);
+    }
+    h1 { font-size: 2rem; letter-spacing: -0.03em; margin-top: 0; }
+    h2 { font-size: 1.35rem; margin-top: 2.2rem; letter-spacing: -0.02em; }
+    h3 { font-size: 1.1rem; margin-top: 1.6rem; }
+    p, li { color: var(--text); }
+    .muted, blockquote { color: var(--muted); }
+    blockquote {
+      margin: 1rem 0;
+      padding: 12px 16px;
+      background: var(--bg);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9em;
+      background: var(--code);
+      padding: 0.1em 0.35em;
+      border-radius: 6px;
+    }
+    pre {
+      background: #1d1d1f;
+      color: #f5f5f7;
+      padding: 16px 18px;
+      border-radius: 14px;
+      overflow-x: auto;
+    }
+    pre code { background: transparent; color: inherit; padding: 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0 1.5rem;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--bg); }
+    a { color: var(--accent); }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+    .banner {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="card">
+      <p class="banner">交接文档 · 不含 API Key · 与 handoff-context.md 同源</p>
+      <h1>Research &amp; Speak — 问题与上下文交接</h1>
+<blockquote><p>日期：2026-12-02（Asia/Shanghai）  </p></blockquote>
+<blockquote><p>用途：给同事快速了解当前进度、已知坑、本机跑通方式  </p></blockquote>
+<blockquote><p><strong>安全：本文与代码包均不含真实 API Key。请各自使用自己的密钥，写入本机 <code>.env</code>，勿提交仓库。</strong></p></blockquote>
+<hr/>
+<h2>1. 项目是什么</h2>
+<p><strong>Research &amp; Speak</strong>：中文界面的英语口语练习演示（AI Agents 主题）。</p>
+<p>典型路径：</p>
+<ul><li>内容包 / 搜索 / <strong>切片台</strong>导入材料  </li><li>切片保存到 <strong>听力</strong> 跟读  </li><li><strong>学习台</strong> Tutor、<strong>口语室</strong> 任务（当前仍以 Week 1 内置教材为主）</li></ul>
+<p>技术栈：Next.js 16（App Router）+ TypeScript + Tailwind + shadcn。</p>
+<p>本地 ASR：<code>yt-dlp</code> + <code>whisper.cpp</code>（可选）。  </p>
+<p>云端能力：兼容 OpenAI 的 LLM / TTS（如 <code>llm.azopenai.com</code>）、可选 Boson Higgs TTS。</p>
+<hr/>
+<h2>2. 今天已跑通的事</h2>
+<p>在 <strong>Intel Mac</strong> 上已验证：</p>
+<table>
+<tr><th>能力</th><th>状态</th></tr>
+<tr><td><code>npm install</code> + Webpack 开发服</td><td>✅</td></tr>
+<tr><td>网页链接导入（如 arXiv）</td><td>✅</td></tr>
+<tr><td>粘贴英文稿 → 文本切片</td><td>✅</td></tr>
+<tr><td>本地 ASR 工具安装（yt-dlp / ffmpeg / whisper.cpp tiny.en）</td><td>✅</td></tr>
+<tr><td>YouTube + 本地 ASR → 切片 → 听力（<code>imported</code>）</td><td>✅</td></tr>
+</table>
+<p><strong>关键本机命令（同事可照抄）：</strong></p>
+<pre><code class="language-bash">cd research-and-speak
+cp .env.example .env
+# 编辑 .env：填 OPENAI_API_KEY；YouTube 建议加：
+# YTDLP_COOKIES_FROM_BROWSER=chrome
+
+export PATH=&quot;$HOME/Library/Python/3.9/bin:$HOME/bin:$HOME/.local/bin:$PATH&quot;
+npm install
+# Intel Mac 无 Webpack（不要用默认 Turbopack）
+npx next dev --webpack --port 38501</code></pre>
+<p>浏览器打开：&lt;http://127.0.0.1:38501&gt;</p>
+<p>建议固定用 <strong>38501</strong>，避免与 Cursor 云端端口转发（常见 38471）撞车。</p>
+<hr/>
+<h2>3. 架构关系（容易误解）</h2>
+<pre><code class="language-">切片台 ──「保存到听力页」──► 听力页（本机 localStorage）
+                                 │
+内容包 / 学习台 / 口语室 ◄────────┘ 目前基本不自动同步
+         ▲
+         └── 仍以代码内置「Week 1 · AI Agents」为主</code></pre>
+<p>要点：</p>
+<ul><li><strong>导入切片只进入听力</strong>，左侧标 <code>imported ·</code>。  </li><li><strong>学习台 / 口语室不会自动出现导入内容</strong>；主题碰巧相关，但不是同一条数据。  </li><li>UX 分组、跨页串联已列为后续改造，今天优先跑通 YouTube 本地 ASR。</li></ul>
+<hr/>
+<h2>4. 问题清单与处理</h2>
+<h3>4.1 在家目录跑 <code>npm</code> → ENOENT</h3>
+<p><strong>现象：</strong> <code>npm run setup:local-asr</code> 报找不到 <code>package.json</code>。  </p>
+<p><strong>原因：</strong> 不在项目目录。  </p>
+<p><strong>处理：</strong> <code>cd …/research-and-speak</code> 再执行。</p>
+<h3>4.2 GitHub 分支缺本地 ASR 脚本</h3>
+<p><strong>现象：</strong> <code>Missing script: &quot;setup:local-asr&quot;</code>。  </p>
+<p><strong>原因：</strong> 旧分支未同步。  </p>
+<p><strong>处理：</strong> <code>git pull</code> 含 <code>setup:local-asr</code> 的分支后再装。</p>
+<h3>4.3 Homebrew / Intel Mac</h3>
+<p><strong>现象：</strong> 官方安装脚本提示不支持，或没有 <code>brew</code>。  </p>
+<p><strong>处理：</strong> 不依赖 Homebrew：</p>
+<ul><li><code>yt-dlp</code>：<code>pip install --user</code>  </li><li><code>cmake</code>：<code>pip install --user cmake</code>  </li><li><code>ffmpeg</code>：evermeet 静态包放到 <code>~/bin</code>  </li><li>PATH：<code>~/Library/Python/3.9/bin</code> 与 <code>~/bin</code></li></ul>
+<h3>4.4 <code>yt-dlp: command not found</code>（已 pip 安装）</h3>
+<p><strong>原因：</strong> macOS pip 装到 <code>~/Library/Python/3.9/bin</code>，不在默认 PATH。  </p>
+<p><strong>处理：</strong> 写入 <code>~/.zprofile</code> 并 <code>export PATH=...</code>。</p>
+<h3>4.5 模型下载连不上 Hugging Face</h3>
+<p><strong>现象：</strong> <code>curl</code> 超时 <code>huggingface.co</code>。  </p>
+<p><strong>处理：</strong> 用镜像，例如：</p>
+<pre><code class="language-bash">curl -fL -o tools/whisper.cpp/models/ggml-tiny.en.bin \
+  &quot;https://hf-mirror.com/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin&quot;</code></pre>
+<p>安装脚本已优先尝试 <code>hf-mirror.com</code>。</p>
+<h3>4.6 Turbopack 在 darwin/x64 不可用</h3>
+<p><strong>现象：</strong> <code>Turbopack is not supported on this platform (darwin/x64)</code>。  </p>
+<p><strong>处理：</strong> <code>next dev --webpack</code>；<code>package.json</code> 的 <code>dev</code>/<code>build</code> 已默认加 <code>--webpack</code>。</p>
+<h3>4.7 <code>@next/swc-darwin-x64</code> 损坏</h3>
+<p><strong>现象：</strong> <code>dlopen</code> / <code>__TEXT ... beyond end of file</code>，退回 WASM 极慢。  </p>
+<p><strong>处理：</strong> 重装原生包，确认约 80MB+：</p>
+<pre><code class="language-bash">rm -rf node_modules/@next/swc-darwin-x64 .next
+npm install @next/swc-darwin-x64@16.4.6 --force</code></pre>
+<h3>4.8 <code>Cannot find module &#x27;@tailwindcss/postcss&#x27;</code></h3>
+<p><strong>原因：</strong> Webpack 路径需要 PostCSS 插件（Turbopack 用另一套）。  </p>
+<p><strong>处理：</strong> 已加 <code>postcss.config.mjs</code> 与 <code>@tailwindcss/postcss</code> 依赖；<code>npm install</code> 后重启。</p>
+<h3>4.9 YouTube「要求登录校验」</h3>
+<p><strong>原因：</strong> yt-dlp 被 YouTube bot/登录墙拦截。  </p>
+<p><strong>推荐（已在 Mac 跑通）：</strong></p>
+<pre><code class="language-bash">YTDLP_COOKIES_FROM_BROWSER=chrome</code></pre>
+<p>Chrome 保持登录 &lt;https://www.youtube.com&gt;。备选：扩展导出 <code>cookies.txt</code> + <code>YTDLP_COOKIES=/绝对路径</code>。</p>
+<h3>4.10 终端 yt-dlp 通、页面仍报无 cookies</h3>
+<p><strong>现象：</strong> 命令行 <code>--cookies-from-browser chrome</code> 能打印标题，页面仍「未加载到有效 cookies」。  </p>
+<p><strong>根因 A：</strong> Next 路由未读到 <code>.env</code> 中的自定义变量。  </p>
+<p><strong>修复：</strong> <code>lib/ingest/local-asr.ts</code> 运行时直接读 <code>.env</code> / <code>.env.local</code>。  </p>
+<p><strong>根因 B：</strong> 浏览器打开的是 <strong>Cursor 云端转发的 38471</strong>，不是本机 Next（状态里出现 <code>/home/ubuntu</code>、<code>/agent/repos</code>）。  </p>
+<p><strong>处理：</strong> 本机改用 <strong>38501</strong>，并用下面命令确认：</p>
+<pre><code class="language-bash">curl -s http://127.0.0.1:38501/api/local-asr | python3 -m json.tool</code></pre>
+<p>期望：</p>
+<ul><li><code>path</code> 含 <code>/Users/你的用户名/...</code>  </li><li><code>cookies.configured: true</code>  </li><li><code>cookies.path: &quot;browser:chrome&quot;</code></li></ul>
+<h3>4.11 「导入链接」点不动 / 像卡住</h3>
+<p>按钮仅在「导入中」或 URL 为空时禁用。若文字变成「导入中…」是在跑 yt-dlp/whisper，可等 1–3 分钟；看本机 next 终端是否有 <code>POST /api/local-asr</code>。</p>
+<hr/>
+<h2>5. 环境变量（勿提交真实值）</h2>
+<p>复制 <code>.env.example</code> → <code>.env</code>：</p>
+<table>
+<tr><th>变量</th><th>说明</th></tr>
+<tr><td><code>OPENAI_BASE_URL</code></td><td>兼容 OpenAI 的网关，如 <code>https://llm.azopenai.com/v1</code></td></tr>
+<tr><td><code>OPENAI_API_KEY</code></td><td><strong>私钥，勿分享、勿入库</strong></td></tr>
+<tr><td><code>OPENAI_MODEL</code></td><td>如 <code>claude-sonnet-5-5</code>（以网关可用模型为准）</td></tr>
+<tr><td><code>OPENAI_TTS_*</code></td><td>云端朗读；网关实测可用 qwen TTS 系列</td></tr>
+<tr><td><code>BOSON_API_KEY</code></td><td>可选 Higgs TTS</td></tr>
+<tr><td><code>YTDLP_COOKIES_FROM_BROWSER</code></td><td>推荐 <code>chrome</code></td></tr>
+<tr><td><code>YTDLP_COOKIES</code></td><td>可选，cookies 文件绝对路径</td></tr>
+</table>
+<hr/>
+<h2>6. 给同事的最短路径</h2>
+<ul><li>解压本代码包，进入 <code>research-and-speak/</code>  </li><li><code>cp .env.example .env</code>，只在本地填密钥  </li><li><code>npm install</code>  </li><li>（可选）<code>npm run setup:local-asr</code>；国内模型用 hf-mirror  </li><li>Intel Mac：<code>npx next dev --webpack --port 38501</code>  </li><li>YouTube：<code>.env</code> 设 <code>YTDLP_COOKIES_FROM_BROWSER=chrome</code>，Chrome 已登录  </li><li><code>curl</code> 检查 <code>/api/local-asr</code> 后再在切片页导入  </li></ul>
+<p><strong>不要</strong>把 <code>.env</code>、cookies 文件、密钥截图发到群聊或提交 Git。</p>
+<hr/>
+<h2>7. 后续建议（未做）</h2>
+<ul><li>UX：听力区分「我的导入 / 本周教材」；导入材料能否进入学习台/口语室  </li><li>端口/环境说明写进 README（避免云端 38471 混淆）  </li><li>Python 3.9 对 yt-dlp 已弃用警告，可升级 3.10+  </li><li>GitHub Pages 为静态导出；完整 TTS/API 需可跑 Node 的环境（如已认领的 Vercel）</li></ul>
+<hr/>
+<h2>8. 包内文件说明</h2>
+<table>
+<tr><th>路径</th><th>说明</th></tr>
+<tr><td><code>research-and-speak/</code></td><td>应用源码（无 <code>node_modules</code> / <code>.env</code> / <code>.next</code> / whisper 构建产物）</td></tr>
+<tr><td><code>docs/handoff-context.md</code></td><td>本文</td></tr>
+<tr><td><code>docs/handoff-context.html</code></td><td>同内容 HTML</td></tr>
+</table>
+<p>安装依赖与本地 ASR 需同事本机执行；<code>tools/whisper.cpp</code> 需 <code>setup:local-asr</code> 生成。</p>
+    </div>
+  </main>
+</body>
+</html>
