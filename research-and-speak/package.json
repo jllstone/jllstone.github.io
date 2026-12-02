@@ -3,8 +3,8 @@
   "version": "0.2.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 38471",
-    "build": "next build",
+    "dev": "next dev --webpack --port 38471",
+    "build": "next build --webpack",
     "build:github-pages": "node scripts/build-github-pages.mjs",
     "setup:local-asr": "bash scripts/setup-local-asr.sh",
     "start": "next start --port 38471",

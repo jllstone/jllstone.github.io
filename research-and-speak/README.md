@@ -104,6 +104,6 @@ npm run build:github-pages
 
 ## 脚本
 
-- `npm run dev`：本地开发（端口 38471）
+- `npm run dev`：本地开发（端口 38471；默认 `--webpack`，兼容 Intel Mac）
 - `npm test`：LLM 请求组装与 JSON 解析
 - `npm run lint` / `npm run build`
