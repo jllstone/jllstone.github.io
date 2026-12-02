@@ -10,5 +10,6 @@ And you can include links, like this [link to fast.ai](https://www.fast.ai). Pos
 
 ## Research & Speak
 
-- [在线试用入口](/research-and-speak/)
-- GitHub Pages 静态演示（浏览器语音）；完整云端功能请本地运行源码
+- [试用入口（完整版 + 静态版）](/research-and-speak-demo/)
+- [完整版 Vercel（含第三方 TTS）](https://speedy-cedar-124hp8f.tmp.now/)
+- [静态预览 GitHub Pages](/research-and-speak/)

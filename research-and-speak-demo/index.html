@@ -2,11 +2,67 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="refresh" content="0; url=/research-and-speak/" />
-  <link rel="canonical" href="/research-and-speak/" />
-  <title>Research & Speak</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Research & Speak · 试用入口</title>
+  <style>
+    :root { color-scheme: light; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      background: linear-gradient(180deg, #f5f5f7 0%, #ffffff 55%);
+      color: #1d1d1f;
+      min-height: 100vh;
+    }
+    main {
+      max-width: 40rem;
+      margin: 0 auto;
+      padding: 3.5rem 1.25rem 4rem;
+      line-height: 1.65;
+    }
+    h1 { font-size: 2rem; letter-spacing: -0.03em; margin: 0 0 0.75rem; }
+    p { margin: 0.6rem 0; color: #424245; }
+    .card {
+      background: #fff;
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 18px;
+      padding: 1.15rem 1.25rem;
+      margin-top: 1.25rem;
+    }
+    .card h2 { font-size: 1.05rem; margin: 0 0 0.45rem; }
+    .card.full { border-color: rgba(0,113,227,.25); box-shadow: 0 10px 30px rgba(0,113,227,.08); }
+    a.btn {
+      display: inline-block;
+      margin-top: 0.75rem;
+      margin-right: 0.5rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 999px;
+      background: #1d1d1f;
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.92rem;
+    }
+    a.btn.secondary { background: #f5f5f7; color: #1d1d1f; }
+    .note { font-size: 0.88rem; color: #6e6e73; }
+  </style>
 </head>
 <body>
-  <p>正在跳转到 <a href="/research-and-speak/">Research &amp; Speak</a>…</p>
+  <main>
+    <h1>Research &amp; Speak</h1>
+    <p>AI 主题英语学习演示。云端朗读（第三方 TTS）需要 Node 服务端，所以完整试用走 Vercel；GitHub Pages 是静态预览。</p>
+
+    <section class="card full">
+      <h2>完整版（推荐给同伴）· Vercel</h2>
+      <p class="note">含网关 TTS（Qwen）、Tutor / Coach 等 API。</p>
+      <a class="btn" href="https://speedy-cedar-124hp8f.tmp.now/">打开完整版</a>
+      <a class="btn secondary" href="https://speedy-cedar-124hp8f.tmp.now/lab">朗读试听室</a>
+      <a class="btn secondary" href="https://speedy-cedar-124hp8f.tmp.now/listen">听力</a>
+    </section>
+
+    <section class="card">
+      <h2>静态预览 · GitHub Pages</h2>
+      <p class="note">内容浏览可用；Tutor / 云端 TTS 不可用，朗读走浏览器语音。</p>
+      <a class="btn secondary" href="/research-and-speak/">打开静态版</a>
+    </section>
+  </main>
 </body>
 </html>
