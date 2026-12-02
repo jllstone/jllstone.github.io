@@ -5,9 +5,11 @@
   "scripts": {
     "dev": "next dev --port 38471",
     "build": "next build",
+    "build:github-pages": "node scripts/build-github-pages.mjs",
+    "setup:local-asr": "bash scripts/setup-local-asr.sh",
     "start": "next start --port 38471",
     "lint": "eslint",
-    "test": "tsx --test lib/llm.test.ts"
+    "test": "tsx --test lib/llm.test.ts lib/ingest/local-asr.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

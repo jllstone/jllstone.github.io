@@ -41,22 +41,27 @@ export function useTtsEngine() {
 
   useEffect(() => {
     let cancelled = false
-    fetch("/api/tts")
-      .then((response) => response.json())
-      .then((data: TtsStatusPayload) => {
-        if (cancelled) return
-        setStatus(data)
-        if (data.defaultProvider === "boson") {
-          setEngine("boson")
-          const boson = data.providers.find((item) => item.id === "boson")
-          setVoice(boson?.voices[0] || "mary")
-        } else if (data.defaultProvider === "openai_compat") {
-          setEngine("openai_compat")
-          const openai = data.providers.find((item) => item.id === "openai_compat")
-          setVoice(openai?.voices[0] || "longanhuan_v3.1")
-        }
-      })
-      .catch(() => {})
+    const isStatic = process.env.NEXT_PUBLIC_STATIC_EXPORT === "1"
+    if (!isStatic) {
+      fetch("/api/tts")
+        .then((response) => response.json())
+        .then((data: TtsStatusPayload) => {
+          if (cancelled) return
+          setStatus(data)
+          if (data.defaultProvider === "boson") {
+            setEngine("boson")
+            const boson = data.providers.find((item) => item.id === "boson")
+            setVoice(boson?.voices[0] || "mary")
+          } else if (data.defaultProvider === "openai_compat") {
+            setEngine("openai_compat")
+            const openai = data.providers.find(
+              (item) => item.id === "openai_compat",
+            )
+            setVoice(openai?.voices[0] || "longanhuan_v3.1")
+          }
+        })
+        .catch(() => {})
+    }
     return () => {
       cancelled = true
       audioRef.current?.pause()

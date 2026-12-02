@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { CatalogBrowser } from "@/components/catalog-browser"
 import { DemoBanner } from "@/components/demo-banner"
@@ -11,6 +11,13 @@ import type { CatalogItem } from "@/lib/content/catalog"
 import { saveUserSegments } from "@/lib/content/user-segments"
 import { appendLearningEvent } from "@/lib/learning-log"
 import { cn } from "@/lib/utils"
+
+type LocalAsrStatus = {
+  ready: boolean
+  ytDlp?: { ok: boolean; version: string | null }
+  whisper?: { ok: boolean; modelName: string }
+  notesZh?: string[]
+}
 
 type SegmentOut = {
   title: string
@@ -55,7 +62,24 @@ export default function PipelinePage() {
   const [url, setUrl] = useState("")
   const [audioUrl, setAudioUrl] = useState("")
   const [transcribe, setTranscribe] = useState(false)
+  const [localAsr, setLocalAsr] = useState(false)
+  const [localAsrStatus, setLocalAsrStatus] = useState<LocalAsrStatus | null>(
+    null,
+  )
   const [ingesting, setIngesting] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    fetch("/api/local-asr")
+      .then((response) => response.json())
+      .then((data: LocalAsrStatus) => {
+        if (!cancelled) setLocalAsrStatus(data)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const [title, setTitle] = useState("Week 1 notes")
   const [source, setSource] = useState("pasted study notes")
@@ -106,15 +130,22 @@ export default function PipelinePage() {
     setWarning(null)
     setSegments([])
     try {
-      const response = await fetch("/api/ingest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: targetUrl.trim(),
-          audioUrl: targetAudio.trim() || null,
-          transcribe,
-        }),
-      })
+      const response = await fetch(
+        localAsr ? "/api/local-asr" : "/api/ingest",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            localAsr
+              ? { url: targetUrl.trim() }
+              : {
+                  url: targetUrl.trim(),
+                  audioUrl: targetAudio.trim() || null,
+                  transcribe,
+                },
+          ),
+        },
+      )
       const data = (await response.json()) as IngestPayload
       if (!response.ok) {
         setError(data.message ?? "导入失败。")
@@ -211,7 +242,7 @@ export default function PipelinePage() {
         <PageHeader
           eyebrow="Content Pipeline"
           title="内容发现与切片"
-          description="先从官方目录挑材料，或搜网 / 导入链接（YouTube 字幕 / 网页 / RSS）→ 切片 → 送进听力页。不托管音视频原片，也不把目录摘要当逐字稿。"
+          description="先从官方目录挑材料，或搜网 / 导入链接（公开字幕 / yt-dlp+whisper.cpp / 网页 / RSS）→ 切片 → 送进听力页。本地 ASR 媒体只暂存在本机 .local-media/。"
         />
 
         <div className="apple-container space-y-5">
@@ -298,7 +329,8 @@ export default function PipelinePage() {
           <section className="rounded-[28px] bg-[#f5f5f7] p-6 sm:p-8">
             <h2 className="text-[22px] font-semibold">2. 链接导入</h2>
             <p className="mt-2 text-[14px] text-[#6e6e73]">
-              YouTube 优先拉公开字幕并按时间切片；文章抽正文；RSS/播客用 shownotes；勾选后可对音频走 Whisper 兼容转录。
+              默认：YouTube 公开字幕 / 网页正文 / RSS shownotes。也可启用本地
+              yt-dlp + whisper.cpp（无字幕视频也能转写）。
             </p>
             <label className="mt-4 block text-[13px] font-semibold text-[#86868b]">
               页面 / 视频 / RSS URL
@@ -309,23 +341,50 @@ export default function PipelinePage() {
                 placeholder="https://youtube.com/watch?v=… 或文章 / RSS 链接"
               />
             </label>
-            <label className="mt-3 block text-[13px] font-semibold text-[#86868b]">
-              音频直链（可选）
-              <input
-                className="mt-2 w-full rounded-2xl bg-white px-4 py-3 text-[15px] text-[#1d1d1f] outline-none ring-1 ring-black/5"
-                value={audioUrl}
-                onChange={(event) => setAudioUrl(event.target.value)}
-                placeholder="https://…/episode.mp3"
-              />
-            </label>
+            {!localAsr ? (
+              <label className="mt-3 block text-[13px] font-semibold text-[#86868b]">
+                音频直链（可选）
+                <input
+                  className="mt-2 w-full rounded-2xl bg-white px-4 py-3 text-[15px] text-[#1d1d1f] outline-none ring-1 ring-black/5"
+                  value={audioUrl}
+                  onChange={(event) => setAudioUrl(event.target.value)}
+                  placeholder="https://…/episode.mp3"
+                />
+              </label>
+            ) : null}
             <label className="mt-3 flex items-center gap-3 text-[14px]">
               <input
                 type="checkbox"
-                checked={transcribe}
-                onChange={(event) => setTranscribe(event.target.checked)}
+                checked={localAsr}
+                onChange={(event) => {
+                  setLocalAsr(event.target.checked)
+                  if (event.target.checked) setTranscribe(false)
+                }}
               />
-              尝试音频转录（需兼容 Whisper 的端点与密钥）
+              本地 ASR：yt-dlp + whisper.cpp
+              {localAsrStatus
+                ? localAsrStatus.ready
+                  ? "（已就绪）"
+                  : "（未就绪）"
+                : ""}
             </label>
+            {localAsr ? (
+              <p className="mt-2 text-[12px] leading-5 text-[#6e6e73]">
+                {localAsrStatus?.ready
+                  ? `工具就绪：yt-dlp ${localAsrStatus.ytDlp?.version || ""} · 模型 ${localAsrStatus.whisper?.modelName || ""}。优先下英文字幕；没有字幕再抽音频跑 whisper.cpp。`
+                  : (localAsrStatus?.notesZh || []).join(" ") ||
+                    "请先在本机执行 npm run setup:local-asr。"}
+              </p>
+            ) : (
+              <label className="mt-3 flex items-center gap-3 text-[14px]">
+                <input
+                  type="checkbox"
+                  checked={transcribe}
+                  onChange={(event) => setTranscribe(event.target.checked)}
+                />
+                云端音频转录（兼容 Whisper 的 API 密钥）
+              </label>
+            )}
             <div className="mt-4 flex flex-wrap gap-3">
               <Button
                 type="button"

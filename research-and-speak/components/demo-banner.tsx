@@ -2,12 +2,21 @@
 
 import { useEffect, useState } from "react"
 
+const isStaticExport = process.env.NEXT_PUBLIC_STATIC_EXPORT === "1"
+
 export function DemoBanner() {
-  const [configured, setConfigured] = useState<boolean | null>(null)
-  const [bosonTts, setBosonTts] = useState<boolean | null>(null)
-  const [gatewayTts, setGatewayTts] = useState<boolean | null>(null)
+  const [configured, setConfigured] = useState<boolean | null>(
+    isStaticExport ? false : null,
+  )
+  const [bosonTts, setBosonTts] = useState<boolean | null>(
+    isStaticExport ? false : null,
+  )
+  const [gatewayTts, setGatewayTts] = useState<boolean | null>(
+    isStaticExport ? false : null,
+  )
 
   useEffect(() => {
+    if (isStaticExport) return
     let cancelled = false
     fetch("/api/status")
       .then((response) => response.json())
@@ -33,6 +42,18 @@ export function DemoBanner() {
       cancelled = true
     }
   }, [])
+
+  if (isStaticExport) {
+    return (
+      <div className="border-b border-black/5 bg-[#f5f5f7]">
+        <div className="apple-container space-y-1 py-2.5 text-center">
+          <p className="text-[12px] leading-5 tracking-[-0.01em] text-[#6e6e73]">
+            GitHub Pages 静态演示 · Tutor / 云端 TTS 不可用 · 朗读与跟读走浏览器语音
+          </p>
+        </div>
+      </div>
+    )
+  }
 
   if (configured === false) {
     return (

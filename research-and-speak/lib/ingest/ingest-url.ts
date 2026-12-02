@@ -1,15 +1,24 @@
 import { extractYoutubeId, ingestYoutube } from "@/lib/ingest/youtube"
 import { ingestGenericUrl } from "@/lib/ingest/web"
+import { ingestWithLocalAsr } from "@/lib/ingest/local-asr"
 import { transcribeAudioUrl } from "@/lib/ingest/transcribe"
 import type { IngestResult } from "@/lib/ingest/types"
 
 export async function ingestUrl(
   url: string,
-  options: { transcribe?: boolean; audioUrl?: string | null } = {},
+  options: {
+    transcribe?: boolean
+    audioUrl?: string | null
+    localAsr?: boolean
+  } = {},
 ): Promise<IngestResult> {
   const trimmed = url.trim()
   if (!/^https?:\/\//i.test(trimmed)) {
     throw new Error("请提供以 http(s) 开头的链接。")
+  }
+
+  if (options.localAsr) {
+    return ingestWithLocalAsr(trimmed)
   }
 
   if (extractYoutubeId(trimmed)) {

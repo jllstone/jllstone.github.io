@@ -41,3 +41,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .env
+
+# local ASR / media scratch (yt-dlp + whisper.cpp)
+.local-media/**
+!.local-media/.gitkeep
+tools/whisper.cpp/
+cookies.txt
+**/cookies.txt

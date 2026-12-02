@@ -18,6 +18,7 @@ export async function POST(request: Request) {
   const audioUrl =
     typeof record.audioUrl === "string" ? record.audioUrl.trim() : null
   const transcribe = record.transcribe === true
+  const localAsr = record.localAsr === true
 
   if (!url) {
     return Response.json(
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const ingested = await ingestUrl(url, { transcribe, audioUrl })
+    const ingested = await ingestUrl(url, { transcribe, audioUrl, localAsr })
     const cueSlices =
       ingested.cues && ingested.cues.length > 0
         ? sliceCuesByTime(ingested.cues)

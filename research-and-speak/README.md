@@ -36,11 +36,19 @@ AI 论文驱动的专业英语学习与交流演示。首期主题：**AI Agents
 
 ## 部署给同伴试用
 
-推荐 **Vercel**（本项目有 `/api/*`，不适合纯 GitHub Pages 静态托管）。
+第三方 TTS / Tutor 等需要 Node 服务端，**完整版用 Vercel**：
 
-1. 推到 GitHub 后，在 Vercel 导入仓库并绑定。
-2. 在 Vercel Environment Variables 配置：`OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL`、`OPENAI_TTS_ENABLED=true`、`OPENAI_TTS_MODEL=qwen-audio-3.1-tts-flash`。
-3. 可选：在 GitHub Actions secrets 填 `VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`，启用 `.github/workflows/deploy-vercel.yml`。
+- 完整版：https://speedy-cedar-124hp8f.tmp.now/
+- 入口页：https://jllstone.github.io/research-and-speak-demo/
+
+GitHub Pages 只能托管静态站（浏览器语音预览）：
+
+```bash
+npm run build:github-pages
+# 默认输出到 ../jllstone.github.io/research-and-speak
+```
+
+静态预览：https://jllstone.github.io/research-and-speak/
 
 ## 环境变量
 
@@ -75,7 +83,7 @@ AI 论文驱动的专业英语学习与交流演示。首期主题：**AI Agents
 2. **视频 / 播客**：优先 YouTube iframe（`embed_url`）；用户选择 `official_chapters` 时仅追加 `?start=`，不加 `end`、不自行下切
 3. **论文 / 工程文**：外链 `official_url`（论文为 arXiv abs）；同时有 `embed_url` 时并列「看视频 / 打开官方页」
 4. **自动搜网**：本周策展种子 + Hacker News + iTunes Podcasts + Wikipedia（有密钥时模型会重排）
-5. **链接导入 / 切片**：YouTube 公开字幕、网页正文、RSS shownotes；可选 Whisper 兼容转录；保存到本机听力列表
+5. **链接导入 / 切片**：YouTube 公开字幕、网页正文、RSS shownotes；可选云端 Whisper 或本地 **yt-dlp + whisper.cpp**；保存到本机听力列表
 
 本 Demo **不下载、不转存、不裁切** 音视频，也不把目录摘要 / `why_fit` 写成逐字稿。播客里若 `official_url` 仅为节目主页，UI 会标明，不编造单集路径。
 
@@ -89,7 +97,7 @@ AI 论文驱动的专业英语学习与交流演示。首期主题：**AI Agents
 ## 明确未实现
 
 - 登录、数据库、跨设备同步
-- 云端 ASR / Higgs Audio 口语栈（跟读仍用浏览器 Web Speech；转录另走 Whisper 兼容口）
+- 跟读仍用浏览器 Web Speech；材料转写可用本地 yt-dlp + whisper.cpp（`npm run setup:local-asr`）或云端 Whisper 兼容口
 - WebRTC 实时双人通话
 - 付费搜索引擎级全网爬取 / 无字幕视频的视觉切片
 - 标准化能力测评（当前是本机练习量曲线）
