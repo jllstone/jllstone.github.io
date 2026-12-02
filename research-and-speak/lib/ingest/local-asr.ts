@@ -109,8 +109,20 @@ export function resolveLocalAsrPaths() {
     process.env.YTDLP_COOKIES?.trim() ||
     process.env.YT_DLP_COOKIES?.trim() ||
     null
+  const cookiesFromBrowser =
+    process.env.YTDLP_COOKIES_FROM_BROWSER?.trim() ||
+    process.env.YT_DLP_COOKIES_FROM_BROWSER?.trim() ||
+    null
 
-  return { ytDlp, ffmpeg, whisperCli, whisperModel, modelName, cookies }
+  return {
+    ytDlp,
+    ffmpeg,
+    whisperCli,
+    whisperModel,
+    modelName,
+    cookies,
+    cookiesFromBrowser,
+  }
 }
 
 export function getLocalAsrStatus(): LocalAsrStatus {
@@ -138,11 +150,21 @@ export function getLocalAsrStatus(): LocalAsrStatus {
       "未找到 whisper.cpp CLI 或模型。运行 npm run setup:local-asr（Apple Silicon / Linux 本地构建）。",
     )
   }
-  if (paths.cookies) {
-    notesZh.push(`已配置 YTDLP_COOKIES=${paths.cookies}`)
+  if (paths.cookiesFromBrowser) {
+    notesZh.push(
+      `已配置 YTDLP_COOKIES_FROM_BROWSER=${paths.cookiesFromBrowser}（从本机浏览器读登录态）`,
+    )
+  } else if (paths.cookies) {
+    if (existsSync(paths.cookies)) {
+      notesZh.push(`已配置 YTDLP_COOKIES=${paths.cookies}`)
+    } else {
+      notesZh.push(
+        `YTDLP_COOKIES 指向的文件不存在：${paths.cookies}。请检查路径或改用 YTDLP_COOKIES_FROM_BROWSER=chrome`,
+      )
+    }
   } else {
     notesZh.push(
-      "YouTube 若提示 bot 校验，可在 .env 设 YTDLP_COOKIES=cookies.txt（浏览器导出）。",
+      "YouTube 若提示 bot 校验：推荐 .env 设 YTDLP_COOKIES_FROM_BROWSER=chrome；或导出 cookies.txt 后设 YTDLP_COOKIES=绝对路径。",
     )
   }
 
@@ -160,7 +182,17 @@ export function getLocalAsrStatus(): LocalAsrStatus {
       model: paths.whisperModel,
       modelName: paths.modelName,
     },
-    cookies: { configured: Boolean(paths.cookies), path: paths.cookies },
+    cookies: {
+      configured: Boolean(
+        paths.cookiesFromBrowser ||
+          (paths.cookies && existsSync(paths.cookies)),
+      ),
+      path: paths.cookiesFromBrowser
+        ? `browser:${paths.cookiesFromBrowser}`
+        : paths.cookies && existsSync(paths.cookies)
+          ? paths.cookies
+          : paths.cookies,
+    },
     notesZh,
   }
 }
@@ -377,8 +409,14 @@ async function ytDlpFetch(
     "%(duration)s",
   ]
 
-  if (paths.cookies && existsSync(paths.cookies)) {
+  if (paths.cookiesFromBrowser) {
+    args.push("--cookies-from-browser", paths.cookiesFromBrowser)
+  } else if (paths.cookies && existsSync(paths.cookies)) {
     args.push("--cookies", paths.cookies)
+  } else if (paths.cookies) {
+    throw new Error(
+      `YTDLP_COOKIES 文件不存在：${paths.cookies}。请核对绝对路径，或改用 YTDLP_COOKIES_FROM_BROWSER=chrome。`,
+    )
   }
 
   if (mode === "subs") {
@@ -423,8 +461,13 @@ async function ytDlpFetch(
   if (result.code !== 0) {
     const detail = `${result.stderr}\n${result.stdout}`
     if (/sign in to confirm|not a bot|cookies/i.test(detail)) {
+      const via = paths.cookiesFromBrowser
+        ? `当前用浏览器配置 ${paths.cookiesFromBrowser}`
+        : paths.cookies && existsSync(paths.cookies)
+          ? `当前已加载 cookies 文件 ${paths.cookies}`
+          : "当前未加载到有效 cookies"
       throw new Error(
-        "YouTube 要求登录校验。请用浏览器导出 cookies.txt，在 .env 设置 YTDLP_COOKIES=绝对路径后重试。",
+        `YouTube 要求登录校验（${via}）。请确认 Chrome 已登录 youtube.com；.env 设 YTDLP_COOKIES_FROM_BROWSER=chrome 后重启 npm run dev；或重新导出 cookies.txt 并设置 YTDLP_COOKIES=绝对路径。`,
       )
     }
     throw new Error(
