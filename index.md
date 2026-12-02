@@ -6,4 +6,9 @@ Hello and welcome to this blog. Edit the `index.md` file to change this content.
 
 ## This is a title
 
-And you can include links, like this [link to fast.ai](https://www.fast.ai). Posts will appear after this file. 
+And you can include links, like this [link to fast.ai](https://www.fast.ai). Posts will appear after this file.
+
+## Research & Speak
+
+- [在线试用入口](/research-and-speak-demo/)
+- 源码分支：`cursor/research-and-speak-ef2e` 目录 `research-and-speak/`
