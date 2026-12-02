@@ -1,0 +1,176 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: #ffffff;
+  --color-foreground: #1d1d1f;
+  --color-card: #ffffff;
+  --color-card-foreground: #1d1d1f;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #1d1d1f;
+  --color-primary: #0071e3;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f5f5f7;
+  --color-secondary-foreground: #1d1d1f;
+  --color-muted: #f5f5f7;
+  --color-muted-foreground: #86868b;
+  --color-accent: #f5f5f7;
+  --color-accent-foreground: #1d1d1f;
+  --color-destructive: #bf4800;
+  --color-border: rgb(0 0 0 / 8%);
+  --color-input: rgb(0 0 0 / 12%);
+  --color-ring: #0071e3;
+  --color-note: #f5f5f7;
+  --color-note-foreground: #6e6e73;
+  --color-surface: #f5f5f7;
+  --color-chart-1: #1d1d1f;
+  --color-chart-2: #6e6e73;
+  --color-chart-3: #86868b;
+  --color-chart-4: #d2d2d7;
+  --color-chart-5: #f5f5f7;
+  --color-sidebar: #f5f5f7;
+  --color-sidebar-foreground: #1d1d1f;
+  --color-sidebar-primary: #0071e3;
+  --color-sidebar-primary-foreground: #ffffff;
+  --color-sidebar-accent: #ebebed;
+  --color-sidebar-accent-foreground: #1d1d1f;
+  --color-sidebar-border: rgb(0 0 0 / 8%);
+  --color-sidebar-ring: #0071e3;
+  --radius-sm: 0.525rem;
+  --radius-md: 0.7rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.225rem;
+  --radius-2xl: 1.575rem;
+  --radius-3xl: 1.925rem;
+  --radius-4xl: 2.275rem;
+  --font-sans: var(--font-outfit), "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-heading: var(--font-outfit), "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply scroll-smooth font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: rgb(0 113 227 / 16%);
+  }
+}
+
+.apple-container {
+  width: 100%;
+  max-width: 980px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .apple-container {
+    padding-inline: 1.5rem;
+  }
+}
+
+.apple-display {
+  font-size: 2.5rem;
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+@media (min-width: 640px) {
+  .apple-display {
+    font-size: 4.2rem;
+  }
+}
+
+.apple-title {
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+@media (min-width: 640px) {
+  .apple-title {
+    font-size: 2.5rem;
+  }
+}
+
+.apple-body {
+  font-size: 17px;
+  line-height: 1.47059;
+  font-weight: 400;
+  letter-spacing: -0.011em;
+  color: #6e6e73;
+}
+
+.apple-link {
+  color: #0066cc;
+  transition: color 160ms ease;
+}
+
+.apple-link:hover {
+  text-decoration: underline;
+}
+
+.reveal {
+  animation: rs-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reveal-delay-1 {
+  animation-delay: 90ms;
+}
+
+.reveal-delay-2 {
+  animation-delay: 180ms;
+}
+
+.reveal-delay-3 {
+  animation-delay: 270ms;
+}
+
+.hero-drift {
+  animation: rs-drift 18s ease-in-out infinite alternate;
+}
+
+@keyframes rs-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rs-drift {
+  from {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.06) translate3d(0, -1.5%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-delay-1,
+  .reveal-delay-2,
+  .reveal-delay-3,
+  .hero-drift {
+    animation: none !important;
+  }
+}

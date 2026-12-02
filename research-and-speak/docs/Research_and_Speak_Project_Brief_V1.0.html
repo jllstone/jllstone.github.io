@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Research & Speak 项目上下文与外部评估说明书">
+<title>Research & Speak | 项目上下文与外部评估说明书 V1.0</title>
+<style>
+:root{
+ --ink:#243247;--muted:#66758a;--line:#e3e8ef;--paper:#fff;--bg:#f2f5f9;
+ --blue:#355ca8;--bluebg:#eef3fc;--green:#28765b;--greenbg:#eff8f3;
+ --amber:#946b27;--amberbg:#fff8e9;--red:#9b4c4c
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.78 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--blue);text-decoration:none;overflow-wrap:anywhere}
+a:hover{text-decoration:underline}
+.layout{display:grid;grid-template-columns:255px minmax(0,1fr);max-width:1500px;margin:auto;min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow:auto;background:#fff;border-right:1px solid var(--line);padding:25px 17px}
+.brand{font-size:16px;font-weight:850;letter-spacing:.04em;padding:0 9px}
+.brand small{display:block;font-size:9px;color:#8b98aa;font-weight:600;letter-spacing:.14em;margin-top:3px}
+.navgroup{font-size:9px;color:#9aa5b4;font-weight:800;letter-spacing:.14em;margin:22px 10px 7px}
+nav a{display:block;color:#5b687b;padding:6px 9px;border-radius:7px;font-size:11px;margin:2px 0}
+nav a:hover{background:var(--bluebg);text-decoration:none;color:var(--blue)}
+.main{padding:35px clamp(15px,4vw,65px);min-width:0}
+.doc{max-width:1020px;margin:auto;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:clamp(22px,4.5vw,58px)}
+.cover{padding:18px 0 32px;border-bottom:1px solid var(--line);margin-bottom:30px}
+.kicker{font-size:10px;color:var(--blue);font-weight:850;letter-spacing:.16em}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.15;letter-spacing:-.045em;margin:13px 0}
+.subtitle{font-size:18px;color:#69788d}
+.meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:19px}
+.tag,.badge{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;font-size:10px;color:#68768a}
+.badge{border:0;background:#edf1f8;font-weight:750}
+.badge.green{background:#e8f5ee;color:var(--green)}
+.badge.amber{background:#fff2d8;color:var(--amber)}
+h2{font-size:23px;line-height:1.35;letter-spacing:-.025em;margin:48px 0 14px;padding-bottom:9px;border-bottom:1px solid var(--line);scroll-margin-top:18px}
+h3{font-size:16px;margin:25px 0 8px;scroll-margin-top:18px}
+h4{font-size:13px;margin:17px 0 6px}
+p{margin:8px 0}
+ul,ol{padding-left:23px}
+li{margin:4px 0}
+.lead{font-size:16px;color:#526279}
+.small{font-size:11px;color:var(--muted)}
+.note,.success,.warning,.info{padding:14px 17px;border-radius:9px;margin:15px 0;border:1px solid var(--line);background:#f8fafc}
+.note{border-left:4px solid var(--blue)}
+.success{border-left:4px solid var(--green);background:var(--greenbg)}
+.warning{border-left:4px solid #d3a044;background:var(--amberbg)}
+.info{border-left:4px solid #8294ac}
+.quote{border-left:3px solid #8da2c9;background:#f6f8fc;padding:9px 14px;color:#52627a;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:13px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:15px;background:#fff;break-inside:avoid}
+.card h3{margin:0 0 7px;font-size:14px}
+.card p{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;margin:13px 0;font-size:12px}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:#f4f6f9;font-weight:750}
+tr:nth-child(even) td{background:#fcfcfd}
+.pipeline{list-style:none;padding:0;counter-reset:step}
+.pipeline li{counter-increment:step;border:1px solid var(--line);border-radius:8px;padding:9px 12px 9px 43px;position:relative;margin:8px 0}
+.pipeline li:before{content:counter(step);position:absolute;left:11px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--bluebg);color:var(--blue);display:grid;place-items:center;font-size:10px;font-weight:800}
+.footer{border-top:1px solid var(--line);margin-top:45px;padding-top:18px;color:var(--muted);font-size:11px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.action{border:1px solid var(--line);border-radius:8px;padding:7px 11px;background:white;color:#53647b;font-size:11px;cursor:pointer}
+@media(max-width:900px){
+ .layout{grid-template-columns:1fr}.sidebar{position:relative;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:14px 18px}
+ nav{display:flex;flex-wrap:wrap;gap:2px}nav a{padding:5px 7px}.navgroup{display:none}.main{padding:14px}
+}
+@media(max-width:600px){
+ .doc{padding:20px 15px}.grid{grid-template-columns:1fr}table{font-size:10px}th,td{padding:7px}h2{font-size:20px}
+}
+@media print{
+ body{background:#fff;font-size:11px}.layout{display:block}.sidebar,.actions{display:none}.main{padding:0}.doc{border:0;padding:0;max-width:none}
+ h2{break-after:avoid}h3{break-after:avoid}.card,.note,.success,.warning,table{break-inside:avoid}
+ a{color:inherit;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+ <div class="brand">RESEARCH & SPEAK<small>PROJECT CONTEXT BRIEF · V1.0</small></div>
+ <div class="navgroup">PROJECT</div>
+ <nav>
+  <a href="#executive">执行摘要</a><a href="#users">用户画像</a><a href="#position">产品定位</a>
+  <a href="#decisions">已确认决策</a><a href="#assumptions">待验证假设</a>
+  <div class="navgroup">LEARNING SYSTEM</div>
+  <a href="#metrics">能力指标体系</a><a href="#workflow">每周学习流程</a><a href="#roles">AI 角色</a>
+  <a href="#content">学习内容体系</a><a href="#library">内容库架构</a><a href="#quality">材料筛选标准</a>
+  <a href="#pipeline">AI 内容处理流程</a><a href="#curation">共同策展机制</a>
+  <div class="navgroup">PRODUCT & TECH</div>
+  <a href="#mvp">MVP 功能</a><a href="#platform">技术形态</a><a href="#higgs">Higgs Audio</a>
+  <a href="#firstpack">首期学习材料</a><a href="#demo">现有 Demo 状态</a>
+  <div class="navgroup">VALIDATION</div>
+  <a href="#risks">风险清单</a><a href="#roadmap">发展路线图</a><a href="#review">外部评估任务</a>
+  <a href="#conclusion">项目核心判断</a>
+ </nav>
+</aside>
+<main class="main">
+<article class="doc">
+<header class="cover">
+ <div class="kicker">PRODUCT CONTEXT & EXTERNAL EVALUATION BRIEF</div>
+ <h1>Research & Speak</h1>
+ <div class="subtitle">AI 论文驱动的专业英语学习与交流平台</div>
+ <p class="lead">以 AI 前沿技术为学习主题，以真实多来源内容为学习素材，以英语专业交流能力为训练目标，以双人协作为初始学习方式。</p>
+ <div class="meta"><span class="tag">版本 V1.0</span><span class="tag">2026-12-01</span><span class="tag">Pre-MVP</span><span class="tag">首期用户：2人</span><span class="tag">外部评估用</span></div>
+ <div class="actions"><button class="action" onclick="window.print()">打印 / 导出 PDF</button><button class="action" onclick="navigator.clipboard?.writeText(location.href)">复制文档地址</button></div>
+</header>
+
+<section id="executive">
+<h2>0. 给接手项目的 AI 和合作伙伴</h2>
+<p class="lead">本文档是 Research & Speak 项目的上下文交接与外部评估说明。请将它作为项目背景，而不是已经定稿的产品规格。</p>
+<div class="success"><strong>核心产品假设：</strong>两个人围绕同一个 AI 技术主题，学习经典论文、技术播客、产品发布、技术演讲和工程资料；AI 帮助理解内容、训练英语表达、组织讨论并提供反馈。持续学习后，学习者应能够独立与英语母语者进行专业交流。</div>
+<p>请外部评估者重点关注真实学习效果、技术可行性、产品差异化和 MVP 范围。对不合理的设计应直接提出反对意见，并区分已实现功能、设计建议和未经验证的假设。</p>
+<h3>项目推进原则</h3>
+<ol><li>先证明学习有效，再证明产品好用，最后证明商业上值得做。</li><li>不要因为功能丰富就认为产品有价值。</li><li>所有关键技术和外部内容都应可追溯。</li><li>不得将演示数据或模拟功能描述为真实模型调用。</li></ol>
+</section>
+
+<section id="users">
+<h2>一、两位首期学习者画像</h2>
+<div class="grid">
+ <div class="card"><h3>学习者 A · Ryu</h3><span class="badge">Research Track</span><p><strong>身份：</strong>CEO，计划重新回归学术界。</p><p><strong>重点方向：</strong>HCI、AI Agents、Embodied Intelligence、Multimodal Interaction、Human-AI Collaboration、Interactive Systems。</p><p><strong>目标：</strong>理解重要论文、讨论研究创新、参与国际学术交流、提出自己的研究问题，并把 AI 前沿技术应用于 HCI、Agent 和具身智能。</p><p><strong>学习特点：</strong>关注研究问题、理论基础、研究创新和学术贡献；希望从经典研究逐渐过渡到前沿研究。</p></div>
+ <div class="card"><h3>学习者 B · 共同学习伙伴</h3><span class="badge">Engineering Track</span><p><strong>身份：</strong>企业算法负责人，公司主要面向海外市场提供消费硬件产品。</p><p><strong>目标：</strong>提升英语听说能力；介绍技术架构和工程实现；讨论模型部署、性能和成本；参与海外产品研发会议；将 AI 前沿技术应用于消费硬件。</p><p><strong>约束：</strong>英语基础相对薄弱，尤其口语，需要循序渐进地建立表达能力和信心。</p></div>
+</div>
+<h3>共同学习机制</h3>
+<div class="quote"><strong>Same Topic, Different Learning Paths, Shared Discussion.</strong></div>
+<table><tr><th>学习者</th><th>独立任务</th><th>共同讨论</th></tr>
+<tr><td>Ryu</td><td>研究问题、理论框架、方法创新、实验设计、HCI 与具身智能启发。</td><td>研究价值、方法局限、未来研究方向。</td></tr>
+<tr><td>伙伴</td><td>系统架构、工程实现、性能、可靠性、端侧部署和硬件应用。</td><td>产品中的工程取舍与技术实现。</td></tr></table>
+</section>
+
+<section id="position">
+<h2>二、产品定位与核心价值</h2>
+<h3>2.1 暂定名称</h3><p><strong>Research & Speak</strong> · 暂定 Slogan：Learn AI. Think Deeper. Speak with Confidence.</p><p class="small">名称和品牌表达尚未最终确认。</p>
+<h3>2.2 产品定位</h3>
+<p>以 AI 前沿技术为主题，以多来源真实内容为学习素材，以英语口语和专业交流能力为训练目标，以双人协作为初始学习方式的 AI 学习平台。</p>
+<div class="grid">
+ <div class="card"><h3>Learn</h3><p>理解论文、播客、演讲和技术资料。</p></div>
+ <div class="card"><h3>Speak</h3><p>用英语复述、解释和表达专业观点。</p></div>
+ <div class="card"><h3>Discuss</h3><p>与伙伴讨论、追问、反驳和协商。</p></div>
+ <div class="card"><h3>Apply</h3><p>将知识迁移到研究和产品实践。</p></div>
+</div>
+<h3>2.3 核心原则</h3>
+<ol><li>论文是重要材料，但不是唯一材料。</li><li>英语是学习和交流的媒介，专业沟通能力是最终目标。</li><li>先理解，再表达；先有提示，再逐渐脱离提示。</li><li>AI 辅助学习，不替代学习者思考。</li><li>两人共享知识基础，但保留个性化学习路径。</li><li>真实交流能力比背诵材料的熟练程度更重要。</li></ol>
+</section>
+
+<section id="decisions">
+<h2>三、用户已经确认的产品决策</h2>
+<table><tr><th>决策事项</th><th>明确选择</th></tr>
+<tr><td>学习节奏</td><td>每周精读一篇论文并安排几次练习；随后演进为每周一个主题、多来源学习。</td></tr>
+<tr><td>核心优先级</td><td>论文学习与英语口语训练并重。</td></tr>
+<tr><td>AI 角色</td><td>英语教练、对话伙伴、讨论主持人三种角色按阶段切换。</td></tr>
+<tr><td>首期用户</td><td>先服务两个人。</td></tr>
+<tr><td>材料类型</td><td>经典论文、技术播客、厂商产品发布、技术交流视频、官方工程文档。</td></tr>
+<tr><td>内容组织</td><td>AI 推荐 + 用户共同策展。</td></tr>
+<tr><td>材料调整权</td><td>AI 提供内容包，用户可以接受、替换、补充和删除。</td></tr></table>
+<div class="success"><strong>当前内容方向：</strong>Topic-driven。每周一个 AI 技术主题，围绕主题组织多来源学习材料，不强制追逐最新论文。</div>
+</section>
+
+<section id="assumptions">
+<h2>四、待验证的产品假设</h2>
+<table><tr><th>事项</th><th>当前建议</th><th>状态</th></tr>
+<tr><td>产品名称</td><td>Research & Speak</td><td>待确认</td></tr>
+<tr><td>首期主题</td><td>AI Agents</td><td>建议试点</td></tr>
+<tr><td>首期实战目标</td><td>Academic Paper Discussion</td><td>尚未最终确认</td></tr>
+<tr><td>产品形态</td><td>Web 优先、移动端适配</td><td>暂定</td></tr>
+<tr><td>共享/个性化内容</td><td>70% / 30%</td><td>设计假设</td></tr>
+<tr><td>每周候选推荐</td><td>6–8份</td><td>设计假设</td></tr>
+<tr><td>首批候选材料</td><td>40–60份</td><td>设计假设</td></tr>
+<tr><td>第一轮试点</td><td>四周</td><td>建议方案</td></tr></table>
+<p>需要验证：双人模式是否合理、是否应聚焦一个实战场景、内容比例是否合适，以及 Web-first 是否优于 App-first。</p>
+</section>
+
+<section id="metrics">
+<h2>五、能力指标体系</h2>
+<p>采用两条独立的成长曲线，避免把专业知识和英语水平混为一谈。</p>
+<h3>5.1 AI 专业知识能力</h3>
+<table><tr><th>指标</th><th>评价内容</th></tr>
+<tr><td>Problem Understanding</td><td>理解论文解决的问题。</td></tr><tr><td>Method Understanding</td><td>理解技术方法。</td></tr><tr><td>Contribution Analysis</td><td>分析研究创新和贡献。</td></tr><tr><td>Experimental Reasoning</td><td>理解实验设计和结果。</td></tr><tr><td>Critical Thinking</td><td>识别研究局限。</td></tr><tr><td>Knowledge Transfer</td><td>将知识迁移到自己的研究或产品。</td></tr></table>
+<h3>5.2 英语专业交流能力</h3>
+<table><tr><th>指标</th><th>评价内容</th></tr>
+<tr><td>Listening Comprehension</td><td>听力理解。</td></tr><tr><td>Fluency</td><td>语言流畅度。</td></tr><tr><td>Pronunciation</td><td>发音准确性。</td></tr><tr><td>Intelligibility</td><td>发音可理解度。</td></tr><tr><td>Grammar & Vocabulary</td><td>语法与词汇。</td></tr><tr><td>Technical Vocabulary Accuracy</td><td>专业术语准确性。</td></tr><tr><td>Response Ability</td><td>即时回应能力。</td></tr><tr><td>Clarification</td><td>主动澄清。</td></tr><tr><td>Follow-up Questions</td><td>深入追问。</td></tr><tr><td>Disagreement</td><td>表达不同意见。</td></tr><tr><td>Argumentation</td><td>观点论证。</td></tr><tr><td>Turn-taking</td><td>对话轮次管理。</td></tr><tr><td>Summarization</td><td>总结讨论。</td></tr></table>
+<h3>5.3 Cross-source Synthesis</h3><p>跨来源信息整合能力：能否综合论文、播客、产品发布和工程资料，理解研究与工程实践之间的联系和差异。</p>
+<h3>5.4 五级评分标准</h3>
+<table><tr><th>分数</th><th>英语交流表现</th></tr>
+<tr><td>1</td><td>只能表达零散词汇和简单句。</td></tr><tr><td>2</td><td>能完成准备好的表达，但难以应对追问。</td></tr><tr><td>3</td><td>能独立介绍熟悉的专业主题。</td></tr><tr><td>4</td><td>能自然讨论、追问、反驳和澄清。</td></tr><tr><td>5</td><td>能主导复杂专业讨论并推动共识。</td></tr></table>
+<p>专业知识另设对应五级评分。所有评分需要具体证据，不能只输出一个无解释的分数。</p>
+<h3>5.5 North Star Metric</h3>
+<div class="note"><strong>Weekly Successful Topic Discussion</strong>：每周有效专业主题讨论完成次数。</div>
+<p>建议一次有效讨论满足：两个人完成核心学习；分别完成独立英文介绍；完成实质性英文讨论；每人提出至少一个有意义的问题；每人至少回应一次非预设问题；各自形成知识迁移成果；完成会后复盘。</p>
+<p>其他指标：Weekly Topic Completion Rate、Speaking Practice Frequency、Human Speaking Time、Discussion Completion Rate、Independent Speaking Score、Knowledge Retention、Knowledge Transfer Score。</p>
+<div class="warning">Human Speaking Time 必须统计学习者真正说英语的时间，而不是 AI 说话的时间。</div>
+</section>
+
+<section id="workflow">
+<h2>六、每周学习流程</h2>
+<ol><li><strong>Topic Selection：</strong>选择每周主题，AI 根据学习进度和专业方向提供建议。</li><li><strong>Multi-source Learning：</strong>学习论文、播客、产品发布、技术演讲和工程文档。</li><li><strong>Individual Speaking：</strong>两个人分别完成英语介绍，AI 根据个人水平提供语言支架。</li><li><strong>Duo Discussion：</strong>两个人进行20–30分钟英文讨论，AI 作为主持人。</li><li><strong>Reflection & Transfer：</strong>总结学习成果，迁移到个人研究或产品实践。</li></ol>
+<h3>语言支架（Scaffolding）</h3><p>英语基础较弱的学习者，初期获得句型和关键词提示；逐渐减少提示；最终完成无脚本表达。</p>
+<div class="quote">I think the main limitation is...<br>One issue I noticed is...<br>From an engineering perspective...<br>I'm not entirely convinced that...</div>
+</section>
+
+<section id="roles">
+<h2>七、AI 三种角色</h2>
+<div class="grid">
+<div class="card"><h3>Research Tutor</h3><span class="badge">论文学习</span><p>解释论文、拆解研究结构、讲解技术概念、提出思考问题、帮助理解实验和贡献。</p></div>
+<div class="card"><h3>English Coach</h3><span class="badge">个人训练</span><p>纠正语法和用词、提供自然表达、指导发音、训练听力与即时回应。</p></div>
+<div class="card"><h3>Discussion Moderator</h3><span class="badge">双人讨论</span><p>组织讨论、提出问题、引导质疑、总结共识和分歧。</p></div>
+</div>
+<table><tr><th>介入模式</th><th>AI 行为</th></tr><tr><td>Silent</td><td>主要观察和记录，不打断。</td></tr><tr><td>Nudge</td><td>讨论停滞时提供提示。</td></tr><tr><td>Intervene</td><td>出现明显误解或讨论停滞时主动介入。</td></tr></table>
+<p>AI 不应在双人讨论中占据过多发言时间。</p>
+</section>
+
+<section id="content">
+<h2>八、学习内容体系</h2>
+<h3>8.1 五种核心材料</h3>
+<table><tr><th>类型</th><th>主要价值</th></tr>
+<tr><td>Foundational Papers</td><td>建立技术理论基础。</td></tr><tr><td>Native-hosted Podcasts</td><td>学习真实自然的专业英语。</td></tr><tr><td>Product Launches</td><td>学习产品叙事和技术价值表达。</td></tr><tr><td>Technical Talks & Q&A</td><td>学习专业讲解、提问和即时回应。</td></tr><tr><td>Engineering Blogs & Documentation</td><td>核验工程实现和技术细节。</td></tr></table>
+<h3>8.2 经典论文选择原则</h3>
+<ul><li>Foundational：基础性研究。</li><li>Influential：对领域发展有重要影响。</li><li>Engineering-proven：具有工程实践价值。</li></ul>
+<p>引用量不是唯一标准，必须结合后续研究、开源实现和工程实践判断。</p>
+<h3>8.3 播客候选</h3>
+<ul><li><a href="https://www.latent.space/">Latent Space</a>：AI Engineering、Agent 和基础设施。</li><li><a href="https://www.cognitiverevolution.ai/">The Cognitive Revolution</a>：研究者访谈与产业趋势。</li><li><a href="https://www.nopriors.com/">No Priors</a>：AI 研究、创业与技术路线。</li><li><a href="https://changelog.com/practicalai">Practical AI</a>：AI 实际应用和工程实践。</li></ul>
+<p>母语者主持是优先条件，但不能成为唯一条件。未来应逐渐接触不同英语口音。</p>
+<h3>8.4 发布会与技术交流来源</h3>
+<ul><li><a href="https://openai.com/news/">OpenAI</a></li><li><a href="https://deepmind.google/">Google DeepMind</a></li><li><a href="https://www.nvidia.com/gtc/">NVIDIA GTC</a></li><li><a href="https://developer.apple.com/videos/">Apple Developer Videos</a></li><li><a href="https://www.meta.com/blog/">Meta</a></li><li><a href="https://www.youtube.com/@ycombinator">Y Combinator</a></li><li><a href="https://hai.stanford.edu/">Stanford HAI</a></li><li><a href="https://www.csail.mit.edu/">MIT CSAIL</a></li><li><a href="https://neurips.cc/">NeurIPS</a></li><li><a href="https://iclr.cc/">ICLR</a></li><li><a href="https://chi.acm.org/">CHI</a></li></ul>
+<h3>8.5 四条长期技术主线</h3>
+<div class="grid">
+<div class="card"><h3>01 · AI Foundations</h3><p>Transformer、LLM、Foundation Models、Multimodal Learning、Diffusion、RL。</p></div>
+<div class="card"><h3>02 · Agents & AI Systems</h3><p>Agent Architecture、Planning、Memory、Tool Use、Multi-Agent、Evaluation、Reliability。</p></div>
+<div class="card"><h3>03 · HCI & Embodied Intelligence</h3><p>Human-AI Interaction、Embodied AI、VLA、Human-Robot Interaction、Social Robotics。</p></div>
+<div class="card"><h3>04 · AI Product & Engineering</h3><p>Consumer AI Hardware、On-device AI、Edge AI、Inference Optimization、Wearables。</p></div>
+</div>
+<p>横向发展阶段标签：Foundations、Research Frontier、Engineering Practice、Productization、Open Questions。</p>
+</section>
+
+<section id="library">
+<h2>九、内容库架构</h2>
+<p>采用 Topic-first + Source-linked，而不是只按文件格式组织。</p>
+<table><tr><th>层级</th><th>名称</th><th>作用</th></tr>
+<tr><td>L1</td><td>Topic Taxonomy</td><td>知识主题分类。</td></tr><tr><td>L2</td><td>Source Library</td><td>原始内容来源。</td></tr><tr><td>L3</td><td>Knowledge & Evidence</td><td>知识点、论点、事实和证据。</td></tr><tr><td>L4</td><td>Learning Assets</td><td>词汇、表达、题目、音频片段。</td></tr><tr><td>L5</td><td>Weekly Learning Packs</td><td>每周学习包。</td></tr><tr><td>L6</td><td>Learning Outcomes</td><td>学习记录和能力变化。</td></tr></table>
+<h3>建议的七类数据对象</h3>
+<table><tr><th>对象</th><th>用途</th></tr><tr><td>Topic</td><td>技术主题。</td></tr><tr><td>Source</td><td>论文、播客、视频、文档等原始内容。</td></tr><tr><td>Segment</td><td>具体页面、章节、视频时间段。</td></tr><tr><td>Claim</td><td>观点、事实和技术主张。</td></tr><tr><td>Learning Asset</td><td>术语、表达、问题和学习任务。</td></tr><tr><td>Learning Pack</td><td>每周学习包。</td></tr><tr><td>Feedback</td><td>学习者反馈与能力记录。</td></tr></table>
+<p>Source 与 Segment 必须分开。一小时播客是一个 Source，其中三分钟的精华讨论是一个 Segment。同一个 Segment 可以重复用于不同学习任务。</p>
+</section>
+
+<section id="quality">
+<h2>十、材料筛选标准</h2>
+<h3>10.1 五项硬性准入条件</h3>
+<ul><li>Source Authenticity：来源真实性。</li><li>Topic Relevance：主题相关性。</li><li>Content Integrity：内容完整性。</li><li>Accessibility：可访问性。</li><li>Usage Compliance：版权与使用合规性。</li></ul>
+<h3>10.2 100分质量评分模型</h3>
+<table><tr><th>维度</th><th>权重</th><th>评价内容</th></tr>
+<tr><td>Technical Value</td><td>25</td><td>技术深度和知识价值。</td></tr><tr><td>Source Credibility</td><td>20</td><td>来源、作者、机构和证据。</td></tr><tr><td>Language Training Value</td><td>20</td><td>自然表达、术语、互动和语言多样性。</td></tr><tr><td>Discussion Potential</td><td>15</td><td>观点差异和讨论空间。</td></tr><tr><td>Practical Value</td><td>10</td><td>迁移到研究或产品的价值。</td></tr><tr><td>Learning Fit</td><td>10</td><td>难度、时长和学习者适配。</td></tr></table>
+<table><tr><th>总分</th><th>建议决策</th></tr><tr><td>85–100</td><td>优先推荐。</td></tr><tr><td>70–84</td><td>候选材料。</td></tr><tr><td>60–69</td><td>补充材料。</td></tr><tr><td>低于60</td><td>通常不主动推荐。</td></tr></table>
+<div class="warning">评分是待验证的产品设计假设，不是行业标准。Knowledge Reliability 与 Language Training Value 必须独立记录。语言自然不代表技术观点可信；顶会论文也不代表一定适合口语学习。</div>
+<h3>10.3 不同来源的专门规则</h3>
+<ul><li><strong>论文：</strong>研究贡献、后续影响、工程实现、研究局限。</li><li><strong>播客：</strong>主持质量、嘉宾背景、自然对话、观点交锋和音质。</li><li><strong>发布会：</strong>真实产品与概念演示、开发者资料、数据依据。</li><li><strong>技术演讲：</strong>专业深度、讲解能力、现场 Q&A。</li><li><strong>工程文档：</strong>发布机构、版本、代码、测试条件和技术限制。</li></ul>
+</section>
+
+<section id="pipeline">
+<h2>十一、AI 内容处理流程</h2>
+<ol class="pipeline">
+<li><strong>Topic Input：</strong>输入主题，读取两位学习者的专业方向和学习记录。</li>
+<li><strong>Multi-source Discovery：</strong>从论文、播客、视频、发布会和工程资料中发现候选材料。</li>
+<li><strong>Source Verification：</strong>核对作者、机构、日期、版本和来源真实性。</li>
+<li><strong>Content Extraction：</strong>提取正文、章节、时间戳、转录和关键内容。</li>
+<li><strong>Knowledge Mapping：</strong>关联技术概念、论点、方法和工程实践。</li>
+<li><strong>Quality Evaluation：</strong>评价技术价值、语言价值、可信度和学习难度。</li>
+<li><strong>Learning Pack Generation：</strong>生成共同内容和个性化任务。</li>
+<li><strong>Human Curation：</strong>用户接受、替换、补充或删除材料。</li>
+<li><strong>Feedback Loop：</strong>根据学习效果优化后续推荐。</li>
+</ol>
+<h3>不同材料的处理逻辑</h3>
+<div class="card"><h3>Paper Processing</h3><p>提取标题、作者、会议、年份、摘要、研究问题、动机、方法、贡献、实验、局限和未来工作；生成术语、学术表达和讨论问题。</p></div>
+<div class="card"><h3>Podcast Processing</h3><p>提取主持人、嘉宾、话题转换、问答、自然表达、分歧和澄清；保留真实说话者的自然表达，区分原始语料与 AI 教学示例。</p></div>
+<div class="card"><h3>Video Processing</h3><p>提取演讲结构、产品功能、技术演示、演讲者表达、观众问题和产品主张；保存准确时间戳。</p></div>
+<div class="card"><h3>Engineering Documentation</h3><p>提取 API、SDK、架构、配置、实现、性能、限制和兼容性；保存版本信息。</p></div>
+<h3>Evidence & Claim Registry</h3>
+<p>每条技术主张都应该可以追溯到来源。</p>
+<table><tr><th>字段</th><th>含义</th></tr><tr><td>Claim ID</td><td>主张唯一标识。</td></tr><tr><td>Claim Content</td><td>主张内容。</td></tr><tr><td>Source ID</td><td>原始来源。</td></tr><tr><td>Page / Timestamp</td><td>页码、章节或时间戳。</td></tr><tr><td>Claim Type</td><td>观点或事实类型。</td></tr><tr><td>Verification Status</td><td>核验状态。</td></tr><tr><td>Confidence</td><td>置信度。</td></tr><tr><td>Counter-evidence</td><td>反证或不同观点。</td></tr></table>
+<p>必须区分 Research Finding、Expert Opinion、Vendor Claim、Implementation Fact 和 Our Inference。</p>
+</section>
+
+<section id="curation">
+<h2>十二、AI 推荐与用户共同策展</h2>
+<div class="success"><strong>已确认方向：</strong>AI 提供候选内容包，两位学习者保留最终选择权。</div>
+<ol><li>AI 根据主题和个人学习进度提出材料建议。</li><li>提供6–8份候选内容。</li><li>两个人分别评价。</li><li>接受、替换、暂存、删除或添加链接。</li><li>AI 生成最终学习包。</li><li>学习后记录反馈。</li></ol>
+<p>建议初始内容结构为70%共同材料、30%个性化材料。此比例是设计假设，应根据学习效果调整。</p>
+<h3>材料卡片字段</h3>
+<ul><li>标题、封面、类型、作者和发布者。</li><li>发布时间、原始链接、预计学习时长和难度。</li><li>推荐理由、技术价值、语言训练价值。</li><li>相关知识主题。</li></ul>
+<h3>内容反馈原因</h3>
+<ul><li>太难、重复、技术价值不足。</li><li>语言不够自然。</li><li>时长太长。</li><li>与专业方向关系不大。</li></ul>
+<h3>内容系统指标</h3>
+<table><tr><th>指标</th><th>衡量内容</th></tr><tr><td>Recommendation Acceptance Rate</td><td>推荐接受率。</td></tr><tr><td>Material Completion Rate</td><td>材料完成率。</td></tr><tr><td>Content Replacement Rate</td><td>推荐替换率。</td></tr><tr><td>Learning Usefulness</td><td>学习者认为内容是否有帮助。</td></tr><tr><td>Source Traceability</td><td>内容是否可以追溯。</td></tr><tr><td>Transcript Accuracy</td><td>转录准确性。</td></tr><tr><td>Topic Coverage</td><td>主题覆盖完整度。</td></tr><tr><td>Content Freshness</td><td>时效性内容是否过期。</td></tr><tr><td>Evidence Verification Rate</td><td>关键技术主张核验率。</td></tr></table>
+</section>
+
+<section id="mvp">
+<h2>十三、MVP 功能范围</h2>
+<div class="grid">
+<div class="card"><h3>01 · Dashboard</h3><p>本周主题、两人进度、任务、待办和成长档案。</p></div>
+<div class="card"><h3>02 · Content Curation</h3><p>候选材料、质量评分、原始来源、共同筛选和替换。</p></div>
+<div class="card"><h3>03 · Study Workspace</h3><p>PDF 阅读、论文解析、播客视频学习、术语和表达库。</p></div>
+<div class="card"><h3>04 · Speaking Studio</h3><p>AI 语音对练、论文复述、自由表达、即时追问和反馈。</p></div>
+<div class="card"><h3>05 · Duo Discussion Room</h3><p>双人讨论、AI 主持、问题卡、记录和会后总结。</p></div>
+<div class="card"><h3>06 · Growth Dashboard</h3><p>能力曲线、个人薄弱项、每周进步和知识掌握。</p></div>
+</div>
+<p>另设 Voice Model Lab，用于测试不同语音模型。</p>
+<h3>首期暂缓</h3>
+<ul><li>复杂社交系统和公开排行榜。</li><li>大型论文社区。</li><li>原生 iOS / Android 双端。</li><li>大规模开放内容市场。</li></ul>
+</section>
+
+<section id="platform">
+<h2>十四、技术形态建议</h2>
+<div class="note"><strong>当前建议：</strong>Web-first + Responsive Design，尚未最终确认。</div>
+<table><tr><th>桌面端</th><th>移动端</th></tr><tr><td>论文阅读、知识整理、材料策展、双人学习、研究成果整理。</td><td>听力、跟读、口语练习、AI 对话、碎片化学习。</td></tr></table>
+<p>首期建议先做响应式 Web 应用，通过真实使用数据验证是否需要原生 App。</p>
+</section>
+
+<section id="higgs">
+<h2>十五、Higgs Audio V3 模型评估</h2>
+<h3>15.1 用户提供的资料</h3>
+<ul>
+<li><a href="https://www.boson.ai/workspace/avatar-preview">Boson 官方试玩</a></li>
+<li><a href="https://www.boson.ai/blog/higgs-audio-v3-tts">Higgs Audio V3 TTS 官方博客</a></li>
+<li><a href="https://docs.boson.ai/models/higgs-audio-tts/overview">API 文档</a></li>
+<li><a href="https://huggingface.co/bosonai/higgs-audio-v3-tts-4b">Hugging Face 模型卡</a></li>
+</ul>
+<p>官方博客贡献者名单中列有 Mu Li（李沐），因此用户提到的关联有依据，但不能据此推断该模型由李沐个人独立开发或单独领导。</p>
+<h3>15.2 适用能力</h3>
+<ul><li>多语言语音生成。</li><li>Zero-shot Voice Cloning。</li><li>Emotion / Style / Prosody 控制。</li><li>自然停顿和声音效果。</li><li>流式语音生成。</li><li>V3 模型卡所列24kHz音频输出。</li></ul>
+<p class="small">具体能力、参数和 API 可用版本必须以对应版本的官方模型卡和文档为准，不要将 V3 模型能力与其他 API 版本混为一谈。</p>
+<h3>15.3 在产品中的角色</h3>
+<table><tr><th>功能</th><th>TTS 适用性</th></tr><tr><td>Paper Narration</td><td>论文朗读。</td></tr><tr><td>Vocabulary Pronunciation</td><td>专业术语发音。</td></tr><tr><td>Role-based Dialogue</td><td>多角色示范对话。</td></tr><tr><td>Shadowing</td><td>跟读素材。</td></tr><tr><td>Listening Variants</td><td>不同语速和风格的音频。</td></tr></table>
+<h3>15.4 必须区分的技术</h3>
+<ul><li><strong>TTS：</strong>文本转语音。</li><li><strong>ASR / STT：</strong>语音转文字。</li><li><strong>Realtime Voice Interaction：</strong>支持听取、理解、追问、打断和多轮交互。</li></ul>
+<p>TTS 本身不负责用户语音识别、语法纠错或完整多轮对话管理。</p>
+<h3>15.5 建议架构</h3>
+<div class="grid"><div class="card"><h3>ASR</h3><p>识别用户英语语音。</p></div><div class="card"><h3>LLM</h3><p>理解、追问、纠错和评估。</p></div><div class="card"><h3>TTS</h3><p>生成自然语音。</p></div><div class="card"><h3>Voice Session Manager</h3><p>管理语音流、轮次、延迟和打断。</p></div></div>
+<h3>15.6 许可风险</h3>
+<div class="warning">Higgs Audio V3 模型卡采用 Research and Non-Commercial License。生产部署、嵌入产品或商业化使用前，需要确认并获得适当商业许可。API 与开源模型权重许可不能混为一谈。</div>
+<p>API Key 必须放在服务端，不能暴露在前端。用户声音和 Voice Cloning 必须获得明确授权。</p>
+<h3>15.7 建议测试集</h3>
+<table><tr><th>测试材料</th><th>评价重点</th></tr><tr><td>学术论文摘要</td><td>长句、从句、自然停顿。</td></tr><tr><td>技术术语</td><td>ReAct、RAG、MCP、VLA、LLM。</td></tr><tr><td>产品介绍</td><td>流畅、自然、有说服力。</td></tr><tr><td>技术问答</td><td>疑问句、重音和语调。</td></tr><tr><td>即兴交流</td><td>停顿、犹豫和思考语气。</td></tr><tr><td>中英混合</td><td>技术缩写和专有名词。</td></tr></table>
+</section>
+
+<section id="firstpack">
+<h2>十六、首期 AI Agents 学习材料</h2>
+<p>首期主题候选：<strong>AI Agents — From Research to Engineering Practice</strong>。尚待用户最终确认。</p>
+<div class="card"><h3>01 · ReAct</h3><p>ReAct: Synergizing Reasoning and Acting in Language Models · ICLR 2023</p><a href="https://arxiv.org/abs/2210.03629">原始论文</a><p>学习 Reasoning Trace、Action、Observation 和 Interleaving。</p></div>
+<div class="card"><h3>02 · Anthropic</h3><p>Building Effective AI Agents</p><a href="https://www.anthropic.com/engineering/building-effective-agents">官方工程文章</a><p>学习 Workflow、Agent Architecture、Single vs. Multi-Agent、Simplicity 和 Evaluation。</p></div>
+<div class="card"><h3>03 · Y Combinator</h3><p>Inside YC's AI Playbook</p><a href="https://www.youtube.com/watch?v=B246K_G7mHU">官方视频</a><p>此前建议片段：07:20–18:23、27:10–40:49；需要重新核验时间戳和内容。</p></div>
+<div class="card"><h3>04 · Latent Space</h3><p>Why Agents Love Supabase</p><a href="https://podcasts.apple.com/us/podcast/why-agents-love-supabase/id1674008350?i=1000798219873">播客链接</a><p>此前资料标注为2026年10月26日发布，具体节目时长、转录和可用片段需重新核验。</p></div>
+<div class="card"><h3>05 · 可选：Google Cloud Next 2026</h3><p>Google Cloud Next '26 Opening Keynote</p><a href="https://www.youtube.com/watch?v=11PBno-cJ1g">官方视频</a><p>此前建议关注 Gemini Enterprise Agent Platform，适合训练产品发布和技术演讲表达。</p></div>
+<div class="warning">以上为候选材料，不代表全部已完成核验。正式纳入课程前，应重新确认来源、日期、视频片段、字幕和访问权限。</div>
+</section>
+
+<section id="demo">
+<h2>十七、现有 Demo 状态</h2>
+<p>此前已在 ChatGPT 对话中生成嵌入式交互原型：<strong>Research & Speak · Interactive Demo V0.1</strong>。</p>
+<div class="warning">目前没有独立部署的公网 URL。Demo 嵌入在原始 ChatGPT 对话中，并非已发布的独立网站。</div>
+<h3>已实现的前端交互</h3>
+<ul><li>学习首页、内容策展、学习工作台。</li><li>口语教练、双人讨论室、成长档案、语音模型实验室。</li><li>页面导航、材料选择、任务状态切换。</li><li>固定示例口语反馈、主持模式切换、讨论问题切换。</li><li>外部模型和资料链接。</li></ul>
+<h3>尚未实现</h3>
+<ul><li>真实登录、后端数据库、跨设备进度同步。</li><li>论文自动解析、全网内容搜索、播客自动转录和视频切片。</li><li>真实 LLM API、Higgs TTS API、ASR、麦克风录音。</li><li>真实发音评分、实时双人语音通话、实时 AI 主持。</li><li>长期能力档案。</li></ul>
+<p>当前任务进度和口语反馈属于原型演示数据，不能作为真实学习记录或真实模型评估结果。</p>
+</section>
+
+<section id="risks">
+<h2>十八、风险清单</h2>
+<h3>教学设计风险</h3>
+<ul><li>论文学习可能占据过多时间。</li><li>英语基础较弱的学习者可能无法适应专业论文。</li><li>学习者可能只看中文总结而不读原始英文内容。</li><li>语言支架可能过度，导致依赖固定句型。</li><li>AI 可能过度干预双人讨论。</li><li>无法证明学习能力真正迁移。</li></ul>
+<h3>内容质量风险</h3>
+<ul><li>播客嘉宾观点不一定可靠。</li><li>产品发布中的宣传不一定经过独立验证。</li><li>AI 可能错误总结论文。</li><li>音视频转录可能不准确。</li><li>技术概念存在版本差异。</li><li>版权限制可能影响内容存储和分发。</li></ul>
+<h3>模型技术风险</h3>
+<ul><li>TTS 自然度和专业词汇发音。</li><li>ASR 对中国学习者英语口音的识别能力。</li><li>LLM 口语评分可靠性。</li><li>实时语音延迟和成本。</li><li>模型商业许可。</li></ul>
+<h3>产品范围风险</h3>
+<ul><li>MVP 过度建设内容搜索能力。</li><li>过早建设复杂知识图谱。</li><li>过早扩展多人社交。</li><li>同时开发多个客户端。</li></ul>
+<h3>数据与隐私风险</h3>
+<ul><li>用户录音的存储和删除机制。</li><li>是否默认不保存原始音频。</li><li>语音数据用于模型评估前的授权。</li><li>Voice Cloning 授权。</li><li>双人讨论数据的访问权限。</li></ul>
+</section>
+
+<section id="roadmap">
+<h2>十九、发展路线图</h2>
+<div class="card"><h3>Phase 0 · 产品定义与评估</h3><span class="badge green">当前阶段</span><p>收集外部评估、确认实战目标、核验首期材料、测试 Higgs TTS。</p></div>
+<div class="card"><h3>Phase 1 · 真实学习试点</h3><p>建议四周：Week 1 AI Agents；Week 2 Multimodal AI；Week 3 Embodied Intelligence / HCI；Week 4 AI + Consumer Hardware。</p><p>记录学习完成情况、口语时间、材料接受率、能力变化和双人讨论质量。</p></div>
+<div class="card"><h3>Phase 2 · Web MVP</h3><p>开发双人空间、内容库、论文解析、内容策展、口语教练、双人讨论、成长档案和模型接入层。</p></div>
+<div class="card"><h3>Phase 3 · 语音与实时交互</h3><p>接入 ASR、TTS、LLM、实时语音、AI Moderator、语音反馈和学习记录。</p></div>
+<div class="card"><h3>Phase 4 · 产品化</h3><p>根据试点效果决定是否支持小组、扩大用户、开发原生 App 和探索商业模式。</p></div>
+</section>
+
+<section id="review">
+<h2>二十、外部评估任务</h2>
+<p>请不同 AI 和合作伙伴从不同专业角度独立评估。不要只给肯定意见，重点提出问题和可执行的改进建议。</p>
+<h3>A. 产品定位</h3><ol><li>产品解决的问题是否足够明确？</li><li>与普通英语学习 App、AI Paper Reader 和 AI Voice Tutor 有什么区别？</li><li>双人共同学习是否构成有效差异化？</li><li>首期用户是否应限定为 AI 专业人士？</li></ol>
+<h3>B. 教学与学习科学</h3><ol><li>经典论文、播客和视频组合是否合理？</li><li>每周一个主题是否优于每周一篇论文？</li><li>如何帮助英语基础较弱的学习者？</li><li>双人讨论能否有效改善口语能力？</li><li>如何验证真实能力迁移？</li></ol>
+<h3>C. 内容系统</h3><ol><li>六层内容库架构是否合理？</li><li>100分质量模型是否合理？</li><li>内容策展应该自动化到什么程度？</li><li>是否需要知识图谱？</li><li>如何确保来源与证据可追溯？</li><li>如何处理版权问题？</li></ol>
+<h3>D. AI 技术架构</h3><ol><li>Higgs Audio V3 是否适合？</li><li>是否应该使用 Higgs Realtime？</li><li>ASR、TTS、LLM 如何组合？</li><li>是否需要专门的语音评分模型？</li><li>双人实时讨论的技术难度有多大？</li><li>如何控制 API 成本和延迟？</li></ol>
+<h3>E. MVP 与交互体验</h3><ol><li>六个核心模块是否都应该保留？</li><li>是否应该先聚焦 Paper + Podcast + Duo Discussion？</li><li>Web-first 是否合理？</li><li>哪些功能应当删除？</li><li>第一版必须具备哪些真实可用功能？</li></ol>
+<h3>F. 商业与发展潜力</h3><ol><li>这是否只是两个人使用的学习工具？</li><li>潜在目标市场是什么？</li><li>是否存在足够强的长期使用需求？</li><li>如何形成持续学习闭环？</li><li>有哪些值得参考的竞品？</li><li>是否存在付费模式？</li></ol>
+<h3>建议评估交付格式</h3>
+<table><tr><th>部分</th><th>要求</th></tr>
+<tr><td>产品价值</td><td>值得做、不值得做，或需要调整。</td></tr>
+<tr><td>产品定位</td><td>清晰程度与需求真实性。</td></tr>
+<tr><td>教学设计</td><td>能否真正提升专业英语交流能力。</td></tr>
+<tr><td>内容系统</td><td>筛选、组织和处理机制。</td></tr>
+<tr><td>AI 技术方案</td><td>模型、架构、成本和风险。</td></tr>
+<tr><td>MVP</td><td>应该做什么、不应该做什么。</td></tr>
+<tr><td>风险</td><td>最大的五个风险。</td></tr>
+<tr><td>保留项</td><td>最值得保留的五个设计。</td></tr>
+<tr><td>修改项</td><td>最值得重新设计的五个部分。</td></tr>
+<tr><td>试点方案</td><td>建议的四周学习验证计划。</td></tr></table>
+</section>
+
+<section id="conclusion">
+<h2>二十一、项目最终判断</h2>
+<div class="success"><strong>最重要的产品假设：</strong>两个人能否通过每周围绕 AI 前沿技术的共同学习，在持续的英语输入、个人表达、双人讨论和 AI 反馈中，逐渐获得独立进行专业英语交流的能力。</div>
+<p>如果学习闭环有效，后续再考虑产品化，服务更多研究人员、工程师和国际化团队。如果学习闭环无效，再漂亮的界面、再多的模型和再庞大的内容库都没有意义。</p>
+<h3>当前优先级</h3>
+<ol><li>真实学习内容。</li><li>有效教学流程。</li><li>真实口语训练。</li><li>双人学习机制。</li><li>可验证的能力评价。</li><li>最后才是大规模工程和商业化。</li></ol>
+</section>
+
+<footer class="footer">
+<strong>RESEARCH & SPEAK · PROJECT CONTEXT BRIEF</strong><br>
+Version 1.0 · 2026-12-01<br>
+首期试点用户：2人 · 核心主题候选：AI Agents<br>
+核心机制：Topic-based Learning + Multi-source Curation + AI Speaking Coach + Duo Discussion
+<p>本文件是产品讨论阶段的上下文交接文档。外部评估者应独立核验外部链接、模型许可、时效性信息和技术事实。文中设计权重、学习比例、试点安排均为待验证假设，不是已验证效果。</p>
+</footer>
+</article>
+</main>
+</div>
+</body>
+</html>
