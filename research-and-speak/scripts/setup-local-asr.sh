@@ -79,13 +79,44 @@ if [[ ! -d "$WHISPER/.git" ]]; then
 fi
 
 if [[ ! -f "$WHISPER/models/$MODEL_NAME" ]]; then
-  (
-    cd "$WHISPER"
-    # download-ggml-model.sh expects names like tiny.en / base.en
-    short="${MODEL_NAME#ggml-}"
-    short="${short%.bin}"
-    bash ./models/download-ggml-model.sh "$short"
+  short="${MODEL_NAME#ggml-}"
+  short="${short%.bin}"
+  dest="$WHISPER/models/$MODEL_NAME"
+  mkdir -p "$WHISPER/models"
+
+  # whisper.cpp's download script hardcodes huggingface.co, which is often
+  # unreachable from mainland China. Prefer mirrors, then official, then script.
+  mirrors=(
+    "${WHISPER_MODEL_URL:-}"
+    "https://hf-mirror.com/ggerganov/whisper.cpp/resolve/main/${MODEL_NAME}"
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${MODEL_NAME}"
   )
+
+  downloaded=0
+  for url in "${mirrors[@]}"; do
+    [[ -z "$url" ]] && continue
+    echo "==> model download: $url"
+    if curl -fL --connect-timeout 20 --retry 2 --retry-delay 2 -o "$dest.partial" "$url"; then
+      mv "$dest.partial" "$dest"
+      downloaded=1
+      break
+    fi
+    rm -f "$dest.partial"
+  done
+
+  if [[ "$downloaded" -ne 1 ]]; then
+    echo "==> falling back to whisper.cpp download-ggml-model.sh"
+    (
+      cd "$WHISPER"
+      bash ./models/download-ggml-model.sh "$short"
+    ) || {
+      echo "!! Could not download $MODEL_NAME." >&2
+      echo "   Manual (China mirror):" >&2
+      echo "   mkdir -p \"$WHISPER/models\"" >&2
+      echo "   curl -fL -o \"$dest\" \"https://hf-mirror.com/ggerganov/whisper.cpp/resolve/main/${MODEL_NAME}\"" >&2
+      exit 1
+    }
+  fi
 fi
 
 if [[ ! -x "$WHISPER/build/bin/whisper-cli" ]]; then
