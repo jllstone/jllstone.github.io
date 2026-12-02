@@ -10,5 +10,5 @@ And you can include links, like this [link to fast.ai](https://www.fast.ai). Pos
 
 ## Research & Speak
 
-- [在线试用入口](/research-and-speak-demo/)
-- 源码分支：`cursor/research-and-speak-ef2e` 目录 `research-and-speak/`
+- [在线试用入口](/research-and-speak/)
+- GitHub Pages 静态演示（浏览器语音）；完整云端功能请本地运行源码
