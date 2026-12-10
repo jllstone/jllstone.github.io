@@ -49,11 +49,23 @@
 
   var W = 1, H = 1, DPR = 1;
   var save = { done: 0, mute: false };
-  try { var sv = JSON.parse(localStorage.getItem('chengqi.v6') || '{}'); if (sv && typeof sv === 'object') { save.done = sv.done | 0; save.mute = !!sv.mute; if (sv.seed) save.seed = sv.seed >>> 0; if (sv.form) save.form = String(sv.form); if (sv.qi && typeof sv.qi === 'object') save.qi = sv.qi; } } catch (e) { }
+  try { var sv = JSON.parse(localStorage.getItem('chengqi.v6') || '{}'); if (sv && typeof sv === 'object') { save.done = sv.done | 0; save.mute = !!sv.mute; if (sv.seed) save.seed = sv.seed >>> 0; save.jn = sv.jn | 0 || 1; if (typeof sv.name === 'string') save.name = sv.name; if ((sv.v | 0) >= 11) { if (sv.form) save.form = String(sv.form); if (sv.qi && typeof sv.qi === 'object') save.qi = sv.qi; } /* 第十版存下的器形按旧规则定的，不沿用 */ } } catch (e) { }
   // 第十版：每位玩家一颗「器种」（首次进入时随机生成，存在本机）。器形 = 器种 + 前两章里你的走法、锤法、转法、停留。
   if (!save.seed) { try { var sa = new Uint32Array(1); crypto.getRandomValues(sa); save.seed = sa[0] || 1; } catch (e) { save.seed = (Math.random() * 4294967295 >>> 0) || 1; } }
-  if (!save.qi) save.qi = { steps: 0, knocks: 0, turns: 0, secs: 0 };
+  save.v = 11; if (!save.jn) save.jn = 1;
+  if (!save.qi) save.qi = { steps: 0, knocks: 0, turns: 0, secs: 0, fp: 2166136261, kt: 0, kn: 0, lastK: 0 };
   var persist = function () { try { localStorage.setItem('chengqi.v6', JSON.stringify(save)); } catch (e) { } };
+  // ───────────── 第十一版：主角的名字由玩家来起（不起也行：随机一个）─────────────
+  var NAMES = ['阿蓝', '阿青', '阿翠', '阿砚', '阿竹', '阿禾', '阿月', '阿石', '阿墨', '阿杏', '阿棠', '阿溪', '阿苗', '阿松', '阿柚', '小釉', '小丝', '小满', '小雪', '小禾', '小砚',
+    '霁蓝', '霁青', '月白', '松烟', '青禾', '素丝', '云岫', '星遥', '竹笙', '丹砂', '玉衡', '晴岚', '秋棠', '春芽', '雨芷', '山青', '溪宁', '石青', '金缕', '银丝', '点翠',
+    '琉璃', '铜铃', '松针', '梅子', '桃枝', '柳烟', '海棠', '青黛', '绀青', '赭石', '藤黄', '胭脂', '石绿', '群青', '天水碧', '雨过天青', '知白', '守拙'];
+  function randName(not) { var n; do { n = NAMES[Math.floor(Math.random() * NAMES.length)]; } while (n === not); return n; }
+  function cleanName(v) { // 去掉空白与控制字符；最多 4 个汉字，或 8 个字母宽
+    var out = '', wdt = 0, t = String(v || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim(); if (/[\u2e80-\uffff]/.test(t)) t = t.replace(/ /g, ''); /* 外文名留一个空格 */ Array.from(t).forEach(function (q) { var k = /[\u2e80-\uffff]/.test(q) ? 2 : 1; if (wdt + k <= 8) { out += q; wdt += k; } });
+    return out.trim();
+  }
+  function NAME() { return save.name || '阿蓝'; }
+  function NM(t) { return t == null ? t : String(t).replace(/阿蓝/g, NAME()); } // 剧情、提示里的「阿蓝」都换成玩家起的名字
   AU.muted = save.mute;
   try { localStorage.setItem('chengqi.v6', JSON.stringify(save)); } catch (e) { }
 
@@ -463,7 +475,8 @@
   function setNode(c, n) { c.node = n; c.pos = n.stand.slice(); c.ref = n.part.val; }
   function updWho() { $('w0').classList.toggle('sel', S.sel === 0); $('w1').classList.toggle('sel', S.sel === 1); }
   function after(sec, fn) { S.seq.push({ at: S.t + sec, fn: fn }); }
-  function setHint(t) { var h = $('hint'); if (t) { h.textContent = t; h.classList.add('on'); } else h.classList.remove('on'); }
+  function setHint(t) { var h = $('hint'); if (t) { h.textContent = NM(t); h.classList.add('on'); } else h.classList.remove('on'); }
+  function applyName() { var n = NAME(), w = $('w0'); w.setAttribute('aria-label', n); w.title = n + '（Tab 切换）'; w.querySelector('span').textContent = n; var tp = document.querySelector('.t-pro'); if (tp) tp.innerHTML = tp.innerHTML.replace(/徒弟[^，<]*，/, '徒弟' + n.replace(/[&<>"]/g, '') + '，'); }
   function nextHint() {
     var hs = S.def.hints || []; while (hs[S.hintI] && S.did[hs[S.hintI][1]]) S.hintI++;
     if (S.hintI >= hs.length) { setHint(''); return; }
@@ -560,21 +573,21 @@
   // ───────────── 第十版：每个人的器形 ─────────────
   // 七件传世景泰蓝。六件出自纽约大都会艺术博物馆（The Met Open Access，CC0 公有领域），梅瓶沿用第八版那一件。
   // vp：剖面 [t 自下而上 0..1, r = 半宽/(高×0.5)]，所有 2D 瓶影、瓶形窗、3D 铜胎、瓶形窑、手中小器都从它长出来；
-  // b：让七种器形在玩家里大致各占七分之一的偏置（tools/qi_sim.js 拟合）；why：成形时告诉玩家的那句话。
+  // b：抽签时的偏置，让七种器形在玩家里大致各占七分之一（tools/qi_sim.js 拟合）；why：成形时告诉玩家的那句话。
   var FORMS = [
-    { id: 'meiping', name: '梅瓶', full: '蓝地缠枝莲纹梅瓶', med: '铜鎏金掐丝珐琅', meta: '铜鎏金掐丝珐琅 · 明 16 世纪 · 高 30.1 cm', src: 'Galerie Zacke 拍卖图录 Lot 392（断代据拍卖方）', card: 'Galerie Zacke 拍卖图录 Lot 392 · 明 16 世纪（拍卖方断代）· 高 30.1 cm', why: '你不急不缓，铜胎收成了一只梅瓶。', b: 0.391,
+    { id: 'meiping', name: '梅瓶', full: '蓝地缠枝莲纹梅瓶', med: '铜鎏金掐丝珐琅', meta: '铜鎏金掐丝珐琅 · 明 16 世纪 · 高 30.1 cm', src: 'Galerie Zacke 拍卖图录 Lot 392（断代据拍卖方）', card: 'Galerie Zacke 拍卖图录 Lot 392 · 明 16 世纪（拍卖方断代）· 高 30.1 cm', why: '你不急不缓，铜胎收成了一只梅瓶。', b: 0.309,
       vp: [[0, 0.3], [0.05, 0.33], [0.3, 0.46], [0.55, 0.56], [0.7, 0.57], [0.8, 0.46], [0.86, 0.28], [0.9, 0.15], [0.94, 0.13], [0.975, 0.16], [1, 0.17]] },
-    { id: 'hulu', name: '葫芦瓶', full: '掐丝珐琅葫芦瓶', med: '掐丝珐琅', meta: '掐丝珐琅 · 明 · 高 57.2 cm', src: '纽约大都会艺术博物馆 81.1.650（CC0）', card: 'The Met 81.1.650 · 明 · 高 57.2 cm · CC0', why: '你一回回转动铜胎，器身绕成了两重。', b: -0.039,
+    { id: 'hulu', name: '葫芦瓶', full: '掐丝珐琅葫芦瓶', med: '掐丝珐琅', meta: '掐丝珐琅 · 明 · 高 57.2 cm', src: '纽约大都会艺术博物馆 81.1.650（CC0）', card: 'The Met 81.1.650 · 明 · 高 57.2 cm · CC0', why: '你一回回转动铜胎，器身绕成了两重。', b: -0.249,
       vp: [[0, 0.2], [0.03, 0.26], [0.1, 0.39], [0.2, 0.47], [0.26, 0.48], [0.33, 0.44], [0.41, 0.31], [0.47, 0.2], [0.52, 0.22], [0.6, 0.295], [0.65, 0.29], [0.71, 0.24], [0.78, 0.15], [0.86, 0.095], [0.93, 0.095], [0.97, 0.11], [1, 0.115]] },
-    { id: 'gu', name: '觚', full: '掐丝珐琅觚式瓶', med: '掐丝珐琅', meta: '掐丝珐琅 · 明晚期 · 高 24.1 cm', src: '纽约大都会艺术博物馆 29.110.22（CC0）', card: 'The Met 29.110.22 · 明晚期 · 高 24.1 cm · CC0', why: '你步子快、转得少，器便长得挺拔。', b: -0.016,
+    { id: 'gu', name: '觚', full: '掐丝珐琅觚式瓶', med: '掐丝珐琅', meta: '掐丝珐琅 · 明晚期 · 高 24.1 cm', src: '纽约大都会艺术博物馆 29.110.22（CC0）', card: 'The Met 29.110.22 · 明晚期 · 高 24.1 cm · CC0', why: '你步子快、转得少，器便长得挺拔。', b: 0.278,
       vp: [[0, 0.37], [0.04, 0.37], [0.09, 0.34], [0.15, 0.19], [0.22, 0.12], [0.3, 0.1], [0.33, 0.19], [0.47, 0.19], [0.5, 0.125], [0.6, 0.118], [0.7, 0.13], [0.78, 0.17], [0.86, 0.27], [0.93, 0.42], [0.98, 0.56], [1, 0.57]] },
-    { id: 'gufu', name: '鼓腹瓶', full: '掐丝珐琅鼓腹瓶', med: '铜胎掐丝珐琅', meta: '铜胎掐丝珐琅 · 明 · 高 44.8 cm', src: '纽约大都会艺术博物馆 29.110.12（CC0）', card: 'The Met 29.110.12 · 明 · 高 44.8 cm · CC0', why: '你落锤密，铜胎一圈圈鼓了出来。', b: -0.037,
+    { id: 'gufu', name: '鼓腹瓶', full: '掐丝珐琅鼓腹瓶', med: '铜胎掐丝珐琅', meta: '铜胎掐丝珐琅 · 明 · 高 44.8 cm', src: '纽约大都会艺术博物馆 29.110.12（CC0）', card: 'The Met 29.110.12 · 明 · 高 44.8 cm · CC0', why: '你落锤密，铜胎一圈圈鼓了出来。', b: -0.192,
       vp: [[0, 0.37], [0.06, 0.38], [0.12, 0.37], [0.19, 0.31], [0.25, 0.44], [0.33, 0.59], [0.42, 0.645], [0.5, 0.62], [0.57, 0.55], [0.64, 0.42], [0.7, 0.33], [0.8, 0.29], [0.88, 0.32], [0.95, 0.38], [1, 0.4]] },
-    { id: 'guangkou', name: '广口瓶', full: '掐丝珐琅广口瓶', med: '掐丝珐琅', meta: '掐丝珐琅 · 明 16 世纪 · 高 15 cm', src: '纽约大都会艺术博物馆 2015.500.6.46（CC0）', card: 'The Met 2015.500.6.46 · 明 16 世纪 · 高 15 cm · CC0', why: '你停得久，器口便开得宽。', b: 0.089,
+    { id: 'guangkou', name: '广口瓶', full: '掐丝珐琅广口瓶', med: '掐丝珐琅', meta: '掐丝珐琅 · 明 16 世纪 · 高 15 cm', src: '纽约大都会艺术博物馆 2015.500.6.46（CC0）', card: 'The Met 2015.500.6.46 · 明 16 世纪 · 高 15 cm · CC0', why: '你停得久，器口便开得宽。', b: -0.046,
       vp: [[0, 0.5], [0.05, 0.53], [0.1, 0.555], [0.17, 0.5], [0.23, 0.58], [0.32, 0.66], [0.38, 0.665], [0.45, 0.62], [0.52, 0.48], [0.57, 0.445], [0.65, 0.46], [0.75, 0.51], [0.83, 0.62], [0.9, 0.8], [0.96, 0.9], [1, 0.91]] },
-    { id: 'baidi', name: '白地瓶', full: '白地多彩掐丝珐琅瓶', med: '铜胎掐丝珐琅', meta: '铜胎掐丝珐琅 · 清乾隆 · 高 47.6 cm', src: '纽约大都会艺术博物馆 29.110.77（CC0）', card: 'The Met 29.110.77 · 清乾隆 · 高 47.6 cm · CC0', why: '你落锤轻，器留了一身素白的底。', b: -0.041,
+    { id: 'baidi', name: '白地瓶', full: '白地多彩掐丝珐琅瓶', med: '铜胎掐丝珐琅', meta: '铜胎掐丝珐琅 · 清乾隆 · 高 47.6 cm', src: '纽约大都会艺术博物馆 29.110.77（CC0）', card: 'The Met 29.110.77 · 清乾隆 · 高 47.6 cm · CC0', why: '你落锤轻，器留了一身素白的底。', b: 0.137,
       vp: [[0, 0.3], [0.08, 0.31], [0.15, 0.26], [0.2, 0.38], [0.3, 0.51], [0.4, 0.58], [0.5, 0.615], [0.57, 0.6], [0.64, 0.52], [0.7, 0.4], [0.76, 0.28], [0.83, 0.235], [0.9, 0.29], [0.95, 0.37], [1, 0.4]] },
-    { id: 'shiwen', name: '狮纹瓶', full: '掐丝珐琅狮纹瓶', med: '掐丝珐琅', meta: '掐丝珐琅 · 清乾隆 · 高 36.8 cm', src: '纽约大都会艺术博物馆 29.110.55（CC0）', card: 'The Met 29.110.55 · 清乾隆 · 高 36.8 cm · CC0', why: '你走得远，器颈也跟着伸长。', b: -0.047,
+    { id: 'shiwen', name: '狮纹瓶', full: '掐丝珐琅狮纹瓶', med: '掐丝珐琅', meta: '掐丝珐琅 · 清乾隆 · 高 36.8 cm', src: '纽约大都会艺术博物馆 29.110.55（CC0）', card: 'The Met 29.110.55 · 清乾隆 · 高 36.8 cm · CC0', why: '你走得远，器颈也跟着伸长。', b: -0.201,
       vp: [[0, 0.28], [0.05, 0.29], [0.15, 0.33], [0.25, 0.39], [0.35, 0.455], [0.45, 0.47], [0.52, 0.45], [0.58, 0.4], [0.63, 0.28], [0.67, 0.16], [0.72, 0.13], [0.8, 0.12], [0.86, 0.14], [0.9, 0.12], [0.94, 0.16], [1, 0.165]] }
   ];
   function profSlopes(P) { // 保形三次插值（PCHIP）的切线：轮廓顺滑、不过冲、不起波纹
@@ -607,29 +620,55 @@
     if (done) { VPT = null; if (FORM) { setVP(FORM.vp); return; } }
     setVP(VPM);
   }
-  // 器缘：前两章（寻矿、制胎）里你走了几步、敲了几锤、转了几回铜胎、停了多久——加上器种，定下器形
-  var QI_BASE = 25; // 寻矿 + 制胎 最短走法里，领路的人要走的步数（求解器实测 15 + 10）
+  // ───────────── 第十一版：器缘 = 器种 × 你这一程的手迹 ─────────────
+  // 第十版按「走得远／锤得密……」打分取最高，结果一路走得顺的人（比如项目组）几乎都成了同一只觚。
+  // 现在改成「抽签」：每种器形先有一份保底（六成平均分给七种），其余四成按你的性情倾斜；
+  // 签由器种（每台设备一颗）、第几程、和这一程的手迹指纹（每一步落在哪、每一锤隔了多少毫秒、每一次转到哪）一起摇出。
+  // 于是同样走得顺的两个人，器也多半不同；而你走得远、锤得密，又会让对应的器形更常出现。tools/qi_sim.js 有分布模拟。
+  var QI_BASE = 25, QI_FLOOR = 0.6, QI_BETA = 1.0; // 最短走法里领路的人要走 25 步（求解器实测 15 + 10）
+  function qiFresh() { return { steps: 0, knocks: 0, turns: 0, secs: 0, fp: 2166136261, kt: 0, kn: 0, lastK: 0 }; }
   function qiFeat(q) {
     q = q || save.qi; if (!q || (!q.steps && !q.knocks && !q.turns)) return [0.5, 0.5, 0.5, 0.5];
     return [clamp(Math.log(Math.max(1, q.steps) / QI_BASE) / Math.log(3), 0, 1), clamp((q.knocks - 6) / 34, 0, 1), clamp((q.turns - 3) / 12, 0, 1), clamp((q.secs / 60 - 1.5) / 6, 0, 1)];
   }
-  function seedRnd(k) { var x = (save.seed ^ Math.imul(k + 1, 0x9e3779b1)) >>> 0; x ^= x >>> 16; x = Math.imul(x, 0x7feb352d); x ^= x >>> 15; x = Math.imul(x, 0x846ca68b); x ^= x >>> 16; return (x >>> 0) / 4294967296; }
-  function qiScores(f) { // 次序与 FORMS 相同：梅瓶 匀、葫芦 转、觚 快而直、鼓腹 锤密、广口 停久、白地 锤轻、狮纹 走远
-    var c = f.map(function (x) { return x - 0.5; }), w = c[0], k = c[1], t = c[2], m = c[3];
-    var sc = [-(Math.abs(w) + Math.abs(k) + Math.abs(t) + Math.abs(m)) * 0.55, t * 1.3, -(m + t) * 0.9, k * 1.3, (m - w) * 0.9, -k * 1.3, w * 1.3];
-    return sc.map(function (v, i) { return v + FORMS[i].b + seedRnd(i) * 0.35; });
+  function mix32(x) { x = x >>> 0; x ^= x >>> 16; x = Math.imul(x, 0x7feb352d); x ^= x >>> 15; x = Math.imul(x, 0x846ca68b); x ^= x >>> 16; return x >>> 0; }
+  function qiProbs(q) { // 次序与 FORMS 相同：梅瓶 匀、葫芦 转、觚 快而少转、鼓腹 锤密、广口 停久、白地 锤轻、狮纹 走远
+    var c = qiFeat(q).map(function (x) { return (x - 0.5) * 2; }), w = c[0], k = c[1], t = c[2], m = c[3];
+    var sc = [0.6 - (Math.abs(w) + Math.abs(k) + Math.abs(t) + Math.abs(m)) / 2, t, -(m + t) / 2, k, (m - w) / 2, -k, w], z = 0;
+    var e = sc.map(function (v, i) { var x = Math.exp(QI_BETA * v + FORMS[i].b); z += x; return x; });
+    return e.map(function (x) { return QI_FLOOR / FORMS.length + (1 - QI_FLOOR) * x / z; });
   }
-  function qiPick(q) { var sc = qiScores(qiFeat(q)), bi = 0; sc.forEach(function (v, i) { if (v > sc[bi]) bi = i; }); return bi; }
+  function qiPick(q) { // 摇签
+    q = q || save.qi; var p = qiProbs(q), u = mix32(mix32(save.seed ^ Math.imul(save.jn || 1, 0x9e3779b1)) ^ (q.fp >>> 0)) / 4294967296, i = 0;
+    while (i < p.length - 1 && (u -= p[i]) > 0) i++;
+    return i;
+  }
+  function qiMark(v) { var h = save.qi.fp >>> 0; v = String(v); for (var i = 0; i < v.length; i++) { h ^= v.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } save.qi.fp = h; } // 手迹指纹（FNV-1a）
   function formIdx(id) { for (var i = 0; i < FORMS.length; i++) if (FORMS[i].id === id) return i; return -1; }
-  function qiNo() { return 1000 + save.seed % 9000; } // 器谱编号
-  function qiWhy() { // 只有当这只器真是因你的那一项长成时，才这么说；否则说一句不会说错的话
-    var F2 = FORM || FORMS[qiPick(save.qi)], c = qiFeat().map(function (x) { return x - 0.5; }), w = c[0], k = c[1], t = c[2], m = c[3];
-    var ok = { meiping: Math.abs(w) + Math.abs(k) + Math.abs(t) + Math.abs(m) < 0.8, hulu: t > 0.05, gu: m + t < -0.05, gufu: k > 0.05, guangkou: m - w > 0.05, baidi: k < -0.05, shiwen: w > 0.05 }[F2.id];
-    return ok ? F2.why : '这一路的步子与锤声，都记进了铜胎。';
+  function qiNo() { return 1000 + mix32(save.seed ^ Math.imul(save.jn || 1, 0x85ebca6b)) % 9000; } // 器谱编号：每台设备、每一程各不相同
+  var QI_LINE = { meiping: '铜胎收成了一只梅瓶。', hulu: '铜胎绕成了一只葫芦瓶。', gu: '铜胎长成了一只挺拔的觚。', gufu: '铜胎鼓成了一只鼓腹瓶。', guangkou: '铜胎开成了一只广口瓶。', baidi: '铜胎留下了一身素白的底。', shiwen: '铜胎伸出长颈，成了狮纹瓶。' };
+  var QI_LIKE = { meiping: ['匀'], hulu: ['转多', '远'], gu: ['快', '直', '转少'], gufu: ['锤密', '锤急'], guangkou: ['久', '锤缓'], baidi: ['锤轻', '锤缓'], shiwen: ['远', '久'] };
+  function qiTraits(q) { // 这一程里确实发生过的事（只说真的）
+    q = q || save.qi; var T = [], rh = q.kn > 2 ? q.kt / q.kn : 0;
+    if (q.steps >= 45) T.push(['远', '你走了很远的路', (q.steps - 45) / 20 + 0.5]); else if (q.steps > 0 && q.steps <= 30) T.push(['直', '你的步子很干脆', (30 - q.steps) / 10 + 0.3]);
+    if (q.knocks >= 25) T.push(['锤密', '你落锤很密', (q.knocks - 25) / 15 + 0.5]); else if (q.knocks > 0 && q.knocks <= 8) T.push(['锤轻', '你落锤很轻', (8 - q.knocks) / 6 + 0.3]);
+    if (rh && rh < 0.6) T.push(['锤急', '你的锤声很急', (0.6 - rh) * 2 + 0.3]); else if (rh > 1.5) T.push(['锤缓', '你的锤声很缓', (rh - 1.5) / 2 + 0.3]);
+    if (q.turns >= 10) T.push(['转多', '你一回回转动机关', (q.turns - 10) / 8 + 0.5]); else if (q.turns > 0 && q.turns <= 3) T.push(['转少', '你很少多转一下', 0.3]);
+    if (q.secs >= 480) T.push(['久', '你停得很久', (q.secs - 480) / 300 + 0.5]); else if (q.secs > 0 && q.secs <= 150) T.push(['快', '你一路走得很快', (150 - q.secs) / 90 + 0.3]);
+    if (!T.length) T.push(['匀', '你不急不缓', 0.2]);
+    return T.sort(function (a, b) { return b[2] - a[2]; });
+  }
+  function qiWhy() { // 「你这一程的样子」+「铜胎长成了什么」：两件都是真的，不硬说因果
+    var F2 = FORM || FORMS[qiPick(save.qi)], T = qiTraits(), like = QI_LIKE[F2.id] || [], pick = T[0];
+    for (var i = 0; i < T.length; i++) if (like.indexOf(T[i][0]) >= 0) { pick = T[i]; break; }
+    return pick[1] + '，' + QI_LINE[F2.id];
   }
   function qiLine() { var q = save.qi; return '走了 ' + (q.steps | 0) + ' 步 · 敲了 ' + (q.knocks | 0) + ' 锤 · 转了 ' + (q.turns | 0) + ' 回 · 停了 ' + Math.max(1, Math.round(q.secs / 60)) + ' 分钟'; }
   function lockForm(i, now) { FORM = FORMS[i]; save.form = FORM.id; persist(); morphTo(FORM.vp, now); loadPhoto(); }
-  function shapeLive() { // 制胎进行中：器形跟着你的锤声、步子慢慢显出来；最后由仪式定下
+  function newJourney() { // 第十一版：「再走一遍」从寻矿重新开始，就是新的一程——器形重新长
+    FORM = null; save.form = null; save.qi = qiFresh(); save.jn = (save.jn || 1) + 1; persist(); morphTo(VP0, true);
+  }
+  function shapeLive() { // 制胎进行中：每一锤、每一步都重新摇一次签，铜胎朝那只器形变一点；最后由仪式定下
     if (FORM || !S.def || S.idx !== 1) return;
     var i = qiPick(save.qi), m = 0.22 + 0.6 * clamp((save.qi.knocks || 0) / 26, 0, 1), F2 = resampleVP(FORMS[i].vp);
     QI_LIVE = i; morphTo(VP0.map(function (q, j) { return [q[0], q[1] + (F2[j][1] - q[1]) * m]; }));
@@ -638,7 +677,13 @@
     if (FORM || !S.def || S.idx > 1) return;
     if (S.mode === 'play') { save.qi.secs += dt; S.qiSave = (S.qiSave || 0) + dt; if (S.qiSave > 5) { S.qiSave = 0; persist(); } }
   }
-  function qiCount(k) { if (FORM || !S.def || S.idx > 1 || S.mode !== 'play') return; save.qi[k] = (save.qi[k] || 0) + 1; if (k !== 'steps' || S.idx === 1) shapeLive(); }
+  function qiCount(k, v) {
+    if (FORM || !S.def || S.idx > 1 || S.mode !== 'play') return; var q = save.qi; q[k] = (q[k] || 0) + 1;
+    var now = performance.now();
+    if (k === 'knocks') { if (q.lastK && now - q.lastK < 4000) { q.kt += (now - q.lastK) / 1000; q.kn++; } q.lastK = now; }
+    qiMark(k.charAt(0) + (v == null ? '' : v) + ':' + Math.round(now / 40)); // 毫秒级的节奏：没有两个人会完全一样
+    if (k !== 'steps' || S.idx === 1) shapeLive();
+  }
   if (save.form && formIdx(save.form) >= 0) { FORM = FORMS[formIdx(save.form)]; morphTo(FORM.vp, true); } else { save.form = null; morphTo(VP0, true); }
   function vasePath(c, cx, cy, h, P) { // 第十版：按剖面密采样成折线（任何器形都顺滑）
     P = P || VP; var w = h * 0.5, y0 = cy + h / 2, N = 96, i, pts = [];
@@ -1029,7 +1074,7 @@
   }
   function arrive(c, n) {
     if (c.i === S.lead || S.duo === 'ctrl') hintEvent('walk');
-    if (c === leader()) qiCount('steps'); // 第十版：器缘·步
+    if (c === leader()) qiCount('steps', n.stand.map(Math.round).join(',')); // 器缘·步（落在哪一格也记进手迹）
     var tr0 = TRAIL[S.idx]; if (tr0 && n.cell) tr0.walk.push([n.cell[0], n.cell[1], n.cell[2], c.i, n.stair ? 1 : 0]);
     var ci = ctrlIdx(c);
     if (ci < 0) return; // 跟随中的师傅不触发机关
@@ -1171,7 +1216,7 @@
       return;
     }
     var to = Math.round(d.tgt + (p.val - d.tgt) * 0.3); if (p.kind === 'slide') to = clamp(to, p.min, p.max);
-    animPart(p, to, 0.16 + 0.3 * Math.abs(to - p.val)); if (Math.abs(to - d.val0) > 0.5) { qiCount('turns'); AU.snap(p.def.wire ? 'wire' : 'stone'); HAP('snap'); if (p.steady) hintEvent('steady'); }
+    animPart(p, to, 0.16 + 0.3 * Math.abs(to - p.val)); if (Math.abs(to - d.val0) > 0.5) { qiCount('turns', p.id + to); AU.snap(p.def.wire ? 'wire' : 'stone'); HAP('snap'); if (p.steady) hintEvent('steady'); }
   }
   function stepOn(p) { return C.some(function (c) { return c.on && c.step && (c.step.to.part === p || c.node.part === p); }); }
   function denyPart(p) { p.shake = 0.35; AU.deny(); HAP('deny'); if (p.temper && !L.warm(S.world, p) && !S.did.coldTip) { S.did.coldTip = 1; setHint('冷下来的铜丝是硬的——拖金珠，把那年的火拉过来'); after(3, function () { if (S.mode === 'play') nextHint(); }); } }
@@ -1267,7 +1312,7 @@
     if (S.mode !== 'play') return;
     if (anyAnim()) { S.pendingTap = [x, y]; return; }
     if (!atHome()) { var g0 = pickGlaze(x, y); if (g0) { tryFill(g0.p, g0.at); return; } goHome(); return; } // 转开的视角里不走路：点空白处回到原来的视角
-    if (S.def.feel === 'hammer') { S.knock = (S.knock || 0) + 1; AU.knock(S.knock); HAP('copper'); S.vdHit = 1; qiCount('knocks'); } // 制胎：每一下点按都是一记敲铜的节奏
+    if (S.def.feel === 'hammer') { S.knock = (S.knock || 0) + 1; AU.knock(S.knock); HAP('copper'); S.vdHit = 1; qiCount('knocks', Math.round(x / 16) + ',' + Math.round(y / 16)); } // 制胎：每一下点按都是一记敲铜的节奏
     var ch = pickChar(x, y); if (ch >= 0 && ch !== S.sel) { select(ch); return; }
     var gz = pickGlaze(x, y);
     if (gz && S.def.wireOnly) { gz.p.shake = 0.3; gz.p.glaze.need.forEach(function (nd) { var w = S.world.byId[nd[0]]; if (w) w.shake = 0.35; }); AU.deny(); if (!S.did.wireTip) { S.did.wireTip = 1; setHint('这格还缺一根金丝——转金丝把它补上'); after(2.6, function () { if (S.mode === 'play') nextHint(); }); } return; }
@@ -1394,7 +1439,7 @@
       var p = q.part;
       if (p.kind === 'rot') {
         if (L.locked(S.world, p) || stepOn(p)) { denyPart(p); return; }
-        if (!p.anim) { qiCount('turns'); C.forEach(function (c) { c.path = []; }); animPart(p, p.val + 1, 0.5, ease); AU.tick(p.state + 1, p.def.wire ? 'wire' : 'stone'); AU.snap(p.def.wire ? 'wire' : 'stone'); HAP(p.def.wire ? 'snap' : 'copper'); }
+        if (!p.anim) { qiCount('turns', p.id + (p.val + 1)); C.forEach(function (c) { c.path = []; }); animPart(p, p.val + 1, 0.5, ease); AU.tick(p.state + 1, p.def.wire ? 'wire' : 'stone'); AU.snap(p.def.wire ? 'wire' : 'stone'); HAP(p.def.wire ? 'snap' : 'copper'); }
       }
       return;
     }
@@ -1448,7 +1493,7 @@
   function interEnd(it) { return 1.0 + (it.rows.length - 1) * 1.5 + 0.7; }
   function startInter() {
     var d = INTER[S.idx] || { s: [], k: '', n: '' }, rows = [];
-    d.s.forEach(function (x) { rows.push({ t: x, ty: 's' }); }); if (d.k) rows.push({ t: d.k, ty: 'k' }); if (d.n) rows.push({ t: d.n, ty: 'n' });
+    d.s.forEach(function (x) { rows.push({ t: NM(x), ty: 's' }); }); if (d.k) rows.push({ t: NM(d.k), ty: 'k' }); if (d.n) rows.push({ t: NM(d.n), ty: 'n' });
     S.mode = 'inter'; S.inter = { t: 0, out: -1, rows: rows, shape: emblem(EMB[S.idx]), idle: 0 };
     var el = $('endline'); el.style.transition = 'none'; el.classList.remove('on'); setTimeout(function () { el.style.transition = ''; }, 50);
     $('endgo').classList.remove('on'); setHint(''); say(null);
@@ -1707,9 +1752,10 @@
     c.strokeStyle = (col || 'rgba(255,240,210,') + (0.9 * (1 - k)) + ')'; c.beginPath(); c.arc(x, y, r * (0.7 + 0.8 * k), 0, 6.2832); c.stroke();
     c.strokeStyle = (col || 'rgba(255,240,210,') + '0.9)'; c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, r * 0.5, 0, 6.2832); c.stroke();
     c.fillStyle = (col || 'rgba(255,240,210,') + '0.9)'; c.beginPath(); c.arc(x, y, 2.2, 0, 6.2832); c.fill();
-    if (label) { c.font = '600 12px ' + FONT; c.textAlign = 'center'; c.fillStyle = (col || 'rgba(255,240,210,') + '0.75)'; c.fillText(label, x, y + r * 1.4 + 14); }
+    if (label) { c.font = (UIK > 1.15 ? '700 ' : '600 ') + Math.round(12 * UIK) + 'px ' + FONT; c.textAlign = 'center'; c.fillStyle = (col || 'rgba(255,240,210,') + '0.8)'; c.fillText(label, x, y + r * 1.4 + 14 * UIK); }
     c.restore();
   }
+  var UIK = 1; // 第十一版：画布里的提示字也乘这个系数
   var FONT = '"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","Noto Serif SC",serif';
   function spaced(c, text, x, y, size, sp, col, align) { // 宽字距的小字
     c.save(); c.font = '600 ' + size + 'px ' + FONT; c.fillStyle = col; c.textBaseline = 'middle';
@@ -1727,10 +1773,23 @@
   function opTap() {
     var o = S.op;
     if (o.ph === 'idle') { o.ph = 'title'; o.pt = 0; AU.titleForm(); }
-    else if (o.ph === 'title') { if (o.pt < 4.6) o.pt = 4.6; else { o.ph = 'ready'; } }
+    else if (o.ph === 'title') { if (o.pt < 4.6) o.pt = 4.6; else opNext(); }
     else if (o.ph === 'ready') { o.ph = 'opening'; o.pt = 0; } // 只是轻点：替玩家把它拉开
   }
-  function opDown(x, y, id) { var o = S.op; if (o.ph === 'ready') { o.drag = { id: id, x0: x, k0: o.open || 0, moved: false, k: 0 }; return; } opTap(); }
+  function needName() { return !save.name || save.done === 0 || save.done >= LEVELS.length; } // 新的一程（或从没起过名）才问
+  function opNext() { var o = S.op; if (needName() && !o.named) { o.ph = 'name'; showNameCard(); } else o.ph = 'ready'; }
+  function showNameCard() {
+    var el = $('namecard'), inp = $('nmin'), Lo = opLayout(); inp.value = save.name || randName(); $('nmerr').textContent = '';
+    var top = Lo.ty + Lo.size * 0.66 + Math.max(24, Lo.size * 0.2) + 22 * UIK; el.style.top = Math.max(12, Math.min(top, H - el.offsetHeight - 12)) + 'px'; // 放在题字下面，不压字
+    el.classList.add('on');
+    if (!(window.matchMedia && matchMedia('(pointer:coarse)').matches)) setTimeout(function () { try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { } }, 450); // 手机上不自动弹键盘
+  }
+  function confirmName() {
+    var o = S.op, n = cleanName($('nmin').value); if (!n) n = randName();
+    save.name = n; persist(); applyName(); $('namecard').classList.remove('on'); try { $('nmin').blur(); } catch (e) { }
+    AU.ui(); HAP('snap'); if (o && o.ph === 'name') { o.named = 1; o.ph = 'ready'; o.nt = 0; }
+  }
+  function opDown(x, y, id) { var o = S.op; if (o.ph === 'name') return; if (o.ph === 'ready') { o.drag = { id: id, x0: x, k0: o.open || 0, moved: false, k: 0 }; return; } opTap(); }
   function opMove(x, y, id) {
     var o = S.op, d = o.drag; if (!d || d.id !== id) return; if (Math.abs(x - d.x0) > 6) d.moved = true;
     o.open = clamp(d.k0 + Math.abs(x - d.x0) / (opLayout().vh * 0.42), 0, 1);
@@ -1743,11 +1802,12 @@
   }
   function updOpen(dt) {
     var o = S.op; o.t += dt; o.pt += dt; o.open = o.open || 0;
-    if (o.ph === 'title' && o.pt > 5.2) o.ph = 'ready';
+    if (o.ph === 'title' && o.pt > 5.2) opNext();
+    o.nt = (o.nt || 0) + dt;
     if (o.close) { o.open = Math.max(0, o.open - dt * 2.2); if (!o.open) o.close = 0; }
     if (o.ph === 'opening') { o.open = Math.min(1, o.open + dt * 1.5); if (o.open >= 1) { o.ph = 'inside'; o.pt = 0; AU.shell(1); HAP('open'); } }
     if (o.ph === 'inside' && o.pt > 1.6) { o.ph = 'dive'; o.pt = 0; AU.dive(); }
-    if (o.ph === 'dive' && o.pt > 2.5) { document.body.classList.remove('opening'); enterChapter(save.done >= LEVELS.length ? 0 : save.done, true); }
+    if (o.ph === 'dive' && o.pt > 2.5) { document.body.classList.remove('opening'); if (save.done >= LEVELS.length) newJourney(); enterChapter(save.done >= LEVELS.length ? 0 : save.done, true); }
   }
   function drawOpen(c) {
     var o = S.op, Lo = opLayout(), z = 1;
@@ -1767,7 +1827,7 @@
     if (o.ph === 'ready' || o.ph === 'opening') {
       if (!o.open && !o.drag) { var kk = fract(o.t * 0.55), ow = Lo.vh * 0.12 + kk * Lo.vh * 0.22, al = 0.8 * (1 - kk); c.save(); c.strokeStyle = 'rgba(255,226,170,' + al + ')'; c.lineWidth = 1.6; [-1, 1].forEach(function (sg) { var x0 = Lo.cx + sg * Lo.vh * 0.06, x1 = Lo.cx + sg * ow; c.beginPath(); c.moveTo(x0, Lo.cy); c.lineTo(x1, Lo.cy); c.moveTo(x1 - sg * 7, Lo.cy - 6); c.lineTo(x1, Lo.cy); c.lineTo(x1 - sg * 7, Lo.cy + 6); c.stroke(); }); c.restore(); }
     }
-    if (o.ph === 'ready') { var gb = 0.4 + 0.35 * Math.sin(o.t * 2.4); var nm = save.done > 0 && save.done < LEVELS.length ? '向两边拉开铜胎，继续「' + LEVELS[save.done].name + '」' : '向两边拉开铜胎'; spaced(c, nm, Lo.cx, Math.min(H - 40, Lo.base + (H - Lo.base) * 0.55), 13, 6, 'rgba(232,196,106,' + gb + ')'); }
+    if (o.ph === 'ready') { var gb = 0.4 + 0.35 * Math.sin(o.t * 2.4); var nm = save.done > 0 && save.done < LEVELS.length ? '向两边拉开铜胎，继续「' + LEVELS[save.done].name + '」' : '向两边拉开铜胎'; spaced(c, nm, Lo.cx, Math.min(H - 40 * UIK, Lo.base + (H - Lo.base) * 0.55), Math.round(13 * UIK), Math.round(6 * UIK), 'rgba(232,196,106,' + gb + ')'); }
   }
   function glowDotOn(c, x, y, r, col, a) { var g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
 
@@ -1841,7 +1901,7 @@
     return P;
   }
   function startCeremony() {
-    if (S.idx === 1 && !FORM) lockForm(qiPick(save.qi)); // 第十版：制胎一成，器形就定下了
+    if (S.idx === 1 && !FORM) lockForm(window.__forceForm ? formIdx(window.__forceForm) : qiPick(save.qi)); // 制胎一成，器形就定下了（__forceForm 只给宣传片录制用）
     var gn = S.world.nodes.filter(function (n) { return n.goal; })[0], dp = gn ? proj([gn.stand[0], gn.stand[1] + 0.9, gn.stand[2]]) : [W / 2, H / 2];
     S.cer = { t: 0, door: dp, E: [clamp(dp[0], W * 0.3, W * 0.7), Math.max(H * 0.2, 110)], shape: emblem(EMB[S.idx]), landed: false };
     S.tokenTaken = true; AU.emblem(EMB[S.idx]);
@@ -1916,7 +1976,7 @@
     }
     c.restore();
     c.save(); vasePath(c, wr.cx, wr.cy, vh); c.strokeStyle = 'rgba(232,196,106,0.85)'; c.lineWidth = 2; c.shadowColor = 'rgba(255,210,120,0.6)'; c.shadowBlur = 10; c.stroke(); c.restore();
-    if (t > 1.0 && t < 3.0) spaced(c, tn.loaded ? chLabel(S.def) + ' · ' + S.def.name : '', W / 2, wr.cy + wr.h * VFIT / 2 + Math.min(30, (H - wr.cy - wr.h * VFIT / 2) / 2), 13, 8, 'rgba(232,196,106,' + clamp((t - 1.2) / 0.5, 0, 1) * clamp((3.0 - t) / 0.4, 0, 1) + ')');
+    if (t > 1.0 && t < 3.0) spaced(c, tn.loaded ? chLabel(S.def) + ' · ' + S.def.name : '', W / 2, wr.cy + wr.h * VFIT / 2 + Math.min(30 * UIK, (H - wr.cy - wr.h * VFIT / 2) / 2), Math.round(13 * UIK), 8, 'rgba(232,196,106,' + clamp((t - 1.2) / 0.5, 0, 1) * clamp((3.0 - t) / 0.4, 0, 1) + ')');
     if (t > 2.95) { // 菱形一层层推开
       var cols = ['#f0c24b', cc[1], cc[0]], md = (W + H) * 1.1;
       cols.forEach(function (col, k) { var p = ease(clamp((t - 2.95 - k * 0.14) / 0.75, 0, 1)), r = md * p; if (r <= 0) return; c.fillStyle = col; c.beginPath(); c.moveTo(wr.cx, wr.cy - r); c.lineTo(wr.cx + r, wr.cy); c.lineTo(wr.cx, wr.cy + r); c.lineTo(wr.cx - r, wr.cy); c.closePath(); c.fill(); });
@@ -2191,6 +2251,7 @@
     var P8 = PH(), fy = r.y + r.h * P8.prof[P8.prof.length - 1][0], fw = (silAt(r, 0.985)[1] - silAt(r, 0.985)[0]);
     var g = c.createRadialGradient(r.x + r.w / 2, fy, 0, r.x + r.w / 2, fy, fw * 0.9); g.addColorStop(0, 'rgba(0,0,0,' + 0.55 * a + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
     c.save(); c.translate(r.x + r.w / 2, fy); c.scale(1, 0.16); c.translate(-(r.x + r.w / 2), -fy); c.fillStyle = g; c.fillRect(r.x - fw, fy - fw, r.w + fw * 2, fw * 2); c.restore();
+    if (!V8.img || !(V8.ok & 1)) return; /* 实拍还没解码好就先不画倒影 */
     if (!V8.refl) { var o = document.createElement('canvas'), ih = Math.round(368 * P8.h / P8.w), rh = Math.round(ih * 0.4727); o.width = 368; o.height = rh; var x = o.getContext('2d'); x.translate(0, ih * P8.prof[P8.prof.length - 1][0]); x.scale(1, -1); x.drawImage(V8.img, 0, 0, 368, ih); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-in'; var gg = x.createLinearGradient(0, 0, 0, rh); gg.addColorStop(0, 'rgba(0,0,0,0.5)'); gg.addColorStop(0.55, 'rgba(0,0,0,0.08)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gg; x.fillRect(0, 0, 368, rh); V8.refl = o; }
     c.save(); c.globalAlpha = 0.5 * a; c.drawImage(V8.refl, r.x, fy - 1, r.w, r.w * V8.refl.height / 368 * (rk || 1)); c.restore();
   }
@@ -2216,6 +2277,17 @@
 
   // ── 分享卡：1080×1620 竖幅，可长按保存 ──
   function cnDate(d) { var D = '〇一二三四五六七八九', n2 = function (n) { return n <= 10 ? (n === 10 ? '十' : D[n]) : n < 20 ? '十' + D[n - 10] : D[Math.floor(n / 10)] + '十' + (n % 10 ? D[n % 10] : ''); }; return String(d.getFullYear()).split('').map(function (ch) { return D[+ch]; }).join('') + '年' + n2(d.getMonth() + 1) + '月' + n2(d.getDate()) + '日'; }
+  function drawSeal(c, x, y, name) { // 朱印：1 字大印、2–3 字竖排、4 字田字格（右起竖读）、外文横排
+    var ch = Array.from(name), cjk = ch.every(function (q) { return /[\u3400-\u9fff\uf900-\ufaff]/.test(q); }), w, h, cells = [];
+    if (cjk && ch.length === 1) { w = 84; h = 84; cells = [[ch[0], 0, 0, 52]]; }
+    else if (cjk && ch.length <= 3) { w = 68; h = 20 + ch.length * 38; ch.forEach(function (q, i) { cells.push([q, 0, (i - (ch.length - 1) / 2) * 38, 34]); }); }
+    else if (cjk && ch.length === 4) { w = 92; h = 92; [[1, 0], [1, 1], [0, 0], [0, 1]].forEach(function (g, i) { cells.push([ch[i], g[0] ? 19 : -19, g[1] ? 19 : -19, 32]); }); }
+    else { c.save(); c.font = '700 30px ' + FONT; var tw = Math.min(200, c.measureText(name).width); c.restore(); w = tw + 36; h = 64; cells = [[name, 0, 0, 30, tw]]; }
+    c.save(); c.translate(x, y); c.rotate(-0.04); c.fillStyle = '#b8322a'; c.fillRect(-w / 2, -h / 2, w, h); c.strokeStyle = 'rgba(255,230,210,0.85)'; c.lineWidth = 2; c.strokeRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12);
+    c.fillStyle = '#fff2e4'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    cells.forEach(function (q) { c.font = '700 ' + q[3] + 'px ' + FONT; if (q[4]) c.fillText(q[0], q[1], q[2] + 1, q[4]); else c.fillText(q[0], q[1], q[2] + 1); });
+    c.restore();
+  }
   function vtext(c, text, x, y, size, gap, col) { c.save(); c.font = size + 'px ' + FONT; c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; text.split('').forEach(function (ch, i) { c.fillText(ch, x, y + i * (size + gap)); }); c.restore(); }
   function makeShareCard() {
     var w = 1080, h = 1620, cv = document.createElement('canvas'); cv.width = w; cv.height = h; var c = cv.getContext('2d'), sW = W, sH = H, sD = DPR;
@@ -2235,7 +2307,7 @@
       vaseFloor(c, r, 0.8, 0.45); paintVase(c, r, 0.3, 0.9, 1);
       // 左：竖排题字「成器」+ 朱印
       var ph = { alpha: 1, wire: 1, fill: 1, fireDone: 1, gild: 1, polish: 1 }; clText(c, '成器', 150, 400, 128, ph, true, ['#3fb6a8', '#2f5fb0', '#e0786a', '#f0c24b', '#f6f0e2']);
-      c.save(); c.translate(150, 620); c.rotate(-0.04); c.fillStyle = '#b8322a'; c.fillRect(-34, -48, 68, 96); c.strokeStyle = 'rgba(255,230,210,0.85)'; c.lineWidth = 2; c.strokeRect(-28, -42, 56, 84); c.fillStyle = '#fff2e4'; c.font = '700 34px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('阿', 0, -18); c.fillText('蓝', 0, 20); c.restore();
+      drawSeal(c, 150, 620, NAME()); // 第十一版：落款是玩家自己起的名字
       // 右：竖排图注
       var FM = FORM || FORMS[0];
       vtext(c, FM.full, 948, 250, 30, 8, 'rgba(246,236,214,0.92)');
@@ -2293,7 +2365,7 @@
   // —— 引导环（纪念碑谷式）与对白 ——
   function say(line) {
     var el = $('say'); if (!line) { el.classList.remove('on'); return; }
-    $('saywho').textContent = line[0] ? '师傅' : '阿蓝'; $('saytext').textContent = line[1]; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    $('saywho').textContent = line[0] ? '师傅' : NAME(); $('saytext').textContent = NM(line[1]); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   }
   function startTalk() {
     var lines = (S.def.talk || []).slice(), t = 0.4;
@@ -2453,6 +2525,8 @@
   }
   function resize() {
     DPR = CAP ? 1 : Math.min(window.devicePixelRatio || 1, 2); W = Math.max(1, window.innerWidth); H = Math.max(1, window.innerHeight);
+    // 第十一版：界面字号系数——按屏幕短边：手机（≤430）1，iPad 约 1.3，电脑约 1.4–1.55；字重在大屏上再提一级
+    UIK = clamp(1 + (Math.min(W, H) - 430) * 0.0009, 1, 1.55); document.documentElement.style.setProperty('--k', UIK.toFixed(3)); document.documentElement.classList.toggle('roomy', UIK > 1.15);
     [bgc, vzc, glc, fxc, trc].forEach(function (c) { c.width = (W * DPR) | 0; c.height = (H * DPR) | 0; });
     bg.setTransform(DPR, 0, 0, DPR, 0, 0); fx.setTransform(DPR, 0, 0, DPR, 0, 0); vzx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (S.world) { fitCamera(); } if (S.pal) drawBG();
@@ -2481,9 +2555,14 @@
   $('shshare').addEventListener('click', function () { AU.ui(); nativeShare(); });
   $('shdl').addEventListener('click', function () { AU.ui(); downloadShare(); });
   $('shclose').addEventListener('click', function () { AU.ui(); $('share').classList.remove('on'); });
+  $('nmrand').addEventListener('click', function () { var i = $('nmin'); i.value = randName(cleanName(i.value)); AU.ui(); HAP('snap'); $('nmerr').textContent = ''; });
+  $('nmok').addEventListener('click', confirmName);
+  $('nmin').addEventListener('input', function () { var raw = $('nmin').value.replace(/\s+/g, ' ').trim(); if (/[\u2e80-\uffff]/.test(raw)) raw = raw.replace(/ /g, ''); $('nmerr').textContent = raw && cleanName(raw) !== raw ? '最多四个字（或八个字母）' : ''; });
+  applyName();
   $('again').addEventListener('click', function () { AU.ui(); S.fin = null; $('finale').classList.remove('on'); openScene(); });
   $('pick').addEventListener('click', function () { AU.ui(); buildLevelList(); $('levels').classList.add('on'); });
   window.addEventListener('keydown', function (e) {
+    if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') { e.preventDefault(); $('nmok').click(); } return; } // 起名时打字不触发快捷键
     if (e.key === 'r' || e.key === 'R') $('bre').click(); else if (e.key === 'm' || e.key === 'M') $('bmu').click();
     else if (e.key === 'Tab' && canSel() && S.mode === 'play') { e.preventDefault(); select(1 - S.sel); }
     else if (e.key === 'Escape') $('levels').classList.remove('on');
@@ -2516,7 +2595,7 @@
     seam: function (k) { if (!L.canSeam(S.world, k)) return 'locked'; S.seamV = S.seamV === null ? k : S.seamV; var v0 = S.seamV; S.seamDrag = { v0: v0 }; S.seamV = k; endSeam(true); return 'ok'; },
     orbit: function (dx, dy) { S.orbit = { y0: CAMA.yaw, p0: CAMA.pitch }; S.world.view = 'free'; orbitMove(dx, dy); return [CAMA.yaw, CAMA.pitch]; }, endOrbit: function () { endOrbit(); return 'ok'; },
     hap: HAP, trail: TRAIL, proj: proj, handleScr: function (id) { var p = S.world.byId[id]; return proj(handlePos(p, p.handles[0])); }, cellScr: function (id) { return proj(partCenter(S.world.byId[id])); }, seamScr: function () { return [seamX(S.seamV), seamBeadY()]; }, cam: function () { return [CAMA.yaw, CAMA.pitch, S.world.view]; }, savePNG: function () { var f = S.fin; void f; return 'ok'; },
-    cont: function () { if (S.canContinue) nextLevel(); return S.mode; },
+    cont: function () { if (S.canContinue) nextLevel(); return S.mode; }, knock: function () { if (S.mode !== 'play' || !S.def || S.def.feel !== 'hammer') return 'no'; S.knock = (S.knock || 0) + 1; AU.knock(S.knock); S.vdHit = 1; qiCount('knocks', S.knock * 7); return QI_LIVE; }, formInfo: function () { var F2 = FORM || FORMS[0]; return { id: F2.id, name: F2.name, full: F2.full, meta: F2.meta, src: F2.src, who: NAME(), why: qiWhy() }; }, vdeco: function () { return S.vdeco && S.vdeco.pos; }, name: function (n) { save.name = cleanName(n) || null; persist(); applyName(); return NAME(); }, say: function (l) { say(l); return 'ok'; }, journey: function () { newJourney(); return save.jn; },
     state: function () { return { mode: S.mode, idx: S.idx, won: S.won, chars: C.map(function (c) { return c.on && c.node && c.node.cell ? c.node.cell.join(',') : null; }), parts: S.world.parts.map(function (p) { return p.id + ':' + p.state + (p.filled ? 'F' : '') + (p.polished ? 'P' : ''); }) }; },
     title: function () { S.mode = 'title'; }, resize: resize, drawVase: drawVase, AU: AU,
     open: function () { openScene(); return 'ok'; }, opTap: function () { opTap(); return S.op.ph; }, enter: function (i, card) { enterChapter(i, !!card); return S.mode; }, tap: function () { if (S.mode === 'card') cardTap(); else if (S.mode === 'trans') transTap(); else if (S.mode === 'inter') interTap(); else if (S.mode === 'open') opTap(); return S.mode; }, inter: function () { startInter(); return S.mode; }, ci: function (ci) { return S.duo === 'ctrl' ? ci : S.lead; },
