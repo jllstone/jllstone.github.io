@@ -54,6 +54,8 @@
   if (!save.seed) { try { var sa = new Uint32Array(1); crypto.getRandomValues(sa); save.seed = sa[0] || 1; } catch (e) { save.seed = (Math.random() * 4294967295 >>> 0) || 1; } }
   save.v = 11; if (!save.jn) save.jn = 1;
   if (!save.qi) save.qi = { steps: 0, knocks: 0, turns: 0, secs: 0, fp: 2166136261, kt: 0, kn: 0, lastK: 0 };
+  // 第十二版：把游戏里发生的事告诉硬件层（js/hw.js）；没有硬件层时什么也不做
+  function HWE(type, d) { if (window.HW && HW.ev) { try { HW.ev(type, d || {}); } catch (e) { if (window.console) console.warn('[hw]', e); } } }
   var persist = function () { try { localStorage.setItem('chengqi.v6', JSON.stringify(save)); } catch (e) { } };
   // ───────────── 第十一版：主角的名字由玩家来起（不起也行：随机一个）─────────────
   var NAMES = ['阿蓝', '阿青', '阿翠', '阿砚', '阿竹', '阿禾', '阿月', '阿石', '阿墨', '阿杏', '阿棠', '阿溪', '阿苗', '阿松', '阿柚', '小釉', '小丝', '小满', '小雪', '小禾', '小砚',
@@ -70,7 +72,7 @@
   try { localStorage.setItem('chengqi.v6', JSON.stringify(save)); } catch (e) { }
 
   var TRAIL = []; // 第四版：记下这一程每一章走过、灌过、磨过的格子，终章把它们印成瓶纹
-  var S = { mode: 'title', idx: 0, t: 0, world: null, def: null, pal: null, pc: {}, seq: [], cam: { c: [0, 0, 0], ppu: 60, base: 0, intro: 0 }, ga: 1, ext: 14,
+  var S = { fac: [], mode: 'title', idx: 0, t: 0, world: null, def: null, pal: null, pc: {}, seq: [], cam: { c: [0, 0, 0], ppu: 60, base: 0, intro: 0 }, ga: 1, ext: 14,
     ptr: null, drag: null, scrub: null, pendingTap: null, ripples: [], dust: [], parts: [], pulses: [], fills: [], spills: [], halos: [],
     hintI: 0, hintT: 0, did: {}, beat: 0, vase: { st: 0, anim: null }, orb: null, tokenTaken: false, drains: [], camAnim: null, negVase: null, vz: { flash: 0, band: 0 }, sel: 0, duo: null, won: false, canContinue: false, flash: 0, fire: 0, kilnLit: 1, stepN: 0 };
   function mkChar(i) { return { i: i, node: null, pos: [0, 0, 0], path: [], step: null, face: 0.8, faceT: 0.8, ref: 0, idle: 0, hop: 0, cheer: 0, vis: 1, fade: null, on: false, prev: null, wave: 0 }; }
@@ -216,6 +218,13 @@
     g.box(q[0], y, q[2] - 0.47, 0.49, r, r, S.pc.au); g.box(q[0], y, q[2] + 0.47, 0.49, r, r, S.pc.au); g.box(q[0] - 0.47, y, q[2], r, r, 0.49, S.pc.au); g.box(q[0] + 0.47, y, q[2], r, r, 0.49, S.pc.au);
     // 掐丝纹：如意云头的折线 + 小圆点
     var rr = 0.011;
+    if (S.idx >= 3 && !kind && save.glazeStyle) { // 第十四版：点蓝起，丝格里点的是一朵小花——地色 / 花色按铜壁上挑的花地
+      var kc = craft(), fc = hex(kc.glz.id === 'multi' && motif % 2 ? kc.flower2 : kc.flower), hc = hex(kc.glz.id === 'multi' ? '#f6efe0' : kc.flower2), fy = y + 0.002;
+      g.m = 3; g.e = 0.12;
+      for (var pk = 0; pk < 5; pk++) { var pa = pk * 1.2566 + motif * 0.4; g.cyl(q[0] + Math.cos(pa) * 0.13, fy, q[2] + Math.sin(pa) * 0.13, 0.085, 0.085, 0.01, fc, 12); }
+      g.m = 2; g.e = 0; g.cyl(q[0], fy + 0.004, q[2], 0.06, 0.06, 0.012, S.pc.au, 10); g.m = 3; g.cyl(q[0], fy + 0.008, q[2], 0.04, 0.04, 0.012, hc, 10);
+      g.m = 0; g.e = 0; return [y0, y1];
+    }
     if (motif % 2 === 0) { g.bar([q[0] - 0.28, y, q[2] - 0.12], [q[0] + 0.05, y, q[2] - 0.12], rr, S.pc.au); g.bar([q[0] + 0.05, y, q[2] - 0.12], [q[0] + 0.05, y, q[2] + 0.2], rr, S.pc.au); g.bar([q[0] - 0.12, y, q[2] + 0.2], [q[0] + 0.28, y, q[2] + 0.2], rr, S.pc.au); }
     else { g.bar([q[0] - 0.2, y, q[2] - 0.24], [q[0] - 0.2, y, q[2] + 0.1], rr, S.pc.au); g.bar([q[0] - 0.2, y, q[2] + 0.1], [q[0] + 0.22, y, q[2] + 0.1], rr, S.pc.au); g.bar([q[0] + 0.22, y, q[2] - 0.2], [q[0] + 0.22, y, q[2] + 0.1], rr, S.pc.au); }
     g.sphere(q[0] + 0.26, y, q[2] - 0.28, 0.035, 0.012, 0.035, S.pc.au, 8);
@@ -433,8 +442,11 @@
   function loadLevel(i) {
     var def = LEVELS[i], k;
     if (!FORM && i >= 2) lockForm(qiPick(save.qi), true); // 没经过制胎就来到后面的章（选章 / 旧存档）：按已有的器缘直接定形
-    S.idx = i; S.def = def; S.pal = def.pal; S.pc = {}; if (S.vdeco && S.vdeco.m) R.free(S.vdeco.m); S.vdeco = null;
+    S.idx = i; S.def = def; S.pal = def.pal; S.pc = {}; HWE('level', { i: i }); if (S.vdeco && S.vdeco.m) R.free(S.vdeco.m); S.vdeco = null;
     for (k in def.pal) if (typeof def.pal[k] === 'string' && def.pal[k][0] === '#') S.pc[k] = hex(def.pal[k]);
+    if (i >= 1 && !save.oreColor) save.oreColor = 'lapis';              // 第十四版：没在矿壁上选色 → 默认青金蓝
+    if (i >= 3 && !save.glazeStyle) save.glazeStyle = 'ground';         // 没在铜壁上选花地 → 默认「蓝地白花」
+    S.orePickedHere = 0; S.glzPickedHere = 0; craftPal();
     S.parts.forEach(function (m) { ['main', 'en', 'wire', 'rough'].forEach(function (q) { R.free(m[q]); }); }); S.parts = [];
     S.seq = []; S.doors = []; S.doorPanels = []; S.kiln = null;
     S.world = L.build(def);
@@ -446,7 +458,7 @@
     if (CM.door) R.free(CM.door); var gd = new G.Geo(); gd.m = 6; gd.e = 1;
     S.doorPanels.forEach(function (d) { if (d[5]) { gd.box(d[0], d[1] + d[4] / 2, d[2], 0.006, d[4] / 2 - 0.02, d[3] - 0.03, [1, 0.86, 0.6]); gd.box(d[0] + 0.005, d[1] + d[4] * 0.4, d[2], 0.006, d[4] * 0.36, d[3] * 0.6, [1, 0.97, 0.88]); } else { gd.box(d[0], d[1] + d[4] / 2, d[2], d[3] - 0.03, d[4] / 2 - 0.02, 0.006, [1, 0.86, 0.6]); gd.box(d[0], d[1] + d[4] * 0.4, d[2] + 0.005, d[3] * 0.6, d[4] * 0.36, 0.006, [1, 0.97, 0.88]); } });
     CM.door = R.mesh(gd);
-    buildHalo();
+    buildHalo(); buildFacades(i);
     if (CM[0].band) R.free(CM[0].band); CM[0].band = CM[0].bandFn(i);
     fitCamera();
     S.duo = def.duo || null;
@@ -475,7 +487,7 @@
   function setNode(c, n) { c.node = n; c.pos = n.stand.slice(); c.ref = n.part.val; }
   function updWho() { $('w0').classList.toggle('sel', S.sel === 0); $('w1').classList.toggle('sel', S.sel === 1); }
   function after(sec, fn) { S.seq.push({ at: S.t + sec, fn: fn }); }
-  function setHint(t) { var h = $('hint'); if (t) { h.textContent = NM(t); h.classList.add('on'); } else h.classList.remove('on'); }
+  function setHint(t) { var h = $('hint'); if (t) { h.textContent = NM(t); h.classList.add('on'); } else h.classList.remove('on'); HWE('hint', { text: t ? NM(t) : '' }); }
   function applyName() { var n = NAME(), w = $('w0'); w.setAttribute('aria-label', n); w.title = n + '（Tab 切换）'; w.querySelector('span').textContent = n; var tp = document.querySelector('.t-pro'); if (tp) tp.innerHTML = tp.innerHTML.replace(/徒弟[^，<]*，/, '徒弟' + n.replace(/[&<>"]/g, '') + '，'); }
   function nextHint() {
     var hs = S.def.hints || []; while (hs[S.hintI] && S.did[hs[S.hintI][1]]) S.hintI++;
@@ -664,9 +676,9 @@
     return pick[1] + '，' + QI_LINE[F2.id];
   }
   function qiLine() { var q = save.qi; return '走了 ' + (q.steps | 0) + ' 步 · 敲了 ' + (q.knocks | 0) + ' 锤 · 转了 ' + (q.turns | 0) + ' 回 · 停了 ' + Math.max(1, Math.round(q.secs / 60)) + ' 分钟'; }
-  function lockForm(i, now) { FORM = FORMS[i]; save.form = FORM.id; persist(); morphTo(FORM.vp, now); loadPhoto(); }
+  function lockForm(i, now) { FORM = FORMS[i]; save.form = FORM.id; persist(); morphTo(FORM.vp, now); loadPhoto(); HWE('form', { id: FORM.id }); }
   function newJourney() { // 第十一版：「再走一遍」从寻矿重新开始，就是新的一程——器形重新长
-    FORM = null; save.form = null; save.qi = qiFresh(); save.jn = (save.jn || 1) + 1; persist(); morphTo(VP0, true);
+    FORM = null; save.form = null; save.oreColor = null; save.orePick = 0; save.glazeStyle = null; save.glazePick = 0; FINPAT = null; save.qi = qiFresh(); save.jn = (save.jn || 1) + 1; persist(); morphTo(VP0, true); HWE('journey', { jn: save.jn });
   }
   function shapeLive() { // 制胎进行中：每一锤、每一步都重新摇一次签，铜胎朝那只器形变一点；最后由仪式定下
     if (FORM || !S.def || S.idx !== 1) return;
@@ -888,6 +900,7 @@
     if (S.mode === 'dive') { drawDive(fx, S.diveT || 0); return; }
     if (S.mode === 'title' || S.mode === 'load' || S.mode === 'open' || S.mode === 'trans' || S.mode === 'fin' || S.mode === 'final' || !S.world) return;
     fx.globalAlpha = 1;
+    if (S.mode === 'play' || S.mode === 'end') S.fac.forEach(function (f2) { if (f2.fx) f2.fx(t, ppu); }); // 第十四版：立面上的微光
     if (S.vase.anim) { var va = S.vase.anim; va.t += dt / 1.8; S.vase.st = va.from + (va.to - va.from) * ease(clamp(va.t, 0, 1)); if (va.t >= 1) S.vase.anim = null; }
     if (S.orb) {
       var o = S.orb; o.t += dt / o.dur; var u = ease(clamp(o.t, 0, 1)), a0 = o.a, b0 = bandPoint(S.vz.band), qx0 = (a0[0] + b0[0]) / 2, qy0 = Math.min(a0[1], b0[1]) - 80;
@@ -1216,7 +1229,7 @@
       return;
     }
     var to = Math.round(d.tgt + (p.val - d.tgt) * 0.3); if (p.kind === 'slide') to = clamp(to, p.min, p.max);
-    animPart(p, to, 0.16 + 0.3 * Math.abs(to - p.val)); if (Math.abs(to - d.val0) > 0.5) { qiCount('turns', p.id + to); AU.snap(p.def.wire ? 'wire' : 'stone'); HAP('snap'); if (p.steady) hintEvent('steady'); }
+    animPart(p, to, 0.16 + 0.3 * Math.abs(to - p.val)); if (Math.abs(to - d.val0) > 0.5) { qiCount('turns', p.id + to); HWE('turn', { id: p.id, val: to, kind: p.kind }); AU.snap(p.def.wire ? 'wire' : 'stone'); HAP('snap'); if (p.steady) hintEvent('steady'); }
   }
   function stepOn(p) { return C.some(function (c) { return c.on && c.step && (c.step.to.part === p || c.node.part === p); }); }
   function denyPart(p) { p.shake = 0.35; AU.deny(); HAP('deny'); if (p.temper && !L.warm(S.world, p) && !S.did.coldTip) { S.did.coldTip = 1; setHint('冷下来的铜丝是硬的——拖金珠，把那年的火拉过来'); after(3, function () { if (S.mode === 'play') nextHint(); }); } }
@@ -1226,7 +1239,7 @@
   function tryFill(p, at) {
     if (p.filled || p.fillK > 0) return;
     if (L.canFill(S.world, p)) {
-      S.fills.push({ part: p, t: 0, dur: 1.5, o: at }); AU.pour(1.5); hintEvent('fill');
+      S.fills.push({ part: p, t: 0, dur: 1.5, o: at }); AU.pour(1.5); hintEvent('fill'); HWE('fill', { id: p.id, glaze: p.glaze && p.glaze.col || null });
       C.forEach(function (c) { c.path = []; });
     } else if (L.needsMet(S.world, p) && L.chainWhy(S.world, p)) { // 第六版·点蓝：釉还接不过来 / 师傅离得太远
       var why = L.chainWhy(S.world, p); p.shake = 0.3; AU.deny(); HAP('deny');
@@ -1272,6 +1285,7 @@
     sc.e = Math.min(1, sc.e + d / 40); if (d > 2) HAP('scrape');
     AU.scrub(sc.e, p.polish);
     if (Math.random() < d / 30) { var n = p.nodes[(Math.random() * p.nodes.length) | 0]; burst(L.tPoint(p, p.val, [n.c[0] + (Math.random() - 0.5) * 0.7, n.c[1] + 0.55, n.c[2] + (Math.random() - 0.5) * 0.7]), 1, Math.random() < 0.5 ? '#9fd0ff' : '#bdb5a5', 1.2, 0.6, 1.5); }
+    HWE('polish', { id: p.id, k: p.polish });
     if (p.polish >= 1) { p.polished = true; L.settle(S.world); if (TRAIL[S.idx]) p.nodes.forEach(function (n) { TRAIL[S.idx].polish.push(n.cell.slice()); }); AU.polished(); vzPulse(0.8); S.beat = 0.36; hintEvent('polish'); S.pulses.push({ p: partCenter(p), t: 0, dur: 1, col: '#9fd0ff' }); p.nodes.forEach(function (n) { burst(L.tPoint(p, p.val, [n.c[0], n.c[1] + 0.6, n.c[2]]), 8, '#e8f4ff', 1.4, 0.9, 0.5); }); checkFollows(); }
   }
 
@@ -1307,13 +1321,14 @@
     C.forEach(function (c, i) { if (!c.on || c.hidden) return; var s = proj([c.pos[0], c.pos[1] + 0.45, c.pos[2]]), d = Math.hypot(x - s[0], (y - s[1]) * 0.8); if (d < bd) { bd = d; best = i; } });
     return best;
   }
-  function select(i) { if (S.sel === i) return; S.sel = i; updWho(); AU.select(i); hintEvent('select'); }
+  function select(i) { if (S.sel === i) return; S.sel = i; updWho(); AU.select(i); hintEvent('select'); HWE('select', { i: i }); }
   function tap(x, y) {
     if (S.mode !== 'play') return;
     if (anyAnim()) { S.pendingTap = [x, y]; return; }
     if (!atHome()) { var g0 = pickGlaze(x, y); if (g0) { tryFill(g0.p, g0.at); return; } goHome(); return; } // 转开的视角里不走路：点空白处回到原来的视角
-    if (S.def.feel === 'hammer') { S.knock = (S.knock || 0) + 1; AU.knock(S.knock); HAP('copper'); S.vdHit = 1; qiCount('knocks', Math.round(x / 16) + ',' + Math.round(y / 16)); } // 制胎：每一下点按都是一记敲铜的节奏
+    if (S.def.feel === 'hammer') { S.knock = (S.knock || 0) + 1; AU.knock(S.knock); HAP('copper'); S.vdHit = 1; qiCount('knocks', Math.round(x / 16) + ',' + Math.round(y / 16)); HWE('knock', { n: S.knock }); } // 制胎：每一下点按都是一记敲铜的节奏
     var ch = pickChar(x, y); if (ch >= 0 && ch !== S.sel) { select(ch); return; }
+    if (facadeTap(x, y)) return;                                         // 第十四版：墙上的矿晶 / 花地色样
     var gz = pickGlaze(x, y);
     if (gz && S.def.wireOnly) { gz.p.shake = 0.3; gz.p.glaze.need.forEach(function (nd) { var w = S.world.byId[nd[0]]; if (w) w.shake = 0.35; }); AU.deny(); if (!S.did.wireTip) { S.did.wireTip = 1; setHint('这格还缺一根金丝——转金丝把它补上'); after(2.6, function () { if (S.mode === 'play') nextHint(); }); } return; }
     if (gz) { tryFill(gz.p, gz.at); return; }
@@ -1415,7 +1430,7 @@
     S.seamAnim = { from: S.seamV, to: best, t: 0 };
     if (best !== from) {
       W0.seam = best; L.settle(W0); L.drain(W0).forEach(startDrain);
-      var warmer = best > from; AU.seam(warmer); HAP('seam'); hintEvent(warmer ? 'seam' : 'cool');
+      var warmer = best > from; AU.seam(warmer); HAP('seam'); hintEvent(warmer ? 'seam' : 'cool'); HWE('seam', { v: best, warmer: warmer });
       W0.parts.forEach(function (p) { if (p.temper && (L.uOf(p) < best) !== (L.uOf(p) < from)) { S.pulses.push({ p: partCenter(p), t: 0, dur: 1, col: warmer ? '#ff8a3c' : '#bfe0ff' }); burst(partCenter(p), 18, warmer ? '#ff9a4a' : '#e8f4ff', 1.4, 1.1, warmer ? -0.6 : 0.8); } });
       checkFollows();
     }
@@ -1439,7 +1454,7 @@
       var p = q.part;
       if (p.kind === 'rot') {
         if (L.locked(S.world, p) || stepOn(p)) { denyPart(p); return; }
-        if (!p.anim) { qiCount('turns', p.id + (p.val + 1)); C.forEach(function (c) { c.path = []; }); animPart(p, p.val + 1, 0.5, ease); AU.tick(p.state + 1, p.def.wire ? 'wire' : 'stone'); AU.snap(p.def.wire ? 'wire' : 'stone'); HAP(p.def.wire ? 'snap' : 'copper'); }
+        if (!p.anim) { qiCount('turns', p.id + (p.val + 1)); HWE('turn', { id: p.id, val: p.val + 1, kind: p.kind }); C.forEach(function (c) { c.path = []; }); animPart(p, p.val + 1, 0.5, ease); AU.tick(p.state + 1, p.def.wire ? 'wire' : 'stone'); AU.snap(p.def.wire ? 'wire' : 'stone'); HAP(p.def.wire ? 'snap' : 'copper'); }
       }
       return;
     }
@@ -1451,7 +1466,7 @@
 
   // ───────────── 通关演出 ─────────────
   function win() {
-    S.won = true; S.mode = 'end'; C.forEach(function (c) { c.path = []; }); setHint(''); AU.goal(S.idx);
+    S.won = true; S.mode = 'end'; C.forEach(function (c) { c.path = []; }); setHint(''); AU.goal(S.idx); HWE('win', { i: S.idx });
     var farewell = !!S.def.farewell, reunite = !!S.def.reunite;
     C[0].faceT = farewell ? -2.36 : 0.8 + (reunite ? Math.PI : 0) * 0; C[0].cheer = farewell ? 0 : 1.2;
     if (farewell) { // 烧蓝：阿蓝回望，师傅守着窑火
@@ -1462,8 +1477,10 @@
     after(farewell ? 1.8 : 0.9, function () { var d = S.doors[0]; if (d) { S.pulses.push({ p: [d.p[0], d.p[1] + 0.6, d.p[2]], t: 0, dur: 1.4, col: '#ffd98a' }); burst([d.p[0], d.p[1] + 0.6, d.p[2]], 36, '#ffd98a', 1.6, 1.6, -0.3); } AU.door(); });
   }
   function nextLevel() {
-    S.canContinue = false; AU.ui();
-    startInter();
+    if (S.hwGate) return;
+    var go = function () { S.hwGate = 0; S.canContinue = false; AU.ui(); startInter(); };
+    if (window.HW && HW.gate && HW.gate('end', S.idx, go)) { S.hwGate = 1; S.canContinue = false; return; } // 第十二版：有硬件时，个别章末多一个实物动作（合上窑门 / 两只手按住器座），见 js/hw.js
+    go();
   }
   function afterInter() {
     if (S.idx < LEVELS.length - 1) { $('hud').classList.add('on'); startTrans(S.idx + 1); }
@@ -1492,6 +1509,7 @@
   ];
   function interEnd(it) { return 1.0 + (it.rows.length - 1) * 1.5 + 0.7; }
   function startInter() {
+    HWE('inter', { i: S.idx });
     var d = INTER[S.idx] || { s: [], k: '', n: '' }, rows = [];
     d.s.forEach(function (x) { rows.push({ t: NM(x), ty: 's' }); }); if (d.k) rows.push({ t: NM(d.k), ty: 'k' }); if (d.n) rows.push({ t: NM(d.n), ty: 'n' });
     S.mode = 'inter'; S.inter = { t: 0, out: -1, rows: rows, shape: emblem(EMB[S.idx]), idle: 0 };
@@ -1786,7 +1804,7 @@
   }
   function confirmName() {
     var o = S.op, n = cleanName($('nmin').value); if (!n) n = randName();
-    save.name = n; persist(); applyName(); $('namecard').classList.remove('on'); try { $('nmin').blur(); } catch (e) { }
+    save.name = n; persist(); applyName(); $('namecard').classList.remove('on'); try { $('nmin').blur(); } catch (e) { } HWE('name', { name: n });
     AU.ui(); HAP('snap'); if (o && o.ph === 'name') { o.named = 1; o.ph = 'ready'; o.nt = 0; }
   }
   function opDown(x, y, id) { var o = S.op; if (o.ph === 'name') return; if (o.ph === 'ready') { o.drag = { id: id, x0: x, k0: o.open || 0, moved: false, k: 0 }; return; } opTap(); }
@@ -1803,6 +1821,7 @@
   function updOpen(dt) {
     var o = S.op; o.t += dt; o.pt += dt; o.open = o.open || 0;
     if (o.ph === 'title' && o.pt > 5.2) opNext();
+    if (o.ph !== o.lastPh) { o.lastPh = o.ph; HWE('open', { ph: o.ph }); }
     o.nt = (o.nt || 0) + dt;
     if (o.close) { o.open = Math.max(0, o.open - dt * 2.2); if (!o.open) o.close = 0; }
     if (o.ph === 'opening') { o.open = Math.min(1, o.open + dt * 1.5); if (o.open >= 1) { o.ph = 'inside'; o.pt = 0; AU.shell(1); HAP('open'); } }
@@ -1908,7 +1927,7 @@
   }
   function updCeremony(dt) {
     var c = S.cer; if (!c) return; c.t += dt;
-    if (!c.landed && c.t > 4.0) { c.landed = true; S.vase.anim = { from: S.vase.st, to: S.idx + 1, t: 0 }; vzPulse(1); AU.vase(); }
+    if (!c.landed && c.t > 4.0) { c.landed = true; S.vase.anim = { from: S.vase.st, to: S.idx + 1, t: 0 }; vzPulse(1); AU.vase(); HWE('landed', { i: S.idx }); }
     if (c.t > 4.2 && !c.text) { c.text = 1; $('endvase').textContent = S.def.vase; $('endtext').textContent = S.idx === 1 && FORM ? '是一只' + FORM.name + '的骨。' : S.def.end; $('endwhy').textContent = S.idx === 1 && FORM ? qiWhy() : ''; $('endline').classList.add('on'); save.done = Math.max(save.done, S.idx + 1); persist(); }
     if (c.t > 5.2 && !S.canContinue) { S.canContinue = true; $('endgo').classList.add('on'); }
   }
@@ -2069,7 +2088,7 @@
   function finCaption() { // 终章图注：你的器，以及它在世上的那一件
     var F2 = FORM || FORMS[0], cp = document.querySelector('#finale .f-cap'), cr = document.querySelector('#finale .f-cred'); if (!cp) return;
     cp.innerHTML = ''; var b = document.createElement('b'), sp = document.createElement('span'), em = document.createElement('em');
-    b.textContent = F2.full; sp.textContent = F2.meta; em.textContent = qiWhy().replace(/。$/, '') + ' · 器谱第 ' + qiNo() + ' 号'; cp.appendChild(b); cp.appendChild(sp); cp.appendChild(em);
+    b.textContent = F2.full; sp.textContent = F2.meta; em.textContent = qiWhy().replace(/。$/, '') + ' · 器谱第 ' + qiNo() + ' 号'; cp.appendChild(b); cp.appendChild(sp); cp.appendChild(em); var cl = document.createElement('i'); cl.className = 'f-craft'; cl.textContent = craftLine(); cp.appendChild(cl);
     if (cr) cr.textContent = '实物图：' + F2.src;
   }
   function finLayout() {
@@ -2102,7 +2121,7 @@
       var mn = [1e9, 1e9], mx = [-1e9, -1e9]; pts.forEach(function (q) { mn[0] = Math.min(mn[0], q[0]); mn[1] = Math.min(mn[1], q[1]); mx[0] = Math.max(mx[0], q[0]); mx[1] = Math.max(mx[1], q[1]); });
       var v0 = 0.075 + i * (0.79 / NL), v1 = v0 + 0.79 / NL - 0.014, vm = (v0 + v1) / 2, wx = Math.max(1, mx[0] - mn[0] + 1.4), hy = Math.max(1, mx[1] - mn[1] + 1.2);
       var sc = Math.min(1.25 * RB / wx, (v1 - v0) / hy), cx0 = (mn[0] + mx[0]) / 2, cy0 = (mn[1] + mx[1]) / 2, span = wx * sc / RB, n = Math.max(2, Math.floor(TAU / (span + 0.25)));
-      var col = lv.pal.en, col2 = lv.pal.en2, lit = 0.8 + i * 0.36, tileC = mixHex(lv.pal.cuL || '#c48a5c', lv.pal.sky[1], 0.35), cells = {};
+      var lve = lvEn(i), col = lve.en, col2 = lve.en2, lit = 0.8 + i * 0.36, tileC = mixHex(lv.pal.cuL || '#c48a5c', lv.pal.sky[1], 0.35), cells = {};
       segs.forEach(function (sg) { cells[sg[0].slice(0, 3).join()] = sg[0]; cells[sg[1].slice(0, 3).join()] = sg[1]; });
       E.push({ ring: v1 + 0.007, lvl: i });
       for (var cp = 0; cp < n; cp++) {
@@ -2111,7 +2130,7 @@
         var Q = function (c) { var d = 0.5, a2 = [[c[0] - d, c[1], c[2] - d], [c[0] + d, c[1], c[2] - d], [c[0] + d, c[1], c[2] + d], [c[0] - d, c[1], c[2] + d]]; return a2.map(M); };
         Object.keys(cells).forEach(function (kk, j) { var c3 = cells[kk]; E.push({ q: Q([c3[0], c3[1], c3[2]]), fill: tileC, tile: 1, lit: lit + j * 0.4 / Math.max(1, segs.length), front: front, lvl: i, c: ctr }); });
         tr0.fill.forEach(function (c, j) { E.push({ q: Q(c), fill: j % 3 === 2 ? col2 : col, lit: lit + 0.2, front: front, lvl: i, c: ctr }); });
-        tr0.polish.forEach(function (c) { E.push({ q: Q(c), fill: '#2b7cf0', gem: 1, lit: lit + 0.25, front: front, lvl: i, c: ctr }); });
+        tr0.polish.forEach(function (c) { E.push({ q: Q(c), fill: craft().light, gem: 1, lit: lit + 0.25, front: front, lvl: i, c: ctr }); });
         segs.forEach(function (sg, j) { E.push({ l: [M(sg[0]), M(sg[1])], who: sg[2] || 0, lit: lit + j * 0.6 / Math.max(1, segs.length), front: front, lvl: i, c: ctr }); });
         if (tr0.crack || lv.farewell) { var rn = rnd(i * 31 + cp * 7 + 3); for (k = 0; k < 4 + (tr0.crack || 0); k++) { var cr = [], t0 = th0 + (rn() - 0.5) * span, vv = v0 + rn() * (v1 - v0); for (var j2 = 0; j2 < 6; j2++) { cr.push([t0, vv]); t0 += (rn() - 0.3) * 0.06; vv += (rn() - 0.5) * 0.02; } E.push({ crack: cr, lit: lit + 0.3, front: front, lvl: i, c: ctr }); } }
       }
@@ -2119,6 +2138,7 @@
     FINPAT = E; return E;
   }
   function startFinale() {
+    HWE('finale', {});
     if (!FORM) lockForm(qiPick(save.qi), true); loadPhoto(); finCaption();
     S.mode = 'fin'; FINPAT = null; S.fin = { t: 0, rot: -0.6, vel: 0.11, drag: null, user: 0, px: 0, py: 0, tpx: 0, tpy: 0, lx: -1, lt: -99 };
     ['hud', 'chapter', 'who'].forEach(function (id) { $(id).classList.remove('on'); }); $('endline').classList.remove('on'); $('endgo').classList.remove('on'); setHint(''); say(null); AU.finaleRise();
@@ -2127,7 +2147,7 @@
     var f = S.fin; f.t += dt;
     if (!f.drag) { if (f.user) { f.vel *= Math.pow(0.12, dt); if (Math.abs(f.vel) < 0.12) f.vel += (0.12 * Math.sign(f.vel || 1) - f.vel) * dt * 0.5; } f.rot += f.vel * dt; }
     f.px += (f.tpx - f.px) * Math.min(1, dt * 3); f.py += (f.tpy - f.py) * Math.min(1, dt * 3);
-    if (f.t > REV8 + 2.3 && !f.dom) { f.dom = 1; $('finale').classList.add('on'); AU.finale(); }
+    if (f.t > REV8 + 2.3 && !f.dom) { f.dom = 1; $('finale').classList.add('on'); AU.finale(); HWE('reveal', {}); }
   }
   // 第八版：不再转动；指尖拂过瓶身，一道光跟着手走（像磨光后金丝映出的亮）
   function finDown(x, y, id) { var f = S.fin; if (!f || f.t < REV8 + 1.2) return; f.drag = { id: id }; finMove(x, y, id); }
@@ -2147,8 +2167,8 @@
       vasePath(c, F.cx, F.cy, F.h); c.save(); c.clip(); c.globalAlpha = ph.copper;
       g = c.createLinearGradient(F.cx - F.h * 0.3, 0, F.cx + F.h * 0.3, 0); g.addColorStop(0, '#2a1a10'); g.addColorStop(0.32, '#9a6440'); g.addColorStop(0.44, '#c48a5c'); g.addColorStop(0.62, '#6a4228'); g.addColorStop(1, '#1e120b'); c.fillStyle = g; c.fillRect(F.cx - F.h, F.cy - F.h, F.h * 2, F.h * 2);
       if (ph.fill > 0) { c.globalAlpha = ph.fill * ph.copper; var bandc = function (v0, v1, col) { c.fillStyle = col; c.fillRect(F.cx - F.h, F.y0 - v1 * F.h, F.h * 2, (v1 - v0) * F.h + 1); };
-        bandc(0, 0.045, mut('#c9a050')); bandc(0.045, 0.875, mut('#16264a')); bandc(0.875, 0.95, mut('#e0786a')); bandc(0.95, 1.02, mut('#d9b45a'));
-        LEVELS.forEach(function (lv, i) { var v0 = 0.075 + i * (0.79 / LEVELS.length), v1 = v0 + 0.79 / LEVELS.length; c.fillStyle = mut(mixHex(lv.pal.en, '#0e1a3c', 0.62)); c.fillRect(F.cx - F.h, F.y0 - v1 * F.h, F.h * 2, (v1 - v0) * F.h); }); }
+        bandc(0, 0.045, mut('#c9a050')); bandc(0.045, 0.875, mut(save.glazeStyle === 'flower' ? '#d8ccb0' : mixH(craft().main, '#0a1024', 0.78))); bandc(0.875, 0.95, mut('#e0786a')); bandc(0.95, 1.02, mut('#d9b45a'));
+        LEVELS.forEach(function (lv, i) { var v0 = 0.075 + i * (0.79 / LEVELS.length), v1 = v0 + 0.79 / LEVELS.length; c.fillStyle = mut(save.glazeStyle === 'flower' ? mixHex(lvEn(i).en, '#c9bb9a', 0.5) : mixHex(lvEn(i).en, '#0e1a3c', 0.62)); c.fillRect(F.cx - F.h, F.y0 - v1 * F.h, F.h * 2, (v1 - v0) * F.h); }); }
       c.restore(); c.globalAlpha = 1;
     }
     // 走过的路：釉格、磨亮的宝石蓝、窑裂、金丝路
@@ -2199,6 +2219,7 @@
     paper(c, '#1e1a26', '#0a080c');
     var wrapK = ease(r('wrap')), zoom = 1 - 0.14 * Math.sin(Math.PI * clamp((t - 3.6) / 3.8, 0, 1)); // 一缩一扩
     var F0 = Lo.F, F = vaseFrame(F0.cx, F0.cy, F0.h * zoom);
+    var tone = c.createRadialGradient(F.cx, F.cy + F.h * 0.1, 0, F.cx, F.cy, F.h * 1.3); tone.addColorStop(0, rgba(craft().main, 0.16 * clamp(t / 2, 0, 1))); tone.addColorStop(1, rgba(craft().main, 0)); c.fillStyle = tone; c.fillRect(0, 0, W, H); // 第十四版：终章的色调随这一程选的矿色
     var sp = c.createRadialGradient(F.cx, F.cy - F.h * 0.2, 0, F.cx, F.cy, F.h * 0.9); sp.addColorStop(0, 'rgba(255,214,160,' + 0.2 * wrapK + ')'); sp.addColorStop(1, 'rgba(255,214,160,0)'); c.fillStyle = sp; c.fillRect(0, 0, W, H);
     var fp = r('fire'), ph = { copper: ease(clamp((t - 4.2) / 1.2, 0, 1)), fill: ease(r('fill')), fire: Math.sin(Math.PI * fp), fireP: fp, fireDone: clamp(fp * 1.3 - 0.15, 0, 1), polish: r('polish'), gild: ease(r('gild')) };
     if (t < 4.4) { c.save(); vasePath(c, F.cx, F.cy, F.h); c.strokeStyle = 'rgba(232,196,106,' + 0.12 * clamp(t / 0.8, 0, 1) + ')'; c.setLineDash([3, 6]); c.lineWidth = 1; c.stroke(); c.restore(); }
@@ -2316,12 +2337,13 @@
       if (V8.ok & 2) { var mx = 900, my = 900, mr = 92; c.save(); c.beginPath(); c.arc(mx, my, mr, 0, 6.2832); c.clip(); c.drawImage(V8.det, mx - mr, my - mr, mr * 2, mr * 2); c.restore(); c.strokeStyle = 'rgba(232,196,106,0.95)'; c.lineWidth = 3; c.beginPath(); c.arc(mx, my, mr + 2, 0, 6.2832); c.stroke(); c.strokeStyle = 'rgba(232,196,106,0.4)'; c.lineWidth = 1; c.beginPath(); c.arc(mx, my, mr + 10, 0, 6.2832); c.stroke(); spaced(c, '掐 丝 · 局 部', mx, my + mr + 34, 18, 4, 'rgba(232,196,106,0.75)'); }
       // 下：一句话 + 走过的七章
       c.fillStyle = '#f3ead6'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '400 64px ' + FONT; c.fillText('器，成了。', w / 2, 1206);
-      c.fillStyle = 'rgba(246,236,214,0.82)'; c.font = '400 30px ' + FONT; c.fillText(qiWhy(), w / 2, 1272); // 第十版：这只器为什么长成这样
+      c.fillStyle = 'rgba(246,236,214,0.82)'; c.font = '400 30px ' + FONT; c.fillText(qiWhy(), w / 2, 1262); // 第十版：这只器为什么长成这样
+      c.fillStyle = rgba(mixH(craft().main, '#f3ead6', 0.55), 0.9); c.font = '400 24px ' + FONT; c.fillText(craftLine(), w / 2, 1302); // 第十四版：工艺归因
       var names = LEVELS.slice(0, 7).map(function (d) { return d.name; }), fs = 27, gap = 24; c.font = '600 ' + fs + 'px ' + FONT;
       var tw = names.reduce(function (s2, n) { return s2 + c.measureText(n).width; }, 0) + gap * 2 * (names.length - 1), x0 = w / 2 - tw / 2;
-      names.forEach(function (n, i) { var nw = c.measureText(n).width; c.fillStyle = 'rgba(246,236,214,0.88)'; c.textAlign = 'left'; c.fillText(n, x0, 1330); x0 += nw; if (i < names.length - 1) { var dx = x0 + gap, d2 = 5; c.fillStyle = mixHex(names.length > i ? LEVELS[i].pal.en : '#e8c46a', '#e8c46a', 0.35); c.beginPath(); c.moveTo(dx, 1330 - d2); c.lineTo(dx + d2, 1330); c.lineTo(dx, 1330 + d2); c.lineTo(dx - d2, 1330); c.closePath(); c.fill(); x0 += gap * 2; } });
-      c.strokeStyle = 'rgba(232,196,106,0.4)'; c.lineWidth = 1; c.beginPath(); c.moveTo(w / 2 - 300, 1370); c.lineTo(w / 2 + 300, 1370); c.stroke();
-      spaced(c, qiLine(), w / 2, 1404, 21, 2, 'rgba(246,236,214,0.62)');
+      names.forEach(function (n, i) { var nw = c.measureText(n).width; c.fillStyle = 'rgba(246,236,214,0.88)'; c.textAlign = 'left'; c.fillText(n, x0, 1344); x0 += nw; if (i < names.length - 1) { var dx = x0 + gap, d2 = 5; c.fillStyle = mixHex(names.length > i ? lvEn(i).en : '#e8c46a', '#e8c46a', 0.35); c.beginPath(); c.moveTo(dx, 1344 - d2); c.lineTo(dx + d2, 1344); c.lineTo(dx, 1344 + d2); c.lineTo(dx - d2, 1344); c.closePath(); c.fill(); x0 += gap * 2; } });
+      c.strokeStyle = 'rgba(232,196,106,0.4)'; c.lineWidth = 1; c.beginPath(); c.moveTo(w / 2 - 300, 1378); c.lineTo(w / 2 + 300, 1378); c.stroke();
+      spaced(c, qiLine(), w / 2, 1410, 21, 2, 'rgba(246,236,214,0.62)');
       spaced(c, cnDate(new Date()) + ' · 器谱第 ' + qiNo() + ' 号', w / 2, 1442, 22, 3, 'rgba(232,196,106,0.8)');
       // 落款
       c.fillStyle = 'rgba(246,236,214,0.9)'; c.font = '600 30px ' + FONT; c.textAlign = 'center'; c.fillText('成 器', w / 2, 1490);
@@ -2365,7 +2387,7 @@
   // —— 引导环（纪念碑谷式）与对白 ——
   function say(line) {
     var el = $('say'); if (!line) { el.classList.remove('on'); return; }
-    $('saywho').textContent = line[0] ? '师傅' : NAME(); $('saytext').textContent = NM(line[1]); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    $('saywho').textContent = line[0] ? '师傅' : NAME(); $('saytext').textContent = NM(line[1]); HWE('say', { who: line[0] ? '师傅' : NAME(), text: NM(line[1]) }); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   }
   function startTalk() {
     var lines = (S.def.talk || []).slice(), t = 0.4;
@@ -2399,7 +2421,7 @@
 
   // ───────────── 帧 ─────────────
   function update(dt) {
-    S.t += dt; tickVP(dt); qiTick(dt); if (S.vdHit > 0) S.vdHit = Math.max(0, S.vdHit - dt * 3.5);
+    S.t += dt; tickVP(dt); qiTick(dt); facadeTick(dt); if (S.vdHit > 0) S.vdHit = Math.max(0, S.vdHit - dt * 3.5);
     var due = []; S.seq = S.seq.filter(function (s) { if (s.at <= S.t) { due.push(s); return false; } return true; });
     due.forEach(function (s) { s.fn(); });
     stageUpdate(dt); applyCine();
@@ -2483,6 +2505,261 @@
       fogC: hex(pal.fog), fog: [-2, 1.2, -4, -0.6], lights: ls, time: S.t, ga: 1, ext: 9, shadows: true }, stackList(st));
     if (S.flash > 0) { fx.fillStyle = 'rgba(255,240,210,' + S.flash * 0.4 + ')'; fx.fillRect(0, 0, W, H); }
   }
+  // ═════════ 第十四版：立面——矿壁选色、铜柱器影、铜壁花地、透亮井壁 ═════════
+  // 器形（骨）照旧由这一程的手迹长出来；颜色和花地（皮与纹）改由玩家在墙上挑：
+  //   一 · 寻矿：脚下矿台背后的岩壁里藏着三道矿脉，转开视角才看得全；矿台边沿冒出三簇矿晶，轻点一簇收作「色样」→ 主釉色
+  //   四 · 点蓝：铜壁上嵌着三块花地色样，轻点一块 → 这一章往后的丝格按它点（地色 / 花色）
+  //   二 · 制胎：天窗斜光打在铜柱上，墙上的器影随着这一程的手迹撑开、收腰
+  //   六 · 磨光：两段残阶磨得越亮，背后那两面冷灰井壁就越透——先下半截泛出釉光，再整面亮起缠枝莲金丝、斜光一道道扫过
+  // 都不改路、不改解法；不点就用默认（青金蓝 · 蓝地白花），照样通关。
+  var ORES = [{ id: 'lapis', name: '青金蓝', ch: '蓝', c: '#2f63d6' }, { id: 'turq', name: '松石绿', ch: '绿', c: '#24ad98' }, { id: 'coral', name: '珊瑚红', ch: '红', c: '#e0644c' }];
+  var GLZS = [{ id: 'ground', fmt: '{c}地白花' }, { id: 'flower', fmt: '白地{c}花' }, { id: 'multi', fmt: '{c}地彩花' }];
+  var CREAM = '#f0e6cf';
+  function oreOf(id) { id = id || save.oreColor; return ORES.filter(function (o) { return o.id === id; })[0] || ORES[0]; }
+  function glzOf(id) { id = id || save.glazeStyle; return GLZS.filter(function (g) { return g.id === id; })[0] || GLZS[0]; }
+  function glzName(g, o) { return (g || glzOf()).fmt.replace('{c}', (o || oreOf()).ch); }
+  function hx(c) { return '#' + c.map(function (v) { var s = Math.round(clamp(v, 0, 1) * 255).toString(16); return s.length < 2 ? '0' + s : s; }).join(''); }
+  function mixH(a, b, t) { return hx(mixc(hex(a), hex(b), t)); }
+  function craft(oid, gid) { // 这一程的釉色：main 主色（矿色）、ground 地、flower 花、flower2 花心
+    var o = oreOf(oid), g = glzOf(gid), m = o.c, acc = o.id === 'coral' ? ['#2fb4a0', '#f0c24b'] : ['#e0786a', '#f0c24b'];
+    return { ore: o, glz: g, main: m, deep: mixH(m, '#0a1024', 0.58), light: mixH(m, '#ffffff', 0.3),
+      ground: g.id === 'flower' ? CREAM : m, ground2: g.id === 'flower' ? mixH(CREAM, '#e8d2a8', 0.45) : mixH(m, '#ffffff', 0.16),
+      flower: g.id === 'flower' ? m : g.id === 'multi' ? acc[0] : CREAM, flower2: g.id === 'multi' ? acc[1] : g.id === 'flower' ? mixH(m, '#0a1024', 0.25) : '#f6d98a' };
+  }
+  function lvEn(i, pal) { // 第 i 章里 en / en2 两种釉的实际颜色（寻矿之后带上矿色；点蓝起按花地）
+    pal = pal || LEVELS[i].pal; var k = craft();
+    if (!save.oreColor || (i < 1 && !save.orePick)) return { en: pal.en, en2: pal.en2 };
+    if (i < 1) return { en: mixH(pal.en, k.main, 0.6), en2: k.main };                    // 寻矿：选了矿脉，矿脉踏板与升起的矿脉就换成那种色
+    if (i === 5) return { en: k.main, en2: k.light };                                        // 磨光：磨出来的是宝石，按矿色
+    if (i < 3 || (i === 3 && !save.glazeStyle)) return { en: mixH(pal.en, k.main, 0.72), en2: pal.en2 };
+    return { en: k.ground, en2: k.ground2 };
+  }
+  function craftPal() { // loadLevel 建好 S.pc 之后调用；选色之后也调用（再重建部件）
+    var i = S.idx, e = lvEn(i, S.def.pal); S.pc.en = hex(e.en); S.pc.en2 = hex(e.en2);
+  }
+  function craftLine() { // 终章与分享卡上的一句工艺归因（只说真的：点过才说「择」「取」）
+    var o = oreOf(), F2 = FORM || FORMS[0];
+    return (save.orePick ? '于矿壁择' + o.name : '矿料用了常备的' + o.name) + '、' + (save.glazePick ? '于铜壁取' + glzName() : '花地依老样子点了' + glzName()) + '，随步履成' + F2.name;
+  }
+  function rebuildParts() {
+    S.parts.forEach(function (m) { ['main', 'en', 'wire', 'rough'].forEach(function (q) { R.free(m[q]); }); });
+    var dp = S.doorPanels.length, dr = S.doors.length; S.parts = [];
+    S.world.parts.forEach(function (p) { var ms = buildPart(p); ms.part = p; S.parts.push(ms); });
+    S.doorPanels.length = dp; S.doors.length = dr; // 门的发光面在 loadLevel 里已经建过，别重复
+  }
+  function freeFacades() { (S.fac || []).forEach(function (f) { (f.meshes || []).forEach(function (m) { R.free(m); }); }); S.fac = []; }
+  // 在一面竖墙上铺几何：face = { ax:'x'|'z', at: 墙面坐标, sgn: 法线方向 ±1 }；(u, v) = (沿墙的另一水平轴, y)
+  function wallPt(f, u, v, off) { var d = f.at + f.sgn * (off || 0.012); return f.ax === 'x' ? [d, v, u] : [u, v, d]; }
+  function wallN(f) { return f.ax === 'x' ? [f.sgn, 0, 0] : [0, 0, f.sgn]; }
+  function wallQuad(g, f, u0, v0, u1, v1, col, off) { var n = wallN(f), a = wallPt(f, u0, v0, off), b = wallPt(f, u1, v0, off), c2 = wallPt(f, u1, v1, off), d = wallPt(f, u0, v1, off); if ((f.ax === 'x') === (f.sgn > 0)) g.quad(a, d, c2, b, n, col); else g.quad(a, b, c2, d, n, col); }
+  function wallPoly(g, f, pts, col, off) { var n = wallN(f), P = pts.map(function (q) { return wallPt(f, q[0], q[1], off); }), flip = (f.ax === 'x') === (f.sgn > 0); for (var i = 1; i < P.length - 1; i++) { if (flip) g.tri(P[0], P[i + 1], P[i], n, col); else g.tri(P[0], P[i], P[i + 1], n, col); } }
+  function wallLine(g, f, pts, w, col, off) { // 折线 → 墙面上的细条（金丝、矿脉）
+    for (var i = 1; i < pts.length; i++) { var a = pts[i - 1], b = pts[i], du = b[0] - a[0], dv = b[1] - a[1], L2 = Math.hypot(du, dv) || 1, nu = -dv / L2 * w / 2, nv = du / L2 * w / 2;
+      wallPoly(g, f, [[a[0] + nu, a[1] + nv], [b[0] + nu, b[1] + nv], [b[0] - nu, b[1] - nv], [a[0] - nu, a[1] - nv]], col, off); }
+  }
+  function ellipsePts(cu, cv, ru, rv, n, a0) { var o = []; for (var i = 0; i < n; i++) { var a = (a0 || 0) + i / n * 6.2832; o.push([cu + Math.cos(a) * ru, cv + Math.sin(a) * rv]); } return o; }
+  function scrPick(pts3, x, y, pad) { // 3D 多边形投到屏幕后，点是否落在里面（外扩 pad 像素）
+    var P = pts3.map(proj), cx = 0, cy = 0; P.forEach(function (q) { cx += q[0]; cy += q[1]; }); cx /= P.length; cy /= P.length;
+    var inside = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) { var xi = P[i][0] + Math.sign(P[i][0] - cx) * pad, yi = P[i][1] + Math.sign(P[i][1] - cy) * pad, xj = P[j][0] + Math.sign(P[j][0] - cx) * pad, yj = P[j][1] + Math.sign(P[j][1] - cy) * pad; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside; }
+    return inside;
+  }
+  function facing(nrm) { return nrm[0] * VZ[0] + nrm[1] * VZ[1] + nrm[2] * VZ[2]; } // 墙面朝镜头的程度（>0 看得见）
+
+  // —— 一 · 寻矿：三道矿脉 + 三簇矿晶 ——
+  var VEIN_FACE = { ax: 'z', at: 3.5, sgn: -1 }, VEIN_X = [4.05, 5.0, 5.95];
+  function buildVeins() {
+    var f = { kind: 'ore', meshes: [], items: [] }, rn = rnd(7);
+    ORES.forEach(function (o, i) {
+      var g = new G.Geo(), gc = new G.Geo(), col = hex(o.c), core = mixc(col, [1, 1, 1], 0.55), pts = [], x = VEIN_X[i], y;
+      for (y = -5.6; y < 0.3; y += 0.42 + rn() * 0.2) { pts.push([x + (rn() - 0.5) * 0.42, y]); } pts.push([x + (rn() - 0.5) * 0.2, 0.38]);
+      g.m = 6; g.e = 1; wallLine(g, VEIN_FACE, pts, 0.15, mulc(col, 0.8), 0.014); wallLine(g, VEIN_FACE, pts, 0.055, core, 0.02);
+      for (var k = 0; k < pts.length - 1; k += 2) { var p = pts[k]; g.m = 3; g.e = 0.6; var w3 = wallPt(VEIN_FACE, p[0] + 0.08, p[1], 0.02); g.frustum(w3[0], w3[1] - 0.06, w3[2] - 0.04, 0.05, 0, 0.16, col); }
+      // 矿台边沿冒出来的一簇矿晶（默认视角里看得见的那一点微光；点它就选这道矿脉）
+      gc.m = 3; gc.e = 0.5; var top = pts[pts.length - 1], cx = top[0], cz = 3.44;
+      for (var j = 0; j < 4; j++) gc.frustum(cx + (j - 1.5) * 0.07, 0.36, cz - (j % 2) * 0.05, 0.045, 0, 0.2 + (j % 3) * 0.08, j % 2 ? col : core);
+      f.items.push({ ore: o, vein: R.mesh(g), cry: R.mesh(gc), at: [cx, 0.55, cz], pick: [[cx - 0.2, 0.52, cz], [cx + 0.2, 0.52, cz], [cx + 0.2, 0.92, cz], [cx - 0.2, 0.92, cz]] });
+      f.meshes.push(f.items[i].vein, f.items[i].cry);
+    });
+    f.draw = function (list, t) {
+      var picked = save.orePick ? save.oreColor : null, seen = S.oreSeen;
+      f.items.forEach(function (it, i) {
+        var on = !picked || picked === it.ore.id, pulse = 0.5 + 0.5 * Math.sin(t * 2.2 + i * 2.1);
+        list.push({ m: it.vein, model: M.id(), o: { alpha: on ? 0.95 : 0.35, emis: on && picked ? 0.25 : 0, noShadow: true } });
+        list.push({ m: it.cry, model: M.id(), o: { alpha: on ? 1 : 0.5, emis: (seen ? 0.35 + 0.35 * pulse : 0.12 + 0.12 * pulse) * (on ? 1 : 0.4) + (picked === it.ore.id ? 0.4 : 0), noShadow: true } });
+      });
+    };
+    f.fx = function (t, ppu) { // 矿台边沿那三簇矿晶的微光：没发现时只是一点点，发现之后呼吸着亮
+      if (!atHome()) return; var picked = save.orePick ? save.oreColor : null;
+      fx.globalCompositeOperation = 'lighter';
+      f.items.forEach(function (it, i) { var s = proj([it.at[0], 0.62, it.at[2]]), p2 = 0.5 + 0.5 * Math.sin(t * 2.2 + i * 2.1), on = !picked || picked === it.ore.id, a = (S.oreSeen ? 0.35 + 0.3 * p2 : 0.12 + 0.12 * p2) * (on ? 1 : 0.35) + (picked === it.ore.id ? 0.25 : 0); glowDot(s[0], s[1], ppu * (0.42 + 0.12 * p2), it.ore.c, a); });
+      fx.globalCompositeOperation = 'source-over';
+    };
+    f.idle = 0;
+    f.tick = function (dt) { // 转开视角、看见了那面岩壁：算「发现」
+      if (S.mode === 'play' && !S.oreSeen && !save.orePick) { f.idle += dt; if (f.idle > 10 && !S.did.oreTip && !S.orbit && !S.drag) { S.did.oreTip = 1; setHint('按住空白处转一转——矿台背后的岩壁里，好像有光'); after(4.5, function () { if (S.mode === 'play' && !S.oreSeen) nextHint(); }); } }
+      if (S.oreSeen && !S.orbit && S.did.oreSeen === 1 && atHome() && S.mode === 'play') { S.did.oreSeen = 2; if (!save.orePick || !S.orePickedHere) { setHint('岩壁里三道矿脉：青金蓝、松石绿、珊瑚红——轻点矿台边沿的一簇矿晶，收作色样'); after(5, function () { if (S.mode === 'play' && !S.orePickedHere) nextHint(); }); } }
+      if (S.oreSeen || !S.orbit || S.mode !== 'play') return;
+      if (facing([0, 0, -1]) > 0.28) { S.oreSeen = 1; AU.vein(); HAP('top'); S.did.oreSeen = 1; f.items.forEach(function (it) { S.pulses.push({ p: it.at.slice(), t: -0.1, dur: 1.4, col: it.ore.c }); }); }
+    };
+    f.tap = function (x, y) {
+      for (var i = 0; i < f.items.length; i++) { var it = f.items[i]; if (scrPick(it.pick, x, y, 0.08 * S.cam.ppu)) { chooseOre(it.ore.id, it); return true; } }
+      return false;
+    };
+    return f;
+  }
+  function chooseOre(id, it) {
+    var o = oreOf(id), first = !save.orePick;
+    save.oreColor = o.id; save.orePick = 1; S.orePickedHere = 1; persist(); FINPAT = null;
+    craftPal(); rebuildParts();
+    AU.pick(ORES.indexOf(o)); HAP('fill'); burst(it.at, 26, o.c, 1.6, 1.1, -0.4); S.pulses.push({ p: it.at.slice(), t: -0.05, dur: 1.2, col: o.c });
+    setHint('收了一块「' + o.name + '」作色样' + (first ? '——这一程的釉，就从这个颜色起' : '')); after(2.8, function () { if (S.mode === 'play') nextHint(); });
+    HWE('pick', { kind: 'ore', id: o.id, name: o.name, col: o.c });
+  }
+
+  // —— 二 · 制胎：天窗斜光里的器影（铜柱 +x 立面） ——
+  var SHADOW_FACE = { ax: 'x', at: 6.5, sgn: 1 }, SHADOW_C = [6.0, 0.0], SHADOW_H = 2.7;
+  function buildShadow() {
+    var f = { kind: 'shadow', meshes: [], light: [], v: -1, sil: null, t0: 0 }, sk = 0.22;
+    var win = function (cu, cv, w, h, grow) { // 天窗投下的光斑：上圆下方的窗形，顺着斜光略斜
+      var o = [], r = w / 2 + grow, y0 = cv - h / 2 - grow, y1 = cv + h / 2 - w / 2, i;
+      o.push([cu - r + sk * (y0 - cv), y0]); o.push([cu + r + sk * (y0 - cv), y0]);
+      for (i = 0; i <= 16; i++) { var a = i / 16 * Math.PI; o.push([cu + Math.cos(a) * r + sk * (y1 + Math.sin(a) * r - cv), y1 + Math.sin(a) * r]); }
+      return o;
+    };
+    [[0.18, 0.24], [0.08, 0.32], [0, 0.4]].forEach(function (q, j) {
+      var g = new G.Geo(); g.m = 6; g.e = 1; wallPoly(g, SHADOW_FACE, win(SHADOW_C[0], SHADOW_C[1], 2.1, 3.3, q[0]), j === 2 ? [1, 0.86, 0.6] : [1, 0.78, 0.5], 0.012 + j * 0.002); var m = R.mesh(g); f.light.push({ m: m, a: q[1] }); f.meshes.push(m);
+    });
+    f.rebuild = function () {
+      if (f.sil) { R.free(f.sil); f.meshes.splice(f.meshes.indexOf(f.sil), 1); }
+      var g = new G.Geo(), P = VP, h = SHADOW_H * Math.min(1, VFIT * 1.1), cu = SHADOW_C[0], v0 = SHADOW_C[1] - 1.55, N = 56, row = [];
+      g.m = 0; g.e = 0;
+      for (var i = 0; i <= N; i++) { var y = i / N, r = profAt(P, y) * h * 0.5; row.push([r, v0 + y * h]); }
+      var X = function (r, v) { return cu + r + sk * (v - SHADOW_C[1]); };
+      for (i = 0; i < N; i++) { var a = row[i], b = row[i + 1]; wallPoly(g, SHADOW_FACE, [[X(-a[0], a[1]), a[1]], [X(a[0], a[1]), a[1]], [X(b[0], b[1]), b[1]], [X(-b[0], b[1]), b[1]]], [0.13, 0.075, 0.04], 0.03); }
+      f.sil = R.mesh(g); f.meshes.push(f.sil); f.v = VPV;
+    };
+    f.rebuild();
+    f.idle = 0; f.tick = function (dt) { if (S.mode !== 'play') return; f.idle += dt; if (f.idle > 6 && !S.did.shadowTip && !S.drag) { S.did.shadowTip = 1; setHint('天窗的光把铜胎的影子投在铜柱上——你怎么走、怎么敲，它就怎么长'); after(4.5, function () { if (S.mode === 'play') nextHint(); }); } };
+    f.draw = function (list, t) {
+      if (f.v !== VPV && S.t - f.t0 > 0.1) { f.t0 = S.t; f.rebuild(); }
+      var fl = 0.94 + 0.06 * Math.sin(t * 0.7) * Math.sin(t * 1.3);
+      f.light.forEach(function (l) { list.push({ m: l.m, model: M.id(), o: { alpha: l.a * fl, noShadow: true } }); });
+      list.push({ m: f.sil, model: M.id(), o: { alpha: 0.74, noShadow: true } });
+    };
+    return f;
+  }
+
+  // —— 四 · 点蓝：铜壁上的三块花地色样（z = 6.5 立面） ——
+  var PANEL_FACE = { ax: 'z', at: 6.5, sgn: 1 }, PANEL_U = [5.0, 6.2, 7.4], PANEL_V = -0.82, PANEL_W = 0.98, PANEL_H = 1.04;
+  function lotus(g, f, cu, cv, s, petal, heart, off) { // 正面莲：七瓣朝上扇开 + 花心（墙面坐标）
+    for (var k = 0; k < 7; k++) {
+      var a = Math.PI / 2 + (k - 3) * 0.42, ca = Math.cos(a), sa = Math.sin(a), L2 = s * (1 - Math.abs(k - 3) * 0.07), pts = [[cu, cv]];
+      for (var j = 1; j <= 10; j++) { var u = j / 10, w = Math.sin(Math.PI * Math.min(1, u * 1.05)) * s * 0.19; pts.push([cu + ca * u * L2 - sa * w, cv + sa * u * L2 + ca * w]); }
+      for (j = 9; j >= 1; j--) { var u2 = j / 10, w2 = Math.sin(Math.PI * Math.min(1, u2 * 1.05)) * s * 0.19; pts.push([cu + ca * u2 * L2 + sa * w2, cv + sa * u2 * L2 - ca * w2]); }
+      wallPoly(g, f, pts, petal, off);
+    }
+    wallPoly(g, f, ellipsePts(cu, cv, s * 0.24, s * 0.2, 16), heart, off + 0.002);
+  }
+  function buildPanels() {
+    var f = { kind: 'glaze', meshes: [], items: [] };
+    f.rebuild = function () {
+      f.meshes.forEach(function (m) { R.free(m); }); f.meshes = []; f.items = [];
+      GLZS.forEach(function (gz, i) {
+        var k = craft(null, gz.id), g = new G.Geo(), cu = PANEL_U[i], cv = PANEL_V, hw2 = PANEL_W / 2, hh = PANEL_H / 2;
+        g.m = 2; g.e = 0; var au = S.pc.au, t1 = 0.035;
+        [[cu - hw2, cv - hh, cu + hw2, cv - hh + t1], [cu - hw2, cv + hh - t1, cu + hw2, cv + hh], [cu - hw2, cv - hh, cu - hw2 + t1, cv + hh], [cu + hw2 - t1, cv - hh, cu + hw2, cv + hh]].forEach(function (b) { wallQuad(g, PANEL_FACE, b[0], b[1], b[2], b[3], au, 0.03); });
+        g.m = 3; g.e = 0.18; wallQuad(g, PANEL_FACE, cu - hw2 + t1, cv - hh + t1, cu + hw2 - t1, cv + hh - t1, hex(k.ground), 0.018);
+        // 两朵莲 + 一道卷枝（花色 / 花心）；金丝勾边用略大一圈的金色垫底
+        var fl = [[cu - 0.16, cv + 0.14, 0.24], [cu + 0.18, cv - 0.16, 0.2]];
+        g.m = 2; g.e = 0; fl.forEach(function (q) { lotus(g, PANEL_FACE, q[0], q[1], q[2] * 1.12, au, au, 0.022); });
+        g.m = 3; g.e = 0.25; fl.forEach(function (q, j) { lotus(g, PANEL_FACE, q[0], q[1], q[2], hex(j && gz.id === 'multi' ? k.flower2 : k.flower), hex(gz.id === 'multi' ? '#f6efe0' : k.flower2), 0.026); });
+        g.m = 2; var st = []; for (var s2 = 0; s2 <= 20; s2++) { var u3 = s2 / 20; st.push([cu - 0.36 + u3 * 0.72, cv + 0.02 + 0.1 * Math.sin(u3 * 6.2832 + 0.6)]); } wallLine(g, PANEL_FACE, st, 0.022, au, 0.024);
+        var m = R.mesh(g); f.meshes.push(m);
+        f.items.push({ gz: gz, m: m, at: wallPt(PANEL_FACE, cu, cv, 0.1), pick: [wallPt(PANEL_FACE, cu - hw2, cv - hh), wallPt(PANEL_FACE, cu + hw2, cv - hh), wallPt(PANEL_FACE, cu + hw2, cv + hh), wallPt(PANEL_FACE, cu - hw2, cv + hh)] });
+      });
+    };
+    f.rebuild();
+    f.draw = function (list, t) {
+      var sel = save.glazePick ? save.glazeStyle : null;
+      f.items.forEach(function (it, i) { var on = !sel || sel === it.gz.id; list.push({ m: it.m, model: M.id(), o: { emis: sel === it.gz.id ? 0.18 + 0.1 * Math.sin(t * 2.4) : !sel ? 0.06 + 0.05 * Math.sin(t * 1.6 + i * 2) : 0, alpha: on ? 1 : 0.55, noShadow: true } }); });
+    };
+    f.idle = 0; f.tick = function (dt) { if (S.mode !== 'play' || save.glazePick && S.glzPickedHere) return; f.idle += dt; if (f.idle > 7 && !S.did.glazeTip && !S.drag) { S.did.glazeTip = 1; setHint('铜壁上嵌着三块花地色样——轻点一块，丝格就照它点（不点也能过）'); after(4.5, function () { if (S.mode === 'play' && !S.glzPickedHere) nextHint(); }); } };
+    f.tap = function (x, y) { for (var i = 0; i < f.items.length; i++) if (scrPick(f.items[i].pick, x, y, 0.04 * S.cam.ppu)) { chooseGlaze(f.items[i].gz.id, f.items[i]); return true; } return false; };
+    return f;
+  }
+  function chooseGlaze(id, it) {
+    var gz = glzOf(id), first = !save.glazePick;
+    save.glazeStyle = gz.id; save.glazePick = 1; S.glzPickedHere = 1; persist(); FINPAT = null;
+    craftPal(); rebuildParts();
+    AU.pick(3 + GLZS.indexOf(gz)); HAP('fill'); burst(it.at, 22, craft().flower, 1.4, 1.0, -0.3);
+    setHint('选了「' + glzName(gz) + '」' + (first ? '——丝格就照这个点' : '')); after(2.8, function () { if (S.mode === 'play') nextHint(); });
+    HWE('pick', { kind: 'glaze', id: gz.id, name: glzName(gz), col: craft().main });
+  }
+
+  // —— 六 · 磨光：井壁透亮 ——（左壁 +x 立面 x=0.5；后壁 +z 立面 z=-0.5）
+  var WELL_FACES = [{ f: { ax: 'x', at: 0.5, sgn: 1 }, u0: -0.5, u1: 6.5 }, { f: { ax: 'z', at: -0.5, sgn: 1 }, u0: 0.5, u1: 7.5 }];
+  var WELL_V0 = -0.5, WELL_V1 = 6.5, WELL_SPLIT = 2.9;
+  function scrollColumn(lines, u0, w, v0, v1, seed) { // 一列缠枝莲：波状主茎、卷须、叶、莲（墙面坐标折线）
+    var rn = rnd(seed), uc = u0 + w / 2, A = w * 0.28, st = [], v;
+    for (v = v0; v <= v1 + 0.001; v += 0.06) st.push([uc + A * Math.sin((v - v0) * 1.9 + seed), v]); lines.push(st);
+    for (v = v0 + 0.35; v < v1 - 0.2; v += 0.62) {
+      var x0 = uc + A * Math.sin((v - v0) * 1.9 + seed), side = Math.cos((v - v0) * 1.9 + seed) > 0 ? -1 : 1, sp = [], r0 = w * 0.2;
+      for (var k = 0; k <= 22; k++) { var a = k / 22 * 5.4, rr = r0 * (1 - k / 30); sp.push([x0 + side * (r0 - Math.cos(a) * rr) * 0.9, v + Math.sin(a) * rr * 0.8]); } lines.push(sp);
+      var lf = []; for (k = 0; k <= 10; k++) { var q = k / 10, wd = Math.sin(Math.PI * q) * w * 0.07; lf.push([x0 - side * q * w * 0.26, v - 0.12 + q * 0.18 + wd]); } for (k = 10; k >= 0; k--) { var q2 = k / 10, wd2 = Math.sin(Math.PI * q2) * w * 0.07; lf.push([x0 - side * q2 * w * 0.26, v - 0.12 + q2 * 0.18 - wd2]); } lines.push(lf);
+    }
+    for (v = v0 + 1.0 + rn() * 0.4; v < v1 - 0.6; v += 1.9) { // 莲：七瓣
+      var cx = uc + A * Math.sin((v - v0) * 1.9 + seed) * -0.2, s = w * 0.24;
+      for (var p = 0; p < 7; p++) { var an = Math.PI / 2 + (p - 3) * 0.4, pl = []; for (var j = 0; j <= 12; j++) { var uu = j / 12, ww = Math.sin(Math.PI * uu) * s * 0.18; pl.push([cx + Math.cos(an) * uu * s - Math.sin(an) * ww, v + Math.sin(an) * uu * s + Math.cos(an) * ww]); } for (j = 12; j >= 0; j--) { var u5 = j / 12, w5 = Math.sin(Math.PI * u5) * s * 0.18; pl.push([cx + Math.cos(an) * u5 * s + Math.sin(an) * w5, v + Math.sin(an) * u5 * s - Math.cos(an) * w5]); } lines.push(pl); }
+      lines.push(ellipsePts(cx, v, s * 0.2, s * 0.2, 14).concat([[cx + s * 0.2, v]]));
+    }
+  }
+  function buildWell() {
+    var f = { kind: 'well', meshes: [], glow: [], vine: [], beams: [] }, k = craft(), NB = 6;
+    WELL_FACES.forEach(function (W2, fi) {
+      // 釉光：自下而上三层
+      [[WELL_V0, 1.5, 0], [1.5, WELL_SPLIT, 0], [WELL_SPLIT, 4.7, 1], [4.7, WELL_V1, 1]].forEach(function (b, j) {
+        var g = new G.Geo(); g.m = 6; g.e = 1; wallQuad(g, W2.f, W2.u0, b[0], W2.u1, b[1], mixc(hex(k.deep), hex(k.main), 0.25 + j * 0.15), 0.01); var m = R.mesh(g); f.meshes.push(m); f.glow.push({ m: m, seg: b[2], j: j });
+      });
+      // 缠枝莲金丝：按高度分 NB 层，磨得越亮，点亮到越高
+      var lines = [], w = (W2.u1 - W2.u0) / 4; for (var c2 = 0; c2 < 4; c2++) scrollColumn(lines, W2.u0 + c2 * w, w, 0.1, WELL_V1 - 0.25, fi * 5 + c2 * 1.7 + 0.3);
+      var gs = []; for (var bi = 0; bi < NB; bi++) { gs.push(new G.Geo()); gs[bi].m = 6; gs[bi].e = 1; }
+      var gold = [1, 0.86, 0.55];
+      lines.forEach(function (ln) { var vm = ln.reduce(function (s2, q) { return s2 + q[1]; }, 0) / ln.length, bi2 = clamp(Math.floor((vm - WELL_V0) / (WELL_V1 - WELL_V0) * NB), 0, NB - 1); wallLine(gs[bi2], W2.f, ln, 0.03, gold, 0.016); });
+      gs.forEach(function (g, bi3) { var m = R.mesh(g); f.meshes.push(m); f.vine.push({ m: m, b: bi3 }); });
+      // 斜向暖光：几道平行的光带，从左到右一道道扫过
+      for (var s = 0; s < 7; s++) {
+        var g2 = new G.Geo(); g2.m = 6; g2.e = 1; var c0 = W2.u0 - 3 + s * 1.6, wd = 0.42, poly = [];
+        // 光带：u - 0.75 v 在 [c0, c0+wd] 之间，裁到墙面矩形里
+        var clip = function (pts, keep) { var out = []; for (var i = 0; i < pts.length; i++) { var a = pts[i], b2 = pts[(i + 1) % pts.length], ia = keep(a), ib = keep(b2); if (ia) out.push(a); if (ia !== ib) { var fa = keep.d(a), fb = keep.d(b2), tt = fa / (fa - fb); out.push([a[0] + (b2[0] - a[0]) * tt, a[1] + (b2[1] - a[1]) * tt]); } } return out; };
+        var rect = [[W2.u0, WELL_V0], [W2.u1, WELL_V0], [W2.u1, WELL_V1], [W2.u0, WELL_V1]];
+        var k1 = function (q) { return k1.d(q) >= 0; }; k1.d = function (q) { return q[0] - 0.75 * q[1] - c0; };
+        var k2 = function (q) { return k2.d(q) >= 0; }; k2.d = function (q) { return c0 + wd - (q[0] - 0.75 * q[1]); };
+        poly = clip(clip(rect, k1), k2); if (poly.length < 3) continue;
+        wallPoly(g2, W2.f, poly, [1, 0.9, 0.7], 0.022); var mb = R.mesh(g2); f.meshes.push(mb); f.beams.push({ m: mb, s: s, fi: fi });
+      }
+    });
+    f.prog = function () { var r1 = S.world.byId.r1, r2 = S.world.byId.r2, P = function (p) { return p ? (p.polished ? 1 : clamp(p.polish || 0, 0, 1)) : 0; }; return [P(r1), P(r2)]; };
+    f.k = [0, 0];
+    f.tick = function (dt) { var pr = f.prog(), q = Math.min(1, dt * 2.2); f.k[0] += (pr[0] - f.k[0]) * q; f.k[1] += (pr[1] - f.k[1]) * q; if (pr[0] >= 1 && pr[1] < 1 && !S.did.wellTip && S.mode === 'play') { S.did.wellTip = 1; after(1.2, function () { if (S.mode === 'play') { setHint('磨亮一段，井壁就透亮一截'); after(3, function () { if (S.mode === 'play') nextHint(); }); } }); } };
+    f.draw = function (list, t) {
+      var a = f.k[0], b = f.k[1], all = clamp((a + b) / 2, 0, 1);
+      f.glow.forEach(function (gl) { var s = gl.seg ? b : a, al = (gl.seg ? 0.42 : 0.5) * ease(s) * (gl.j === 0 ? 1.05 : 1); if (al > 0.003) list.push({ m: gl.m, model: M.id(), o: { alpha: al * (0.92 + 0.08 * Math.sin(t * 1.2 + gl.j)), noShadow: true } }); });
+      f.vine.forEach(function (v) { var lo = v.b < NB / 2, lv = clamp((lo ? a : b) * (NB / 2) * 1.15 - (lo ? v.b : v.b - NB / 2), 0, 1); if (lv > 0.003) list.push({ m: v.m, model: M.id(), o: { alpha: 0.85 * ease(lv), emis: 0.2 * b, noShadow: true } }); });
+      if (b > 0.02) f.beams.forEach(function (bm) { var ph = fract(t * 0.16 - bm.s / 7 + bm.fi * 0.08), al = b * 0.22 * Math.pow(Math.sin(Math.PI * ph), 3); if (al > 0.004) list.push({ m: bm.m, model: M.id(), o: { alpha: al, noShadow: true } }); });
+    };
+    return f;
+  }
+  function buildFacades(i) {
+    freeFacades(); S.oreSeen = 0; S.orePickedHere = 0; S.glzPickedHere = 0;
+    if (i === 0) S.fac.push(buildVeins());
+    if (i === 1) S.fac.push(buildShadow());
+    if (i === 3) S.fac.push(buildPanels());
+    if (i === 5) S.fac.push(buildWell());
+  }
+  function facadeTap(x, y) { for (var i = 0; i < S.fac.length; i++) if (S.fac[i].tap && S.fac[i].tap(x, y)) return true; return false; }
+  function facadeTick(dt) { S.fac.forEach(function (f) { if (f.tick) f.tick(dt); }); }
+  function facadeDraw(list, t) { S.fac.forEach(function (f) { if (f.draw) f.draw(list, t); }); }
+
   function render() {
     if (!S.world) return;
     if (S.mode === 'open' || S.mode === 'fin' || S.mode === 'final' || (S.mode === 'trans' && !S.snapReq)) { R.gl.clearColor(0, 0, 0, 0); R.gl.clear(R.gl.COLOR_BUFFER_BIT | R.gl.DEPTH_BUFFER_BIT); return; }
@@ -2510,6 +2787,7 @@
     if (CM.rail) list.push({ m: CM.rail, model: M.id(), o: { noShadow: true } });
     if (CM.door) list.push({ m: CM.door, model: M.id(), o: { alpha: 0.42 + 0.06 * Math.sin(t * 1.7) + (S.won ? 0.3 : 0), noShadow: true, late: true, noDepth: true } });
     if (!S.tokenTaken) { var gn = S.world.nodes.filter(function (n) { return n.goal; })[0]; if (gn) { var gp = standNow(gn); list.push({ m: CM.token, model: M.chain(M.tr(gp[0], gp[1] + 0.95 + 0.06 * Math.sin(t * 1.8), gp[2]), M.rot('y', t * 0.9)), o: { noShadow: true } }); } }
+    facadeDraw(list, t);
     charList(list, C[0]); charList(list, C[1]);
     var key = pal.key, keyC = hex(pal.keyC), amb = pal.amb || 0.32;
     R.frame({ cam: [RX, UY, VZ], center: cam.c, sx: 2 * cam.ppu / W, sy: 2 * cam.ppu / H, offY: -2 * (cam.base + cam.intro) / H,
@@ -2583,6 +2861,60 @@
 
   // 调试 / 自动化 / 录制入口（不影响游玩）
   function findNode(x, y, z) { return S.world.nodes.filter(function (n) { return n.active && n.cell[0] === x && n.cell[1] === y && n.cell[2] === z; })[0]; }
+
+  // ───────────── 第十二版：给硬件层（js/hw.js）的接口 ─────────────
+  // 读：游戏此刻的状态（章、模式、器形、名字……）；做：硬件输入能触发的动作（都只在“此刻本来就能做”时才生效）
+  function hwNearGoal() {
+    if (!S.world || S.mode !== 'play') return 99; var c = leader(); if (!c || !c.node) return 99; var d = 99;
+    S.world.nodes.forEach(function (n) { if (n.goal || n.goal2) { var a = c.node.stand, b = n.stand; d = Math.min(d, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); } });
+    return d;
+  }
+  window.CQ = {
+    S: S, C: C, save: save, LEVELS: LEVELS, FORMS: FORMS, EMB: EMB, VP0: VP0,
+    form: function () { return FORM; }, vp: function () { return VP; }, vfit: function () { return VFIT; }, vpv: function () { return VPV; },
+    vasePath: vasePath, photo: function () { return { img: V8.img, det: V8.det, ok: V8.ok, id: V8.id, w: PH() && PH().w, h: PH() && PH().h }; },
+    shareCard: function () { return makeShareCard(); }, emblem: function (k) { return emblem(EMB[k]); }, chLabel: chLabel,
+    name: NAME, qiNo: qiNo, qiWhy: qiWhy, qiLine: qiLine, cnDate: cnDate, // 第十三版：热敏成器签要用的「行迹」（没亲自走过的章按路网补一条）
+    trails: function () { return LEVELS.map(function (lv, i) { var t = TRAIL[i] && TRAIL[i].walk.length > 1 ? TRAIL[i] : fallbackTrail(i); return { walk: t.walk.map(function (w) { return w.slice(0, 3); }), fill: t.fill || [], polish: t.polish || [], crack: t.crack || 0, tree: t.tree || null }; }); }, nearGoal: hwNearGoal, glyph: clText, DONE: phaseAt(99, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5), FONT: FONT,
+    act: {
+      tap: function () { // 器座上放铜胎、按一下触摸片……都可以当作「轻触继续」
+        var m = S.mode;
+        if (m === 'open') { var ph = S.op && S.op.ph; if (ph === 'idle' || ph === 'title') { opTap(); return true; } return false; }
+        if (m === 'card') { cardTap(); return true; } if (m === 'trans') { transTap(); return true; } if (m === 'inter') { interTap(); return true; }
+        if (m === 'end' && S.canContinue) { nextLevel(); return true; } return false;
+      },
+      pull: function () { if (S.mode === 'open' && S.op.ph === 'ready') { S.op.ph = 'opening'; S.op.pt = 0; return true; } return false; }, // 从器座上拿起铜胎 = 拉开铜胎
+      knock: function (tag) { // 实体铜胎上敲一下 = 制胎落一锤（节奏也记进器缘手迹）
+        if (S.mode !== 'play' || !S.def || S.def.feel !== 'hammer') return false;
+        S.knock = (S.knock || 0) + 1; AU.knock(S.knock); HAP('copper'); S.vdHit = 1; qiCount('knocks', 'hw' + (tag || '') + S.knock); HWE('knock', { n: S.knock, hw: 1 });
+        if (S.vdeco) { var q = S.vdeco.pos; burst([q[0], q[1] + 0.35, q[2]], 10, '#ffcf8a', 2.2, 0.6, 2); } return true;
+      },
+      orbit: function (dy, dp) { // 转动实体铜胎 = 转视角（弧度，相对拿起时）
+        if (S.mode !== 'play' || S.ptr || S.camAnim || anyPartAnim()) return false;
+        if (!S.orbit) { S.orbit = { y0: CAMA.yaw, p0: CAMA.pitch, hw: 1 }; S.orbAnim = null; S.world.view = 'free'; C.forEach(function (c) { c.path = []; }); }
+        if (!S.orbit.hw) return false; var o = S.orbit; setCam(o.y0 + dy, clamp(o.p0 + dp, 0.08, TOPP)); fitCamera();
+        var top = CAMA.pitch > 1.25; if (hasRing() && top !== !!o.near) { o.near = top; if (top) { AU.orbit(0); HAP('tap'); } } return true;
+      },
+      orbitEnd: function () { if (S.orbit && S.orbit.hw) { endOrbit(); return true; } return false; },
+      seam: function (dir) { // 左右倾铜胎 = 拨金丝裂隙一档
+        if (S.mode !== 'play' || !S.def.seam || S.seamDrag || S.seamAnim) return false;
+        var st = S.def.seam.stops, i = st.indexOf(S.world.seam), j = clamp(i + dir, 0, st.length - 1); if (j === i || i < 0) return false;
+        S.seamV = st[j]; endSeam(true); return true;
+      },
+      polish: function (k) { // 用布擦实体铜胎 = 磨离领路人最近的那块残阶
+        if (S.mode !== 'play') return false; var c = leader(), best = null, bd = 1e9;
+        S.world.parts.forEach(function (p) { if (!p.rough || p.polished) return; p.nodes.forEach(function (n) { var d = c && c.node ? Math.hypot(n.c[0] - c.node.c[0], n.c[2] - c.node.c[2]) + Math.abs(n.c[1] - c.node.c[1]) : 0; if (d < bd) { bd = d; best = p; } }); });
+        if (!best) return false; S.scrub = { part: best, x: 0, y: 0, e: 0 }; var d = (k || 0.05) * S.cam.ppu * 9 * Math.max(1, best.nodes.length * 0.6); scrubMove(d, 0); S.scrub = null; return true;
+      },
+      select: function (i) { if (S.mode === 'play' && canSel()) { select(i); return true; } return false; },
+      home: function () { if (S.mode === 'play' && !atHome() && !S.camAnim) { goHome(); return true; } return false; }, // 铜胎放回原姿态：从俯看回到原来的视角
+      name: function (n) { var v = cleanName(n); if (!v) return false; if ($('namecard').classList.contains('on')) { $('nmin').value = v; $('nmerr').textContent = '名帖上的名字'; } else { save.name = v; persist(); applyName(); } return true; },
+      confirmName: function () { if ($('namecard').classList.contains('on')) { confirmName(); return true; } return false; },
+      seed: function (str) { // 名帖的卡号做「器种」：你的器跟着卡走（只在这一程还没定形时）
+        if (FORM) return false; var h = 2166136261; String(str).split('').forEach(function (ch) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }); save.seed = h || 1; persist(); return true;
+      }
+    }
+  };
   window.__sy = { S: S, C: C, L: L, start: start, load: function (i) { ['title', 'levels', 'finale', 'card'].forEach(function (id) { $(id).classList.remove('on'); }); document.body.classList.remove('opening'); $('hud').classList.add('on'); $('chapter').classList.add('on'); loadLevel(i); S.mode = 'play'; S.ga = 1; S.cam.intro = 0; return 'ok'; }, proj: proj,
     tick: function (sec, step, noRender) { step = step || 1 / 60; var n = Math.max(1, Math.round(sec / step)); for (var i = 0; i < n; i++) { update(step); if (!noRender) drawFX(step); } if (!noRender) { render(); afterRender(); stageDraw(); } return S.mode; },
     draw: function () { render(); },
@@ -2599,6 +2931,11 @@
     state: function () { return { mode: S.mode, idx: S.idx, won: S.won, chars: C.map(function (c) { return c.on && c.node && c.node.cell ? c.node.cell.join(',') : null; }), parts: S.world.parts.map(function (p) { return p.id + ':' + p.state + (p.filled ? 'F' : '') + (p.polished ? 'P' : ''); }) }; },
     title: function () { S.mode = 'title'; }, resize: resize, drawVase: drawVase, AU: AU,
     open: function () { openScene(); return 'ok'; }, opTap: function () { opTap(); return S.op.ph; }, enter: function (i, card) { enterChapter(i, !!card); return S.mode; }, tap: function () { if (S.mode === 'card') cardTap(); else if (S.mode === 'trans') transTap(); else if (S.mode === 'inter') interTap(); else if (S.mode === 'open') opTap(); return S.mode; }, inter: function () { startInter(); return S.mode; }, ci: function (ci) { return S.duo === 'ctrl' ? ci : S.lead; },
+    craft: function () { var k = craft(), w = S.fac.filter(function (f) { return f.kind === 'well'; })[0], sh = S.fac.filter(function (f) { return f.kind === 'shadow'; })[0]; return { ore: save.oreColor, orePick: save.orePick || 0, glaze: save.glazeStyle, glazePick: save.glazePick || 0, glazeName: glzName(), seen: S.oreSeen || 0, en: hx(S.pc.en), en2: hx(S.pc.en2), main: k.main, line: craftLine(), well: w ? w.k.slice() : null, shadowV: sh ? sh.v : null }; },
+    oreScr: function () { var f = S.fac.filter(function (q) { return q.kind === 'ore'; })[0]; return f ? f.items.map(function (it) { return proj([it.at[0], 0.62, it.at[2]]); }) : []; },
+    panelScr: function () { var f = S.fac.filter(function (q) { return q.kind === 'glaze'; })[0]; return f ? f.items.map(function (it) { return proj(it.at); }) : []; },
+    ore: function (id) { var f = S.fac.filter(function (q) { return q.kind === 'ore'; })[0], it = f && f.items.filter(function (q) { return q.ore.id === id; })[0]; if (it) chooseOre(id, it); else { save.oreColor = id; save.orePick = 1; persist(); } return save.oreColor; },
+    glaze: function (id) { var f = S.fac.filter(function (q) { return q.kind === 'glaze'; })[0], it = f && f.items.filter(function (q) { return q.gz.id === id; })[0]; if (it) chooseGlaze(id, it); else { save.glazeStyle = id; save.glazePick = 1; persist(); } return save.glazeStyle; },
     trans: function (i) { startTrans(i); return 'ok'; }, finale: function () { startFinale(); return 'ok'; }, shareCard: function () { return makeShareCard(); }, form: function (id, now) { var i = formIdx(id); if (i < 0) return 'no form'; lockForm(i, now !== false); if (S.def && S.idx === 6) loadLevel(6); return FORM.id; }, unform: function () { FORM = null; save.form = null; persist(); morphTo(VP0, true); return 'ok'; }, qi: function (q) { if (q) { save.qi = q; shapeLive(); } return { form: FORM && FORM.id, live: QI_LIVE, qi: save.qi, feat: qiFeat(), pick: FORMS[qiPick(save.qi)].id, seed: save.seed, no: qiNo(), why: qiWhy(), vpv: VPV, fit: VFIT }; }, seed: function (n) { save.seed = n >>> 0; return n; }, realVase: function () { return !!(V8.ok & 1); }, win: function () { win(); return 'ok'; }, stageDraw: stageDraw, afterRender: afterRender, cine: function (o) { S.cine = o; applyCine(); return 'ok'; }, snap: snapshot, vasePath: vasePath, CARDC: CARDC, say: say, clText: clText, phaseAt: phaseAt, spaced: spaced, assemble: function () { S.edges = levelEdges(); S.ga = 0; S.cam.intro = 0; beginAssembly(); return S.mode; }, setVase: function (n) { S.vase.st = n; return n; }, LEVELS: LEVELS, mode: function () { return S.mode; },
     busy: function () { return !!S.camAnim || !!S.orbAnim || !!S.seamAnim || C.some(function (c) { return c.on && (c.step || c.path.length || c.fade); }) || S.world.parts.some(function (p) { return p.anim; }) || S.fills.length > 0 || S.beat > 0; } };
 })();
