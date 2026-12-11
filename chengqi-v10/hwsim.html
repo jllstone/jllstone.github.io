@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>成器 · 硬件模拟器</title>
+<style>
+  :root{--gold:#d9b45a;--bg:#14121a;--fg:#efe8da}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+  header{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid #3a3326}
+  header h1{font-size:15px;margin:0;color:var(--gold);letter-spacing:.2em}
+  header .st{opacity:.7}
+  main{display:grid;grid-template-columns:minmax(300px,360px) 1fr;gap:14px;padding:14px}
+  section{border:1px solid #3a3326;padding:10px 12px;margin-bottom:12px;background:#1a1722}
+  section h2{font-size:13px;margin:0 0 8px;color:var(--gold);letter-spacing:.15em}
+  button,select,input{font:inherit;color:var(--fg);background:#26222f;border:1px solid #5a4d30;padding:4px 10px;cursor:pointer}
+  button.on{background:#6b5726;border-color:var(--gold)}
+  button:active{background:#80692f}
+  .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}
+  .row label{min-width:4.5em;opacity:.8}
+  input[type=range]{flex:1;padding:0}
+  input[type=text]{flex:1;min-width:0;cursor:text}
+  .devs label{display:block;font-size:12px}
+  .out{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+  .scr{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;opacity:.95}
+  .scr canvas{background:#000;border:1px solid #444;image-rendering:auto}
+  .scr canvas.round{border-radius:50%}
+  .scr canvas.ink{background:#fff}
+  #lamp{width:120px;height:120px;border-radius:50%;border:1px solid #555;box-shadow:0 0 40px #000;display:flex;align-items:center;justify-content:center;font-size:11px;color:#000;text-shadow:0 0 3px #fff}
+  .servos{display:flex;gap:10px;flex-wrap:wrap}
+  .servo{width:86px;text-align:center;font-size:11px}
+  #log{height:200px;overflow:auto;background:#000;color:#9c9;font:11px/1.45 ui-monospace,monospace;padding:6px;white-space:pre-wrap}
+  small{opacity:.6}
+</style>
+</head>
+<body>
+<header><h1>成器 · 硬件模拟器</h1><span class="st" id="st">等待游戏页面……（同一浏览器里打开游戏；用 http://localhost 打开两个页面）</span></header>
+<main>
+<div>
+  <section><h2>在线的虚拟设备</h2>
+    <div class="devs" id="devs"></div>
+    <div class="row"><button id="rehello">重新报到</button><small>取消勾选 = 模拟这块硬件没接</small></div>
+  </section>
+  <section><h2>主控板 · 霍尔 / 触摸</h2>
+    <div class="row"><label>器座</label><button id="stand">铜胎不在座上</button><small>霍尔 1：磁铁在铜胎底</small></div>
+    <div class="row"><label>窑门</label><button id="kiln">窑门开着</button><small>霍尔 2：磁铁在窑门上</small></div>
+    <div class="row"><label>触摸</label><button id="tu">按住「徒」</button><button id="shi">按住「师」</button></div>
+    <div class="row"><label></label><button id="both">两只手一起按住（切换）</button></div>
+  </section>
+  <section><h2>手持铜胎 · 六轴</h2>
+    <div class="row"><label>偏航</label><input type="range" id="yaw" min="-90" max="90" value="0"><span id="yawv">0°</span></div>
+    <div class="row"><label>俯仰</label><input type="range" id="pitch" min="-80" max="80" value="0"><span id="pitchv">0°</span></div>
+    <div class="row"><label>横滚</label><input type="range" id="roll" min="-60" max="60" value="0"><span id="rollv">0°</span></div>
+    <div class="row"><button id="rest">放平（回零）</button><button id="knock">敲一下</button><button id="knock8">敲 8 下</button><button id="rub">擦一擦（2 秒）</button></div>
+    <small>发送 {t:'imu', a:[g], g:[°/s], e:[偏航,俯仰,横滚]}，30 Hz</small>
+  </section>
+  <section><h2>名帖 · NFC</h2>
+    <div class="row"><label>卡号</label><input type="text" id="uid" value="04A1B2C3D4E5F6"></div>
+    <div class="row"><label>卡里文字</label><input type="text" id="ctext" placeholder="空卡；或 成器|雨过天青|…"></div>
+    <div class="row"><button id="tap">贴卡</button><button id="clear">清空卡</button></div>
+  </section>
+  <section><h2>来者 · OpenMV</h2>
+    <div class="row"><button id="person">没有人</button><button id="wl">← 挥手</button><button id="wr">挥手 →</button></div>
+  </section>
+</div>
+<div>
+  <section><h2>氛围灯 · 舵机</h2>
+    <div class="out"><div id="lamp">—</div><div class="servos" id="servos"></div></div>
+  </section>
+  <section><h2>屏幕（收到的位图原样显示）</h2>
+    <div class="out" id="screens"></div>
+  </section>
+  <section><h2>成器签 · 热敏打印机（把收到的 ESC/POS 原样解出来）</h2>
+    <div class="row"><label>纸宽</label><select id="pw"><option value="384">58 mm · 384 点</option><option value="576">80 mm · 576 点</option></select><button id="pout">纸是满的</button><button id="psave">存成 PNG</button><small id="pinfo">还没收到打印任务</small></div>
+    <div class="out"><div id="paperwrap" style="max-height:640px;overflow:auto;background:#2b2830;padding:14px"><canvas id="paper" width="384" height="40" style="background:#f4f1e9;display:block"></canvas></div></div>
+  </section>
+  <section><h2>日志</h2><div id="log"></div></section>
+</div>
+</main>
+<script>
+(function () {
+  var bc = new BroadcastChannel('chengqi-hw'), $ = function (id) { return document.getElementById(id); };
+  var SPEC = {
+    io: { caps: ['stand', 'kiln', 'tu', 'shi', 'servo', 'rgb'] }, vessel: {}, nfc: {}, cam: {},
+    amoled: { w: 466, h: 466, round: 1, fmt: 'jpeg', fps: 8 }, ips: { w: 240, h: 240, round: 1, fmt: 'jpeg', fps: 4 }, tft: { w: 320, h: 240, fmt: 'jpeg', fps: 4 },
+    ink2: { w: 264, h: 176, fmt: '1bit', fps: 0.5 }, ink7: { w: 800, h: 480, fmt: '1bit', fps: 0.3 },
+    printer: { w: 384, band: 128, chunk: 3072 }
+  };
+  var NAMES = { io: '主控板', vessel: '手持铜胎（六轴）', nfc: '名帖 NFC', cam: '来者 OpenMV', amoled: '器口镜 1.96″ AMOLED', ips: '纹章 1.28″ IPS', tft: '提示屏 2.4″ TFT', ink2: '题签 2.7″ 墨水屏', ink7: '器谱 7″ 墨水屏', printer: '成器签 热敏打印机' };
+  var on = {}; Object.keys(SPEC).forEach(function (k) { on[k] = true; });
+  var st = { stand: false, kiln: false, tu: false, shi: false, person: false }, card = { uid: '', text: '' }, gameSeen = 0;
+  function post(m) { m.from = 'sim'; bc.postMessage(m); if (m.t !== 'imu') log('→ ' + JSON.stringify(m).slice(0, 140)); }
+  function log(s) { var e = $('log'); e.textContent += s + '\n'; if (e.textContent.length > 20000) e.textContent = e.textContent.slice(-15000); e.scrollTop = 1e9; }
+  function hello() {
+    var devs = Object.keys(SPEC).filter(function (k) { return on[k]; });
+    devs.forEach(function (d) { var m = Object.assign({ t: 'hello', dev: d }, SPEC[d]); post(m); });
+    if (on.io) { post({ t: 'hall', dev: 'io', id: 'stand', on: st.stand }); post({ t: 'hall', dev: 'io', id: 'kiln', on: st.kiln }); post({ t: 'touch', dev: 'io', id: 'tu', on: st.tu }); post({ t: 'touch', dev: 'io', id: 'shi', on: st.shi }); }
+  }
+  // 设备勾选
+  $('devs').innerHTML = Object.keys(SPEC).map(function (k) { return '<label><input type="checkbox" data-d="' + k + '" checked> ' + NAMES[k] + (SPEC[k].fmt ? ' <small>' + SPEC[k].w + '×' + SPEC[k].h + ' ' + SPEC[k].fmt + '</small>' : SPEC[k].band ? ' <small>' + SPEC[k].w + ' 点宽 · ESC/POS</small>' : '') + '</label>'; }).join('');
+  $('devs').querySelectorAll('input').forEach(function (cb) { cb.onchange = function () { var d = cb.dataset.d; on[d] = cb.checked; if (!cb.checked) post({ t: 'bye', dev: d }); else hello(); }; });
+  $('rehello').onclick = hello;
+  // 霍尔 / 触摸
+  function tog(id, a, b, send) { var el = $(id); el.onclick = function () { st[id] = !st[id]; el.textContent = st[id] ? a : b; el.classList.toggle('on', st[id]); send(st[id]); }; }
+  tog('stand', '铜胎在座上', '铜胎不在座上', function (v) { post({ t: 'hall', dev: 'io', id: 'stand', on: v }); });
+  tog('kiln', '窑门合上了', '窑门开着', function (v) { post({ t: 'hall', dev: 'io', id: 'kiln', on: v }); });
+  tog('person', '有人站在跟前', '没有人', function (v) { post({ t: 'cam', dev: 'cam', person: v, wave: 0 }); });
+  ['tu', 'shi'].forEach(function (id) {
+    var el = $(id), set = function (v) { if (st[id] === v) return; st[id] = v; el.classList.toggle('on', v); post({ t: 'touch', dev: 'io', id: id, on: v }); };
+    el.onpointerdown = function () { set(true); }; el.onpointerup = el.onpointerleave = function () { if (!both) set(false); };
+  });
+  var both = false; $('both').onclick = function () { both = !both; $('both').classList.toggle('on', both); ['tu', 'shi'].forEach(function (id) { st[id] = both; $(id).classList.toggle('on', both); post({ t: 'touch', dev: 'io', id: id, on: both }); }); };
+  // 六轴
+  var e = { yaw: 0, pitch: 0, roll: 0 }, spike = 0, rubT = 0, active = 0;
+  ['yaw', 'pitch', 'roll'].forEach(function (k) { $(k).oninput = function () { e[k] = +$(k).value; $(k + 'v').textContent = e[k] + '°'; active = performance.now() + 1500; }; });
+  $('rest').onclick = function () { ['yaw', 'pitch', 'roll'].forEach(function (k) { e[k] = 0; $(k).value = 0; $(k + 'v').textContent = '0°'; }); active = performance.now() + 1500; };
+  $('knock').onclick = function () { spike = 2; active = performance.now() + 1500; };
+  $('knock8').onclick = function () { for (var i = 0; i < 8; i++) setTimeout(function () { spike = 2; active = performance.now() + 1500; }, i * 520 + Math.random() * 160); };
+  $('rub').onclick = function () { rubT = performance.now() + 2000; active = performance.now() + 3000; };
+  setInterval(function () {
+    if (!on.vessel || performance.now() > active) return; var t = performance.now(), a = [0, 0, 1], g = [0, 0, 0];
+    if (spike > 0) { a = [0.3, 0.2, 2.6]; spike--; }
+    if (t < rubT) { var s = Math.sin(t / 1000 * 2 * Math.PI * 6) > 0 ? 1 : -1; g = [s * 40, 0, s * 160]; a = [0.05 * s, 0, 1.05]; }
+    post({ t: 'imu', dev: 'vessel', a: a, g: g, e: [e.yaw, e.pitch, e.roll] });
+  }, 33);
+  // NFC
+  $('tap').onclick = function () { card.uid = $('uid').value.trim(); card.text = $('ctext').value; post({ t: 'nfc', dev: 'nfc', uid: card.uid, text: card.text }); };
+  $('clear').onclick = function () { $('ctext').value = ''; card.text = ''; };
+  $('wl').onclick = function () { post({ t: 'cam', dev: 'cam', person: true, wave: -1 }); };
+  $('wr').onclick = function () { post({ t: 'cam', dev: 'cam', person: true, wave: 1 }); };
+  // 输出：灯、舵机、屏
+  var servos = $('servos'), SV = ['转台', '掐丝窗', '点蓝窗', '烧蓝窗', '磨光窗', '镀金窗'], sang = [90, 90, 90, 90, 90, 90];
+  servos.innerHTML = SV.map(function (n, i) { return '<div class="servo"><canvas id="sv' + i + '" width="80" height="50"></canvas><div>' + i + ' · ' + n + '<br><span id="svd' + i + '">90°</span></div></div>'; }).join('');
+  function drawServo(i) { var c = $('sv' + i).getContext('2d'); c.clearRect(0, 0, 80, 50); c.strokeStyle = '#555'; c.lineWidth = 2; c.beginPath(); c.arc(40, 46, 34, Math.PI, 0); c.stroke(); var a = Math.PI - sang[i] / 180 * Math.PI; c.strokeStyle = '#d9b45a'; c.lineWidth = 4; c.beginPath(); c.moveTo(40, 46); c.lineTo(40 + Math.cos(a) * 32, 46 - Math.sin(a) * 32); c.stroke(); $('svd' + i).textContent = Math.round(sang[i]) + '°'; }
+  SV.forEach(function (n, i) { drawServo(i); });
+  var tgt = sang.slice(), spd = [0, 0, 0, 0, 0, 0];
+  setInterval(function () { for (var i = 0; i < 6; i++) if (Math.abs(tgt[i] - sang[i]) > 0.5) { sang[i] += Math.sign(tgt[i] - sang[i]) * Math.min(Math.abs(tgt[i] - sang[i]), spd[i]); drawServo(i); } }, 30);
+  var scr = {}, SCR = ['amoled', 'ips', 'tft', 'ink2', 'ink7'];
+  $('screens').innerHTML = SCR.map(function (k) { var s = SPEC[k], sc = Math.min(1, (k === 'ink7' ? 520 : 260) / s.w); return '<div class="scr"><canvas id="c_' + k + '" width="' + s.w + '" height="' + s.h + '" class="' + (s.round ? 'round ' : '') + (s.fmt !== 'jpeg' ? 'ink' : '') + '" style="width:' + Math.round(s.w * sc) + 'px;height:' + Math.round(s.h * sc) + 'px"></canvas><div>' + NAMES[k] + ' <small id="n_' + k + '">0 帧</small></div></div>'; }).join('');
+  var frames = {};
+  bc.onmessage = function (ev) {
+    var m = ev.data; if (!m || m.from === 'sim') return;
+    if (m.from === 'game' && !gameSeen) { gameSeen = 1; $('st').textContent = '已连上游戏页面'; }
+    if (m.t === 'who') { hello(); return; }
+    if (m.from !== 'game') return;
+    if (m.t === 'rgb') { var c = m.c; $('lamp').style.background = 'rgb(' + c.join(',') + ')'; $('lamp').style.boxShadow = '0 0 ' + (20 + (c[0] + c[1] + c[2]) / 8) + 'px rgb(' + c.join(',') + ')'; $('lamp').textContent = c.join(','); return; }
+    if (m.t === 'servo') { tgt[m.ch] = m.deg; spd[m.ch] = Math.max(0.6, Math.abs(m.deg - sang[m.ch]) / Math.max(1, (m.ms || 400) / 30)); log('← 舵机 ' + m.ch + ' → ' + m.deg + '° / ' + (m.ms || 400) + 'ms'); return; }
+    if (m.t === 'img') { showImg(m); return; }
+    if (m.t === 'nfc_write') { card.text = m.text; $('ctext').value = m.text; log('← 写名帖：' + m.label); setTimeout(function () { post({ t: 'nfc_ok', dev: 'nfc', uid: m.uid }); }, 300); return; }
+    if (m.t === 'print_begin') { pj = { id: m.id, parts: [], n: m.n, t0: performance.now(), meta: m }; if (st.paperOut) { post({ t: 'print_err', dev: 'printer', id: m.id, msg: '缺纸' }); pj = null; } log('← 打印任务 ' + m.id + '：' + m.bytes + ' 字节，' + m.w + '×' + m.h + ' 点（' + m.mm + ' mm）'); return; }
+    if (m.t === 'print_chunk') { if (!pj || pj.id !== m.id) return; var bs = atob(m.data), ub = new Uint8Array(bs.length); for (var q2 = 0; q2 < bs.length; q2++) ub[q2] = bs.charCodeAt(q2); pj.parts[m.seq] = ub; setTimeout(function () { post({ t: 'print_ack', dev: 'printer', id: m.id, seq: m.seq }); }, 15); return; }
+    if (m.t === 'print_end') { if (!pj || pj.id !== m.id) return; var job = pj; pj = null; var tot = job.parts.reduce(function (a, b) { return a + b.length; }, 0), all = new Uint8Array(tot), o = 0; job.parts.forEach(function (b) { all.set(b, o); o += b.length; }); escposShow(all, job); return; }
+    if (m.t === 'state') return;
+    log('← ' + JSON.stringify(m).slice(0, 160));
+  };
+  function showImg(m) {
+    var cv = $('c_' + m.to); if (!cv) return; var x = cv.getContext('2d'); frames[m.to] = (frames[m.to] || 0) + 1; $('n_' + m.to).textContent = frames[m.to] + ' 帧 · ' + Math.round(m.data.length * 0.75 / 1024) + ' KB';
+    if (cv.width !== m.w || cv.height !== m.h) { cv.width = m.w; cv.height = m.h; }
+    if (m.fmt === 'jpeg') { var im = new Image(); im.onload = function () { x.drawImage(im, 0, 0); }; im.src = 'data:image/jpeg;base64,' + m.data; return; }
+    var bin = atob(m.data), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    var id = x.createImageData(m.w, m.h), p = id.data, rb, j, k;
+    if (m.fmt === '1bit') { rb = Math.ceil(m.w / 8); for (j = 0; j < m.h; j++) for (i = 0; i < m.w; i++) { var b = u[j * rb + (i >> 3)] & (0x80 >> (i & 7)), v = b ? 0 : 255; k = (j * m.w + i) * 4; p[k] = p[k + 1] = p[k + 2] = v; p[k + 3] = 255; } }
+    else if (m.fmt === 'gray2') { rb = Math.ceil(m.w / 4); for (j = 0; j < m.h; j++) for (i = 0; i < m.w; i++) { var v2 = (u[j * rb + (i >> 2)] >> (6 - 2 * (i & 3))) & 3; k = (j * m.w + i) * 4; p[k] = p[k + 1] = p[k + 2] = v2 * 85; p[k + 3] = 255; } }
+    else if (m.fmt === 'rgb565') { for (i = 0; i < m.w * m.h; i++) { var q = u[i * 2] | (u[i * 2 + 1] << 8); k = i * 4; p[k] = (q >> 11) << 3; p[k + 1] = ((q >> 5) & 63) << 2; p[k + 2] = (q & 31) << 3; p[k + 3] = 255; } }
+    x.putImageData(id, 0, 0);
+  }
+  // ── 虚拟热敏打印机：解 ESC/POS（ESC @ / ESC 7 / DC2 # / ESC a / GS v 0 / ESC d / GS V），按 60 mm/s 的速度「出纸」 ──
+  var pj = null;
+  $('pw').onchange = function () { SPEC.printer.w = +$('pw').value; if (on.printer) post(Object.assign({ t: 'hello', dev: 'printer' }, SPEC.printer)); };
+  (function () { var b = $('pout'); b.onclick = function () { st.paperOut = !st.paperOut; b.textContent = st.paperOut ? '缺纸了' : '纸是满的'; b.classList.toggle('on', st.paperOut); }; })();
+  $('psave').onclick = function () { var a = document.createElement('a'); a.download = '成器签.png'; a.href = $('paper').toDataURL('image/png'); a.click(); };
+  function escposShow(u, job) {
+    var rows = [], W = 0, i = 0, cmds = [];
+    while (i < u.length) {
+      var b = u[i];
+      if (b === 0x1b && u[i + 1] === 0x40) { cmds.push('ESC @'); i += 2; }
+      else if (b === 0x1b && u[i + 1] === 0x37) { cmds.push('ESC 7 ' + u[i + 2] + ',' + u[i + 3] + ',' + u[i + 4]); i += 5; }
+      else if (b === 0x12 && u[i + 1] === 0x23) { cmds.push('DC2 # ' + u[i + 2]); i += 3; }
+      else if (b === 0x1b && u[i + 1] === 0x61) { i += 3; }
+      else if (b === 0x1d && u[i + 1] === 0x76 && u[i + 2] === 0x30) { var bw = u[i + 4] | (u[i + 5] << 8), hh = u[i + 6] | (u[i + 7] << 8); W = bw * 8; for (var r = 0; r < hh; r++) rows.push(u.subarray(i + 8 + r * bw, i + 8 + (r + 1) * bw)); i += 8 + bw * hh; cmds.push('GS v 0 ' + bw + '×' + hh); }
+      else if (b === 0x1b && u[i + 1] === 0x64) { cmds.push('走纸 ' + u[i + 2] + ' 行'); for (var f = 0; f < u[i + 2] * 24; f++) rows.push(null); i += 3; }
+      else if (b === 0x1d && u[i + 1] === 0x56) { cmds.push('切纸'); i += (u[i + 2] === 0x41 || u[i + 2] === 0x42) ? 4 : 3; }
+      else i++;
+    }
+    var cv = $('paper'), x = cv.getContext('2d'); cv.width = W || 384; cv.height = rows.length; var id = x.createImageData(cv.width, rows.length), p = id.data;
+    rows.forEach(function (rw, y) { for (var xx = 0; xx < cv.width; xx++) { var on2 = rw && (rw[xx >> 3] & (0x80 >> (xx & 7))), k = (y * cv.width + xx) * 4; p[k] = on2 ? 32 : 244; p[k + 1] = on2 ? 29 : 241; p[k + 2] = on2 ? 34 : 233; p[k + 3] = 255; } });
+    x.putImageData(id, 0, 0); cv.style.width = Math.min(cv.width, 384) + 'px';
+    var secs = rows.length / 8 / 60; $('pinfo').textContent = cv.width + ' 点宽 · ' + Math.round(rows.length / 8) + ' mm · ' + u.length + ' 字节 · ' + cmds.length + ' 条指令';
+    log('← ESC/POS：' + cmds.slice(0, 4).join(' / ') + ' … ' + cmds.slice(-2).join(' / '));
+    cv.style.clipPath = 'inset(0 0 100% 0)'; var t0 = performance.now(), gt = setInterval(function () { var k2 = Math.min(1, (performance.now() - t0) / (secs * 1000)); cv.style.clipPath = 'inset(0 0 ' + ((1 - k2) * 100) + '% 0)'; $('paperwrap').scrollTop = 1e9; if (k2 >= 1) { clearInterval(gt); post({ t: 'print_done', dev: 'printer', id: job.id }); } }, 40);
+    frames.printer = (frames.printer || 0) + 1; window.SIM.lastPrint = { w: cv.width, h: rows.length, bytes: u.length, cmds: cmds };
+  }
+  window.SIM = { post: post, st: st, hello: hello, frames: frames, sang: sang, card: card };
+  hello();
+  window.addEventListener('beforeunload', function () { post({ t: 'bye', devs: Object.keys(SPEC) }); });
+})();
+</script>
+</body>
+</html>

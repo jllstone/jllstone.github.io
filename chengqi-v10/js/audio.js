@@ -197,6 +197,8 @@
       noiseSrc(b, t, dur, o, 0.025, 'bandpass', 900, 0.9, dur * 0.4);
       for (i = 0; i < 6; i++) qin(b, deg(S.mode, S.root, 3 + i), t + i * dur / 6, 1, o, 0.12);
     },
+    pick: function (b, t, k) { var S = SONGS[cur.ch], o = out(b, 1, 0.85); [0, 2, 4].forEach(function (d, i) { bell(b, deg(S.mode, S.root + 12, d + (k || 0) % 3), t + i * 0.06, o, 0.07 - i * 0.012); }); qing(b, deg(S.mode, S.root + 24, 4 + (k || 0) % 3), t + 0.2, o, 0.04); }, // 第十四版：在墙上选色
+    vein: function (b, t) { var S = SONGS[cur.ch], o = out(b, 1, 0.7); for (var i = 0; i < 5; i++) qing(b, deg(S.mode, S.root + 12, [0, 4, 2, 7, 5][i]), t + i * 0.09, o, 0.03 + i * 0.004); }, // 岩壁里的矿脉露出来了
     filled: function (b, t) { var S = SONGS[cur.ch], o = out(b, 1, 0.8); bell(b, deg(S.mode, S.root, 5), t, o, 0.1); bell(b, deg(S.mode, S.root, 7), t + 0.02, o, 0.06); qing(b, deg(S.mode, S.root + 12, 7), t + 0.1, o, 0.05); },
     spill: function (b, t) { var o = out(b, 1, 0.5); for (var i = 0; i < 7; i++) { var tt = t + i * 0.09, f = 1300 - i * 150; var x = b.ctx.createOscillator(), g = b.ctx.createGain(); x.type = 'sine'; x.frequency.setValueAtTime(f, tt); x.frequency.exponentialRampToValueAtTime(f * 0.6, tt + 0.08); env(g, tt, 0.002, 0.035, 0.1); x.connect(g); g.connect(o); x.start(tt); x.stop(tt + 0.15); } FX.deny(b, t + 0.15); },
     polished: function (b, t) { var S = SONGS[cur.ch], o = out(b, 1, 0.9); for (var i = 0; i < 7; i++) qing(b, deg(S.mode, S.root + 12, i + 2), t + i * 0.07, o, 0.04 + i * 0.005); },
