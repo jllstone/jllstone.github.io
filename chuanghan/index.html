@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>卧游 · 窗含</title>
+<style>@font-face{font-family:Brush;src:url("brush.ttf")}</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="lake" aria-label="卧游窗含，点击行走，拖动窗与船"></canvas>
+<div id="cover" class="view">
+ <div class="signature"><div class="verse"><span>小满</span><b>门泊东吴万里船</b><b>窗含西岭千秋雪</b></div><h1>窗含</h1></div>
+ <div class="menu"><button class="begin" id="start">入画</button><div class="below"><button data-action="map">十二景</button><i></i><button data-action="help">玩法</button></div></div>
+</div>
+<div id="atlas" class="view" hidden>
+ <div class="atlasTitle">十二景</div><div id="scrolls"></div>
+ <div id="progressText"></div>
+</div>
+<div id="play" class="view" hidden>
+ <div class="summary"><div class="name" id="lv"></div><div id="count"></div></div>
+ <div id="errors" role="status" aria-live="polite" hidden></div>
+ <div id="foot">
+   <div id="clue"></div>
+   <div id="rail" aria-label="落点刻度"></div>
+   <div class="oper">
+     <button data-action="left" data-icon="left" aria-label="向前一格"></button>
+     <button id="picker" data-action="pick" title="切换窗或小舟"></button>
+     <button data-action="right" data-icon="right" aria-label="向后一格"></button>
+   </div>
+ </div>
+</div>
+<div class="toolbar left"><button id="back" data-action="back" data-icon="back" aria-label="返回" title="返回"></button><button id="backTitle" data-action="home">卧游</button><button id="info" data-action="help" data-icon="info" title="玩法" aria-label="玩法"></button></div>
+<div class="toolbar right">
+  <button data-action="undo" data-icon="undo" id="undo" title="悔一步 Z" aria-label="悔一步"></button>
+  <button data-action="reset" data-icon="reset" id="reset" title="重新开始 R" aria-label="重新开始"></button>
+  <button data-action="hint" data-icon="hint" id="hint" title="提示 H" aria-label="提示"></button>
+  <button data-action="sound" data-icon="sound" id="sound" title="声音设置" aria-label="声音设置"></button>
+</div>
+<dialog id="paper"><div id="content"></div></dialog>
+<script src="rules.js"></script><script src="world.js"></script><script src="audio.js"></script><script src="app.js"></script>
+</body></html>
