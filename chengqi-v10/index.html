@@ -44,7 +44,7 @@ svg{display:block}
 #say b{font-size:calc(11px*var(--k));font-weight:700;letter-spacing:.5em;padding-left:.5em;color:var(--gold)}
 #say span{font-size:clamp(calc(15px*var(--k)),2.2vw,calc(19px*var(--k)));font-weight:500;letter-spacing:.22em;padding-left:.22em;line-height:1.6}
 @keyframes sayin{0%{opacity:0;transform:translate(-50%,6px)}14%{opacity:1;transform:translate(-50%,0)}82%{opacity:1}100%{opacity:0}}
-body.opening #chapter,body.opening #bre,body.opening #who,body.opening #hint{display:none}
+body.opening #chapter,body.opening #bre,body.opening #bhint,body.opening #who,body.opening #hint{display:none}
 #hint{left:50%;bottom:max(30px,calc(env(safe-area-inset-bottom) + 16px));transform:translateX(-50%);font-size:calc(15px*var(--k));font-weight:600;letter-spacing:.22em;text-align:center;width:max-content;max-width:calc(100% - 140px);line-height:1.7;text-shadow:var(--ts)}
 #hint.on{opacity:.9}
 #endline{left:0;right:0;bottom:max(56px,calc(env(safe-area-inset-bottom) + 40px));text-align:center;text-shadow:var(--ts)}
@@ -169,6 +169,7 @@ body.cap #hud,body.cap #who,body.cap #hint,body.cap #endline{display:none}
     <button id="w1" aria-label="师傅" title="师傅（Tab 切换）"><svg viewBox="0 0 34 34"><path d="M8 31 Q11 19 13.5 16 L20.5 16 Q23 19 26 31 Z" fill="#5a3a2a"/><rect x="14" y="20" width="6" height="9" fill="#3f7f74"/><circle cx="17" cy="11.5" r="4.6" fill="#f2dcc4"/><path d="M12.4 11a4.6 4.6 0 0 1 9.2 0z" fill="#d8d4cc"/><path d="M15 15.5 L17 19 L19 15.5Z" fill="#d8d4cc"/><circle cx="15.3" cy="12" r="1.3" fill="none" stroke="#d9b45a" stroke-width=".8"/><circle cx="18.7" cy="12" r="1.3" fill="none" stroke="#d9b45a" stroke-width=".8"/></svg><span>师傅</span></button>
   </div>
   <div id="hud">
+    <button id="bhint" aria-label="看一句提示" title="提示"><svg viewBox="0 0 20 20"><path d="M7 3.2h6M10 1.6v1.6"/><path d="M7.4 4.2h5.2l.9 1.4v8.8l-.9 1.4H7.4l-.9-1.4V5.6z"/><path d="M8.7 4.4c-.9 3-.9 7.4 0 10.8M11.3 4.4c.9 3 .9 7.4 0 10.8"/><path d="M8.6 15.8h2.8M10 15.8v2.6"/></svg></button>
     <button id="blv" aria-label="选择章节" title="章节"><svg viewBox="0 0 20 20"><path d="M10 2.5 13.2 5.7 10 8.9 6.8 5.7Z M4.8 7.7 8 10.9 4.8 14.1 1.6 10.9Z M15.2 7.7 18.4 10.9 15.2 14.1 12 10.9Z M10 12.9 13.2 16.1 10 19.3 6.8 16.1Z"/></svg></button>
     <button id="bre" aria-label="重来本章" title="重来 (R)"><svg viewBox="0 0 20 20"><path d="M16 10.5a6 6 0 1 1-2-4.5"/><path d="M14.6 2.6 14.2 6.4 10.4 6"/></svg></button>
     <button id="bmu" aria-label="声音开关" title="声音 (M)"><svg viewBox="0 0 20 20"><path d="M3 8h3l4-3.5v11L6 12H3z"/><path class="w" d="M13 7.5a3.5 3.5 0 0 1 0 5M15.2 5.3a6.6 6.6 0 0 1 0 9.4"/><path class="x" d="M13.5 7.5l4 5M17.5 7.5l-4 5"/></svg></button>
@@ -235,6 +236,8 @@ body.cap #hud,body.cap #who,body.cap #hint,body.cap #endline{display:none}
 <script src="js/vase8.js"></script>
 <script src="js/forms.js"></script>
 <script src="js/printglyphs.js"></script>
+<script src="js/qige.js"></script>
+<script src="js/qrcode.js"></script>
 <script src="js/qiprint.js"></script>
 <script src="js/hw.js"></script>
 <script src="js/game.js"></script>

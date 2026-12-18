@@ -11,7 +11,7 @@
  */
 (function () {
   'use strict';
-  var VERSION = 14, CH = 'chengqi-hw';
+  var VERSION = 15, CH = 'chengqi-hw';
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var now = function () { return window.HW && HW.clock ? HW.clock() : performance.now() / 1000; }; // 录演示视频时换成游戏时钟
   var timers = [];
@@ -30,7 +30,7 @@
     ink2: { name: '题签：2.7″ 墨水屏', w: 264, h: 176, fmt: '1bit', fps: 0.2 },
     ink7: { name: '器谱：7″ 墨水屏', w: 800, h: 480, fmt: '1bit', fps: 0.1 },
     showcase: { name: '展柜屏：10″（浏览器第二窗口）' },
-    printer: { name: '成器签：热敏打印机（58 mm 384 点 / 80 mm 576 点）', w: 384, band: 128, chunk: 3072 }
+    printer: { name: '成器签：热敏打印机（80 mm 576 点 / 58 mm 384 点）', w: 576, band: 128, chunk: 3072 }
   };
   var CHAP_RGB = [[70, 110, 220], [235, 120, 50], [245, 190, 80], [40, 195, 180], [255, 96, 24], [205, 214, 235], [255, 200, 90], [255, 168, 92]];
   var FLAP_CH = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5 }; // 掐丝..镀金 → 舵机 1..5（舵机 0 是器座转台）
@@ -126,7 +126,7 @@
   function onHall(id, on) {
     var CQ = window.CQ, S = CQ.S, prev = HW.inp[id]; HW.inp[id] = on; if (prev === on) return;
     if (id === 'stand') {
-      if (S.mode === 'open') { if (on) CQ.act.tap(); else CQ.act.pull(); } // 放上器座 = 轻触铜胎；拿起来 = 拉开铜胎、钻进去
+      if (S.mode === 'open') { if (on) CQ.act.tap(); else CQ.act.pull(); } // 第十五版：放上器座 = 轻触继续（介绍 → 擦拭）；擦过之后拿起来 = 镜头入器
       else if (on && (S.mode === 'card' || S.mode === 'trans' || S.mode === 'inter')) CQ.act.tap();
       pulse([255, 214, 150], 0.45, 0.5); servoAll();
     } else if (id === 'kiln') {
@@ -160,6 +160,7 @@
     var flips = 0, en = 0; for (var i = 1; i < imu.rub.length; i++) { if (imu.rub[i][1] * imu.rub[i - 1][1] < 0) flips++; en += Math.abs(imu.rub[i][1]); }
     var rubbing = flips >= 3 && en / Math.max(1, imu.rub.length) > 70;
     if (rubbing && S.mode === 'play' && CQ.act.polish(0.03)) pulse([235, 240, 255], 0.12, 0.2);
+    if (rubbing && S.mode === 'open' && (!imu.wipeCD || t > imu.wipeCD) && CQ.act.wipe(0.12)) { imu.wipeCD = t + 0.25; pulse([120, 170, 255], 0.15, 0.25); } // 第十五版·开场：手里来回擦实体铜胎 = 擦去屏上那件器的釉色
     // 静止 1 秒：记下“放平”的姿态；转视角结束
     var moving = gm > 22 || Math.abs(am - 1) > 0.12;
     if (moving) imu.still = 0; else imu.still += dt;
@@ -228,13 +229,20 @@
       case 'fill': pulse([60, 220, 210], 0.55, 0.6); dirty.ips = 1; break;
       case 'pick': if (d.col) { var pc2 = [1, 3, 5].map(function (i) { return parseInt(d.col.substr(i, 2), 16); }); pulse(pc2, 0.9, 1.4); } dirty.tft = 1; break; // 第十四版：在矿壁 / 铜壁上选色——氛围灯亮一下那种颜色
       case 'polish': if (Math.random() < 0.2) pulse([235, 240, 255], 0.1, 0.2); break;
+      // 第十五版：开场擦拭、掐丝月色、烧蓝闷响、磨光整段、镀金细边、引导阶梯
+      case 'wipe': if (Math.random() < 0.3) pulse([110, 160, 255], 0.12, 0.2); break;
+      case 'moon': pulse(d.on ? [200, 215, 255] : [60, 70, 110], d.on ? 0.45 : 0.15, d.on ? 0.9 : 0.5); break;
+      case 'thud': pulse([150, 140, 130], 0.5, 0.4); break;
+      case 'polished': pulse([170, 205, 255], 0.5, 1.2); break;
+      case 'gilt': pulse([255, 214, 120], 0.45, 0.9); break;
+      case 'guide': dirty.tft = 1; break;
       case 'seam': pulse(d.warmer ? [255, 140, 60] : [140, 180, 255], 0.5, 0.6); break;
       case 'win': pulse([255, 214, 120], 0.9, 1.6); break;
       case 'landed': if (FLAP_CH[d.i] != null) servo(FLAP_CH[d.i], FLAP_OPEN, 900); dirty.ink7 = dirty.ink2 = 1; stateDirty = 1; break;
       case 'form': dirty.amoled = dirty.ink7 = dirty.ips = 1; stateDirty = 1; break;
       case 'name': dirty.ink7 = dirty.tft = dirty.ink2 = 1; stateDirty = 1; break;
       case 'journey': servoAll(); dirty.ink7 = dirty.ink2 = dirty.amoled = 1; stateDirty = 1; break;
-      case 'open': stateDirty = 1; dirty.tft = 1; if (d.ph === 'name' && has('nfc')) addNfcLine(); break;
+      case 'open': stateDirty = 1; dirty.tft = 1; if (d.ph === 'name' && has('nfc')) addNfcLine(); if (d.ph === 'copper') pulse([210, 140, 80], 0.6, 1.2); if (d.ph === 'enter') pulse([255, 214, 140], 0.4, 1.6); break; // 第十五版：釉色擦尽见铜胎、入器时灯也跟着
       case 'inter': stateDirty = 1; break;
       case 'finale': stateDirty = 1; finRevealed = false; break;
       case 'reveal': finRevealed = true; stateDirty = 1; dirty.amoled = dirty.ink7 = dirty.ink2 = dirty.tft = 1; finaleServos(); if (has('nfc')) later(3.5, function () { toast('轻触名帖，收下这只器', 8); }); if (has('printer') || HW.rawPrinter) later(6, function () { HW.print('auto'); }); break;
@@ -358,7 +366,7 @@
     x.fillText(S.mode === 'open' ? '作坊' : S.mode === 'fin' ? '成器' : CQ.chLabel(d) + ' · ' + d.name, w * 0.04, h * 0.08);
     x.textAlign = 'right'; x.fillText(CQ.name(), w * 0.96, h * 0.08);
     var hint = $('hint').classList.contains('on') ? $('hint').textContent : '', sy = $('say').classList.contains('on') ? $('saywho').textContent + '：' + $('saytext').textContent : '';
-    var t = HW.printing ? '成器签正在出纸，请稍候' : sy || hint || (S.mode === 'open' ? (S.op && S.op.ph === 'name' ? '给自己起个名字' : HW.has('io') ? '把铜胎放上器座，再拿起它' : '轻触铜胎') : S.mode === 'fin' ? CQ.qiWhy() : S.mode === 'end' && gate ? gate.text : '');
+    var t = HW.printing ? '成器签正在出纸，请稍候' : sy || hint || (S.mode === 'open' ? ({ photo: '景泰蓝，明代宫廷工艺的高峰', wipe: HW.has('vessel') ? '拿起铜胎来回擦，擦去釉色' : '在屏上来回擦，擦去釉色', copper: HW.has('io') ? '拿起铜胎，入器' : '轻触，入器', enter: '入器……', name: '给自己起个名字', dive: '入器……' })[S.op && S.op.ph] || '' : S.mode === 'fin' ? CQ.qiWhy() : S.mode === 'end' && gate ? gate.text : '');
     x.fillStyle = '#f3ead6'; x.textAlign = 'center'; var fs = Math.round(h * 0.13); x.font = '600 ' + fs + 'px ' + F();
     var L = wrapLines(x, t, w * 0.9); while (L.length > 4 && fs > 12) { fs -= 2; x.font = '600 ' + fs + 'px ' + F(); L = wrapLines(x, t, w * 0.9); }
     L.forEach(function (ln, i) { x.fillText(ln, w / 2, h * 0.58 + (i - (L.length - 1) / 2) * fs * 1.35); });
@@ -368,7 +376,7 @@
     var CQ = window.CQ, S = CQ.S, d = S.def || CQ.LEVELS[0], Fm = CQ.form();
     x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.strokeStyle = '#000'; x.lineWidth = 2; x.strokeRect(5, 5, w - 10, h - 10); x.lineWidth = 1; x.strokeRect(10, 10, w - 20, h - 20);
     x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    var big = S.mode === 'fin' || (S.mode === 'open' && Fm) ? (Fm ? Fm.name : '成器') : d.name, sub = S.mode === 'fin' ? CQ.name() + ' · 器谱第 ' + CQ.qiNo() + ' 号' : S.mode === 'open' ? '轻触铜胎' : CQ.chLabel(d);
+    var big = S.mode === 'fin' || (S.mode === 'open' && Fm) ? (Fm ? Fm.name : '成器') : d.name, sub = S.mode === 'fin' ? CQ.name() + ' · 器谱第 ' + CQ.qiNo() + ' 号' : S.mode === 'open' ? '景泰蓝 · 明' : CQ.chLabel(d); if (S.mode === 'open' && !Fm) big = '成器';
     var chs = Array.from(big), fs = Math.min(h * 0.62 / chs.length, w * 0.3); x.font = '700 ' + Math.round(fs) + 'px ' + F();
     chs.forEach(function (q, i) { x.fillText(q, w * 0.3, h / 2 + (i - (chs.length - 1) / 2) * fs * 1.05); });
     fit(x, sub, w * 0.5, Math.round(h * 0.09), 600); x.fillText(sub, w * 0.68, h * 0.3);
@@ -474,10 +482,10 @@
       if (!(ph.img && (ph.img.naturalWidth || ph.img.width)) && tries++ < 30) { ph = CQ.photo(); return later(0.1, wait); }
       cb({ form: F, img: ph.img, name: CQ.name(), no: CQ.qiNo(), date: CQ.cnDate(new Date()), why: CQ.qiWhy(),
         stats: { steps: q.steps | 0, knocks: q.knocks | 0, turns: q.turns | 0, mins: Math.max(1, Math.round((q.secs || 0) / 60)) },
-        trails: CQ.trails(), chapters: CQ.LEVELS.map(function (d) { return d.name; }) });
+        trails: CQ.trails(), chapters: CQ.LEVELS.map(function (d) { return d.name; }), ge: CQ.qige ? CQ.qige() : null, craft: CQ.craftLine ? CQ.craftLine() : '' }); // 第十五版：器格星图要的八维
     })();
   }
-  HW.slip = function (cb, width) { slipData(function (D) { cb(D && window.QIPRINT ? QIPRINT.render(D, { width: width || (HW.devs.printer && HW.devs.printer.w) || 384 }) : null, D); }); };
+  HW.slip = function (cb, width) { slipData(function (D) { cb(D && window.QIPRINT ? QIPRINT.render(D, { width: width || (HW.devs.printer && HW.devs.printer.w) || 576 }) : null, D); }); };
   HW.print = function (why) {
     var CQ = window.CQ; if (!window.QIPRINT || job) return false;
     if (why === 'auto' && printedJn === CQ.save.jn) return false; // 同一程不自动出第二张
@@ -533,7 +541,7 @@
   // ───────────── 设备面板（Shift+H，或地址后加 ?hwpanel）─────────────
   var panel = null;
   function renderPanel() {
-    if (!panel) return; var h = '<h3>硬件 · 第十四版</h3><div class="hp-c">';
+    if (!panel) return; var h = '<h3>硬件 · 第十五版</h3><div class="hp-c">';
     HW.conns.forEach(function (c) { h += '<div><i class="' + (c.up ? 'on' : '') + '"></i>' + c.label + '</div>'; }); h += '</div><div class="hp-d">';
     Object.keys(DEFS).forEach(function (k) { var d = HW.devs[k], on = d && d.on; h += '<label><i class="' + (on ? 'on' : '') + '"></i><input type="checkbox" data-dev="' + k + '"' + (cfg['off_' + k] ? '' : ' checked') + '> ' + (DEFS[k].name) + (on && d.fmt ? ' <small>' + d.w + '×' + d.h + ' ' + d.fmt + '</small>' : '') + '</label>'; });
     h += '</div><div class="hp-b"><input id="hpws" placeholder="ws://192.168.4.1:81" value="' + ((cfg.ws || [])[0] || '') + '"><button id="hpwsb">连接</button></div>';

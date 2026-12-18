@@ -72,7 +72,7 @@
     <div class="out" id="screens"></div>
   </section>
   <section><h2>成器签 · 热敏打印机（把收到的 ESC/POS 原样解出来）</h2>
-    <div class="row"><label>纸宽</label><select id="pw"><option value="384">58 mm · 384 点</option><option value="576">80 mm · 576 点</option></select><button id="pout">纸是满的</button><button id="psave">存成 PNG</button><small id="pinfo">还没收到打印任务</small></div>
+    <div class="row"><label>纸宽</label><select id="pw"><option value="576">80 mm · 576 点</option><option value="384">58 mm · 384 点</option></select><button id="pout">纸是满的</button><button id="psave">存成 PNG</button><small id="pinfo">还没收到打印任务</small></div>
     <div class="out"><div id="paperwrap" style="max-height:640px;overflow:auto;background:#2b2830;padding:14px"><canvas id="paper" width="384" height="40" style="background:#f4f1e9;display:block"></canvas></div></div>
   </section>
   <section><h2>日志</h2><div id="log"></div></section>
@@ -85,7 +85,7 @@
     io: { caps: ['stand', 'kiln', 'tu', 'shi', 'servo', 'rgb'] }, vessel: {}, nfc: {}, cam: {},
     amoled: { w: 466, h: 466, round: 1, fmt: 'jpeg', fps: 8 }, ips: { w: 240, h: 240, round: 1, fmt: 'jpeg', fps: 4 }, tft: { w: 320, h: 240, fmt: 'jpeg', fps: 4 },
     ink2: { w: 264, h: 176, fmt: '1bit', fps: 0.5 }, ink7: { w: 800, h: 480, fmt: '1bit', fps: 0.3 },
-    printer: { w: 384, band: 128, chunk: 3072 }
+    printer: { w: 576, band: 128, chunk: 3072 }
   };
   var NAMES = { io: '主控板', vessel: '手持铜胎（六轴）', nfc: '名帖 NFC', cam: '来者 OpenMV', amoled: '器口镜 1.96″ AMOLED', ips: '纹章 1.28″ IPS', tft: '提示屏 2.4″ TFT', ink2: '题签 2.7″ 墨水屏', ink7: '器谱 7″ 墨水屏', printer: '成器签 热敏打印机' };
   var on = {}; Object.keys(SPEC).forEach(function (k) { on[k] = true; });
