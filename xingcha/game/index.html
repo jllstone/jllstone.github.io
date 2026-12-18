@@ -35,10 +35,10 @@ canvas{display:block;position:fixed;inset:0;touch-action:none}
 #cardSrc{font-size:clamp(11px,2vh,15px);color:#8a7a66;margin-top:1.2em;letter-spacing:.2em}
 #card .hint,#note .hint{position:absolute;bottom:4vh;left:0;right:0;text-align:center;font-size:13px;letter-spacing:.4em;color:#9a8a76}
 /* 对白 */
-#say{position:fixed;left:50%;bottom:max(5vh,env(safe-area-inset-bottom));transform:translate(-50%,10px);width:max-content;max-width:min(860px,90vw);background:rgba(244,237,222,.94);border-top:2px solid var(--red);padding:1em 1.6em 1.1em;box-shadow:0 8px 40px rgba(30,20,10,.25);opacity:0;pointer-events:none;transition:.4s;z-index:20;display:flex;gap:1.2em;align-items:flex-start}
-#say.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
+#say{position:fixed;left:0;right:0;margin:0 auto;bottom:max(5vh,env(safe-area-inset-bottom));transform:translateY(10px);width:max-content;max-width:min(860px,90vw);background:rgba(244,237,222,.94);border-top:2px solid var(--red);padding:1em 1.6em 1.1em;box-shadow:0 8px 40px rgba(30,20,10,.25);opacity:0;pointer-events:none;transition:.4s;z-index:20;display:flex;gap:1.2em;align-items:flex-start}
+#say.on{opacity:1;transform:none;pointer-events:auto;cursor:pointer}
 #say.narr{background:rgba(30,26,22,.78);border-top-color:var(--gold)}
-#say.narr #sayText{color:#f2e8d2}
+#say.narr #sayText{color:#f2e8d2;text-align:center}
 #sayName{flex:none;writing-mode:vertical-rl;background:var(--red);color:#f8ecd6;font-family:var(--kai);font-size:16px;letter-spacing:.2em;padding:.4em .25em;border-radius:2px}
 #sayText{font-family:var(--kai);font-size:clamp(15px,3.1vh,23px);line-height:1.75;letter-spacing:.06em;color:var(--ink);min-height:1.75em}
 /* 卷末注 */
@@ -67,9 +67,16 @@ canvas{display:block;position:fixed;inset:0;touch-action:none}
 /* HUD */
 #hud{position:fixed;top:max(2vh,env(safe-area-inset-top));right:max(2vw,env(safe-area-inset-right));display:flex;gap:10px;z-index:15;opacity:0;pointer-events:none;transition:.6s}
 #hud.on{opacity:1;pointer-events:auto}
-#hud div{width:40px;height:40px;border-radius:50%;border:1px solid rgba(43,36,29,.35);background:rgba(244,237,222,.65);display:flex;align-items:center;justify-content:center;font-family:var(--kai);font-size:17px;cursor:pointer;color:var(--ink)}
-#hud div:hover{background:#fff}
-#chapterTag{position:fixed;top:max(2.4vh,env(safe-area-inset-top));left:max(2.4vw,env(safe-area-inset-left));writing-mode:vertical-rl;font-family:var(--kai);font-size:15px;letter-spacing:.35em;color:rgba(43,36,29,.65);z-index:15}
+#hud>div{width:44px;height:44px;border-radius:50%;border:1px solid rgba(43,36,29,.35);background:rgba(244,237,222,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);position:relative}
+#hud svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#hud b{position:absolute;top:100%;margin-top:4px;font:12px var(--kai);font-weight:normal;letter-spacing:.1em;color:rgba(43,36,29,.8);white-space:nowrap;background:rgba(244,237,222,.72);padding:0 .4em;border-radius:3px}
+#hudSound .x{display:none}#hudSound.off .x{display:inline}#hudSound.off .w{display:none}
+#goal{position:fixed;top:max(2.4vh,env(safe-area-inset-top));left:calc(max(2.4vw,env(safe-area-inset-left)) + 34px);z-index:15;display:flex;align-items:center;gap:.6em;max-width:min(60vw,560px);background:rgba(244,237,222,.86);border-left:3px solid var(--red);padding:.45em .9em .45em .7em;font-family:var(--kai);font-size:clamp(13px,2.2vh,16px);letter-spacing:.08em;color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.12);opacity:0;transform:translateY(-6px);transition:.5s;pointer-events:none}
+#goal.on{opacity:1;transform:none}#goal i{font-style:normal;font-size:.8em;color:#f6ead0;background:var(--red);padding:.1em .45em;border-radius:2px;flex:none}
+#goal.flash{animation:gflash 1.6s ease-out}@keyframes gflash{0%{box-shadow:0 0 0 0 rgba(225,184,74,.9)}100%{box-shadow:0 0 0 14px rgba(225,184,74,0)}}
+body.clean #goal{display:none!important}
+#hud>div:hover{background:#fff}
+#chapterTag{background:rgba(244,237,222,.55);padding:.5em .2em;border-radius:3px;position:fixed;top:max(2.4vh,env(safe-area-inset-top));left:max(2.4vw,env(safe-area-inset-left));writing-mode:vertical-rl;font-family:var(--kai);font-size:15px;letter-spacing:.35em;color:rgba(43,36,29,.65);z-index:15}
 #toast{position:fixed;top:14vh;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;background:rgba(30,26,22,.8);color:#f2e8d2;font-family:var(--kai);padding:.5em 1.4em;letter-spacing:.15em;opacity:0;transition:.4s;z-index:30;pointer-events:none}
 #toast.on{opacity:1}
 /* 序 / 终 */
@@ -97,7 +104,7 @@ canvas{display:block;position:fixed;inset:0;touch-action:none}
   .mi{height:62vh;padding:.8em .55em;gap:.45em}.mi i{display:none}.mi span{font-size:22px}.mi b{font-size:13px}.mi em{font-size:11px}
   #menuClose{margin-top:2vh}
   #title .btns{margin-top:4vh}#title .foot{display:none}
-  #hud div{width:36px;height:36px;font-size:15px}
+  #hud>div{width:38px;height:38px}#hud b{display:none}#goal{font-size:13px;padding:.3em .7em}
   #prologue p{line-height:2}
 }
 /* 竖屏提示 */
@@ -108,6 +115,7 @@ body.portrait.touch #rotate{display:flex}body.portrait.touch.rotate-ok #rotate{d
 @keyframes rot{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 #rotate .t{font-size:22px;letter-spacing:.3em}#rotate .s{font-size:14px;letter-spacing:.15em;color:#b8a888;line-height:1.9}
 #rotate .btn{font-size:15px;margin-top:1vh}
+#chapterTag:empty{display:none}
 body.clean #say,body.clean #hud,body.clean #toast,body.clean #chapterTag{display:none!important}
 </style>
 </head>
@@ -160,13 +168,14 @@ body.clean #say,body.clean #hud,body.clean #toast,body.clean #chapterTag{display
 
 <div id="say"><div id="sayName"></div><div id="sayText"></div></div>
 <div id="toast"></div>
-<div id="hud"><div id="hudMenu" title="卷目">目</div><div id="hudRetry" title="重来">復</div><div id="hudSound" title="声音">声</div></div>
+<div id="hud"><div id="hudMenu" title="卷目 · 选章"><svg viewBox="0 0 24 24"><path d="M5 5h14M5 12h14M5 19h14"/></svg><b>卷目</b></div><div id="hudRetry" title="重玩本卷"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg><b>重来</b></div><div id="hudSound" title="声音开关"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg><b>声音</b></div></div>
+<div id="goal"><i>当前</i><span></span></div>
 
-<script src="js/engine.js"></script>
-<script src="js/art.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/levels.js"></script>
-<script src="js/levels2.js"></script>
-<script src="js/main.js"></script>
+<script src="js/engine.js?v=2"></script>
+<script src="js/art.js?v=2"></script>
+<script src="js/audio.js?v=2"></script>
+<script src="js/levels.js?v=2"></script>
+<script src="js/levels2.js?v=2"></script>
+<script src="js/main.js?v=2"></script>
 </body>
 </html>

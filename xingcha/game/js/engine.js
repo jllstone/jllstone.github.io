@@ -257,6 +257,13 @@ function drawCube(W, b, T, N, m) {
     // 纹理线
     if (m.line && n[1] < 0.5 && m.line !== 'none') faceLines(W, m, wp, sp, n, ymax);
     if (m.top && n[1] > .5) topDeco(W, m, wp, sp);
+    // 琉璃边光：顶面朝向观者的两条外露棱，描一道暖白高光
+    if (n[1] > .5 && !b.alpha && m.rim !== false) {
+      const ex = b.group || !W.at(b.hx + 1, b.hy, b.hz), ez = b.group || !W.at(b.hx, b.hy, b.hz + 1);
+      if (ex || ez) { ctx.strokeStyle = css(m.rim || '#fffaf0', .55); ctx.lineWidth = Math.max(1, Cam.s * .028); ctx.lineCap = 'round'; ctx.beginPath();
+        if (ex) { ctx.moveTo(sp[1][0], sp[1][1]); ctx.lineTo(sp[2][0], sp[2][1]); } else ctx.moveTo(sp[2][0], sp[2][1]);
+        if (ez) ctx.lineTo(sp[3][0], sp[3][1]); ctx.stroke(); ctx.lineCap = 'butt'; }
+    }
     if (m.edge && n[1] > .5) { ctx.strokeStyle = css(m.edge, .9); ctx.lineWidth = Math.max(1, Cam.s * .025); ctx.beginPath(); ctx.moveTo(sp[0][0], sp[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(sp[i][0], sp[i][1]); ctx.closePath(); ctx.stroke(); }
   }
 }
