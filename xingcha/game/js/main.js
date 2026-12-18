@@ -33,7 +33,7 @@
   function applyCam() {
     const c = G.cam, v = G.view; const zoom = c.zoom / v.k;
     Cam.s = Math.min(VW, VH * 1.6) / zoom * DPR; Cam.cx = VW * DPR / 2 + v.dx * DPR; Cam.cy = VH * DPR * (VW < VH ? .5 : (c.sy || .52)) + v.dy * DPR;
-    Cam.ox = (c.x - c.z) * ENG.C30; Cam.oy = (c.x + c.z) * .5 - c.y;
+    Cam.dpr = DPR; Cam.ox = (c.x - c.z) * ENG.C30; Cam.oy = (c.x + c.z) * .5 - c.y;
   }
   G.defaultK = () => VW < VH ? 1.25 : 1;
   G.camTo = (target, dur) => new Promise(res => {
@@ -45,7 +45,7 @@
   G.load = function (i) {
     G.li = i; const L = G.level = LEVELS[i];
     const W = G.world = new World({ mats: L.mats, fog: L.fog });
-    G.flags = {}; G.chars = {}; G.done = false; G.lock = 0; G.ripple = null; G.handles = [];
+    G.flags = {}; G.chars = {}; G.done = false; G.fx = []; G.noXray = false; G.lock = 0; G.ripple = null; G.handles = [];
     G._waits = []; G._untils = []; G.camT = null; G.view = { dx: 0, dy: 0, k: G.defaultK() }; bgKey = ''; finKey = ''; if (sayRes) { sayRes = null; sayEl.classList.remove('on'); }
     L.build(W, G);
     W.rebuild();
@@ -62,7 +62,7 @@
   G.addChar = function (id, kind, at, o = {}) {
     const W = G.world; const c = new Char(W, id, Object.assign({ kind }, o));
     if (at) c.place(at);
-    c.onStep = id === 'p' ? (() => { G._steps = (G._steps || 0) + 1; AUD.SFX.step(G._steps); }) : null;
+    c.onStep = id === 'p' ? ((a, b) => { G._steps = (G._steps || 0) + 1; AUD.SFX.step(G._steps); if (G.level.lotus) (G.fx = G.fx || []).push({ w: W.nodeWorld(a.b), t: G.t, dur: 3.2 }); }) : null;
     c.arrived = (n) => { if (id === 'p') G.onPlayerArrive(n); };
     if (o.isBlocked === undefined) c.isBlocked = (n) => !c._free && Object.values(G.chars).some(o2 => o2 !== c && o2.node === n && o2.blocker && o2.visible);
     G.chars[id] = c; return c;
@@ -122,7 +122,7 @@
       // 先走过去
       let best = null; const block = new Set(Object.values(G.chars).filter(x => x !== p && x.blocker).map(x => x.node));
       for (const k of near) { const path = W.path(p.node, W.nodes.get(k), { block }); if (path && (!best || path.length < best.length)) best = path; }
-      if (!best) { AUD.SFX.nope(); G.toast(h.far || '须亲至机关旁'); return false; }
+      if (!best) { AUD.SFX.nope(); G.toast(h.far || '走不到机关旁——先想办法接出一条路'); G.fx = (G.fx || []).concat(near.map(k => W.nodes.get(k)).filter(Boolean).map(n => ({ w: W.nodeWorld(n.b), t: G.t, dur: 2.2, kind: 'hint' }))); return false; }
       p.go(best); p.onArrive = () => G.useHandle(h, dir); return true;
     }
     if (p.moving) return false;
@@ -138,7 +138,7 @@
     const W = G.world; mx *= DPR; my *= DPR;
     // 机关
     for (const p of W.props) if (p.type === 'handle' && p._sp && (!p.active || p.active() || p.hint)) {
-      const d = Math.hypot(mx - p._sp[0], my - (p._sp[1] - Cam.s * .3)); if (d < Math.max(Cam.s * .5, (TOUCH ? 30 : 0) * DPR)) return { handle: p };
+      const d = Math.hypot(mx - p._sp[0], my - (p._sp[1] - Cam.s * .3)); if (d < Math.max(Cam.s * .75, (TOUCH ? 34 : 0) * DPR)) return { handle: p };
     }
     // 节点
     let best = null, bd = -1e9;
@@ -204,6 +204,23 @@
   G.clickNode = key => { const n = G.world.nodes.get(key); if (!n) return false; const p = G.player; const block = new Set(Object.values(G.chars).filter(x => x !== p && x.blocker && x.visible).map(x => x.node)); const path = G.world.path(p.node, n, { block }); if (!path) return false; G.ripple = null; if (G.showTaps) G.tap = { w: G.world.nodeWorld(n.b), t: G.t }; p.go(path); return true; };
   G.clickHandle = id => { const h = G.world.props.find(p => p.hid === id); if (h && G.showTaps) { const g = h.group ? G.world.groups[h.group] : null; G.tap = { w: g ? g.T(h.at) : h.at, t: G.t }; } return h ? G.useHandle(h) : false; };
 
+  // 机关状态：0 不可用 · 1 可用（需走过去）· 2 就在手边
+  function handleState(h) {
+    if (h.active && !h.active()) return 0;
+    if (G.lock || !G.player || !G.player.node) return 1;
+    const near = typeof h.near === 'function' ? h.near(G) : h.near;
+    return (!near || near.includes(G.player.node.key)) ? 2 : 1;
+  }
+  G.handleState = handleState;
+  let objText = null;
+  function updateObjective() {
+    const L = G.level, el = document.getElementById('goal'); if (!el) return;
+    const ui = id => document.getElementById(id).classList.contains('on'); const t = (L && L.objective && G.world && !G.done && ui('hud') && !ui('card') && !ui('note') && !ui('menu') && !G.paused) ? (L.objective(G) || '') : '';
+    if (t === objText) return; objText = t;
+    el.classList.remove('on', 'flash'); if (!t) return;
+    el.querySelector('span').textContent = t; void el.offsetWidth; el.classList.add('on', 'flash');
+  }
+
   /* ---------- 渲染 ---------- */
   function drawWater(W, w) {
     const items = [];
@@ -238,13 +255,20 @@
       if (key !== bgKey || now - bgT > 80) { if (bgC.width !== w || bgC.height !== h) { bgC.width = w; bgC.height = h; } ART.setCtx(bgX); bgX.setTransform(1, 0, 0, 1, 0, 0); L.bg(bgX, w, h, G.t, G); ART.setCtx(ctx); bgKey = key; bgT = now; }
       ctx.drawImage(bgC, 0, 0);
     } else L.bg(ctx, w, h, G.t, G);
-    const items = [];
+    const items = [], top = [];
+    // 玩家身体在屏幕上的矩形：挡在玩家前面的方块会变半透明（解决视觉盲区）
+    const pl = G.player, pr = (pl && pl.visible && pl.node && !G.noXray && !G.titleOn) ? (() => { const q = pl.worldPos(), f = proj(q[0], q[1], q[2]), k = Cam.s * ART.charK; return { x0: f[0] - k * .3, x1: f[0] + k * .3, y0: f[1] - k * 1.45, y1: f[1] - k * .12, d: pl.depth() + .2 }; })() : null;
+    const fk = Math.min(1, (G._rdt || .016) * 8);
     for (const b of W.blocks) {
       if (b.hidden || b.invisible) continue;
       const g = b.group ? W.groups[b.group] : null;
       const T = g ? (q => g.T(q)) : (q => q), N = g ? (n => g.N(n)) : (n => n);
-      const c = T([b.hx + .5, b.hy + .5, b.hz + .5]);
-      items.push({ d: c[0] + c[1] + c[2] + b.layer * 100, f: () => drawCube(W, b, T, N, matOf(W, b)) });
+      const c = T([b.hx + .5, b.hy + .5, b.hz + .5]); const d = c[0] + c[1] + c[2];
+      let ft = 1;
+      if (pr && d > pr.d && !b.noFade) { const q = proj(c[0], c[1], c[2]); if (q[0] + Cam.s * .8 > pr.x0 && q[0] - Cam.s * .8 < pr.x1 && q[1] + Cam.s * .95 > pr.y0 && q[1] - Cam.s * .95 < pr.y1) ft = .3; }
+      b._fa = b._fa === undefined ? ft : b._fa + (ft - b._fa) * fk;
+      const fa = b._fa;
+      items.push({ d: d + b.layer * 100, f: fa > .985 ? () => drawCube(W, b, T, N, matOf(W, b)) : () => { ctx.save(); ctx.globalAlpha = fa; drawCube(W, b, T, N, matOf(W, b)); ctx.restore(); } });
     }
     for (const wt of W.waters) items.push(...drawWater(W, wt));
     for (const p of W.props) {
@@ -253,14 +277,27 @@
       const T = g ? (q => g.T(q)) : (q => q), N = g ? (n => g.N(n)) : (n => n);
       const a = p.at || p.anchor || (p.rect ? [(p.rect[0] + p.rect[2]) / 2, p.y, (p.rect[1] + p.rect[3]) / 2] : p.a);
       const c = T(a); const fn = ART.P[p.type === 'handle' ? 'handle' : p.kind];
+      if (p.kind === 'hall' && p.type !== 'handle') { for (const part of ART.hallParts(p)) items.push({ d: part.d + (p.layer || 0) * 100, f: () => ART.P.hall(p, T, N, W, G.t, part) }); continue; }
+      if (p.type === 'handle') top.push({ p, T, N });
       items.push({ d: c[0] + c[1] + c[2] + (p.depthBias || 0) + (p.layer || 0) * 100, f: () => { const al = p.alpha === undefined ? 1 : (typeof p.alpha === 'function' ? p.alpha() : p.alpha); if (al <= 0.01) return; if (al < 1) { ART.ctx().save(); ART.ctx().globalAlpha *= al; } fn(p, T, N, W, G.t); if (al < 1) ART.ctx().restore(); } });
     }
     for (const id in G.chars) {
       const c = G.chars[id]; if (!c.visible || !c.node) continue;
       items.push({ d: c.depth() + (c.layer || 0) * 100, f: () => { const p = c.worldPos(); const s = proj(p[0], p[1], p[2]); ART.drawChar(c.kind, s[0], s[1], c.face, c.bob, c.alpha, c.scale, G.t, c.extra); } });
     }
+    // 目标光环（金色莲纹，呼吸）
+    const goals = (L.goal && !G.lock && !G.done && !G.titleOn) ? (L.goal(G) || []) : [];
+    for (const key of goals) { const n = W.nodes.get(key); if (!n) continue; const q = W.nodeWorld(n.b); items.push({ d: q[0] + q[1] + q[2] + .02, f: () => ART.goalRing(q, G.t) }); }
+    // 步步生莲等地面特效
+    if (G.fx) { G.fx = G.fx.filter(e => G.t - e.t < e.dur); for (const e of G.fx) items.push({ d: e.w[0] + e.w[1] + e.w[2] + .03, f: () => ART.lotus(e.w, (G.t - e.t) / e.dur, e.kind) }); }
     items.sort((a, b) => a.d - b.d);
     for (const it of items) it.f();
+    // ---- 顶层：被遮挡的人与机关以淡影透出；机关统一标签 ----
+    const ui = !G.lock && !G.done && !G.titleOn;
+    if (pr) { const q = pl.worldPos(), s = proj(q[0], q[1], q[2]); ctx.save(); ctx.globalAlpha = .42; ART.drawChar(pl.kind, s[0], s[1], pl.face, pl.bob, pl.alpha, pl.scale, G.t, pl.extra, true); ctx.restore(); }
+    for (const key of goals) { const n = W.nodes.get(key); if (n) ART.goalBeam(W.nodeWorld(n.b), G.t); }
+    for (const h of top) { if (h.p.hidden && (typeof h.p.hidden !== 'function' || h.p.hidden())) continue; ctx.save(); ctx.globalAlpha = .55; ART.P.handle(h.p, h.T, h.N, W, G.t, true); ctx.restore(); }
+    if (ui) for (const h of top) { if (h.p.hidden && (typeof h.p.hidden !== 'function' || h.p.hidden())) continue; ART.badge(h.p, G.t, handleState(h.p)); }
     // 点击涟漪
     if (G.tap) { const k = (G.t - G.tap.t) / 2.8; if (k < 1) { const q = proj(G.tap.w[0], G.tap.w[1], G.tap.w[2]); const R = Cam.s; ctx.save();
       for (const d of [0, .22]) { const kk = Math.max(0, Math.min(1, (k - d) / .7)); if (kk <= 0 || kk >= 1) continue; const a = 1 - kk, rx = R * (.18 + .6 * kk), ry = rx * .5;
@@ -299,6 +336,7 @@
       }
     }
     if (G.level.update) G.level.update(G, dt);
+    updateObjective();
     if (G.camT) { const v = G.view, e = Math.min(1, dt * 3), k0 = G.defaultK(); v.dx += (0 - v.dx) * e; v.dy += (0 - v.dy) * e; v.k += (k0 - v.k) * e; }
     if (G.camT) { const c = G.camT; c.t += dt / c.dur; const k = ENG.ease(Math.min(1, c.t)); for (const key of ['x', 'y', 'z', 'zoom', 'sy']) if (c.to[key] !== undefined) G.cam[key] = lerp(c.from[key] === undefined ? c.to[key] : c.from[key], c.to[key], k); if (c.t >= 1) { G.camT = null; c.res(); } }
     if (G.fadeAnim) { const f = G.fadeAnim; f.t += dt / f.d; G.fade = lerp(f.from, f.to, Math.min(1, f.t)); if (f.t >= 1) { G.fadeAnim = null; f.res(); } }
@@ -309,6 +347,7 @@
   let last = performance.now(); const perf = { n: 0, t: 0, last: performance.now() };
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
+    G._rdt = dt;
     if (!G.manual) { step(dt); render(); }
     if (G.lowQ && !G.manual) { perf.n++; perf.t += now - perf.last; perf.last = now; if (perf.t > 2500) { const fps = perf.n / perf.t * 1000; if (fps < 40 && G.dprCap > 1.25 && devicePixelRatio > 1.25) { G.dprCap = Math.max(1.25, Math.min(G.dprCap, devicePixelRatio) - .25); resize(); } perf.n = 0; perf.t = 0; } } else perf.last = now;
     requestAnimationFrame(frame);
@@ -337,7 +376,7 @@
     n.onclick = done; if ((G.demo || PV) && !G.rec) setTimeout(done, 3500);
   });
   G.play = async function (i) {
-    G.paused = false;
+    G.paused = false; G.titleOn = false;
     $('title').classList.remove('on'); $('menu').classList.remove('on'); $('hud').classList.add('on');
     const L = LEVELS[i];
     G.fade = 1; G.load(i);
@@ -380,10 +419,10 @@
   $('btnStart').onclick = async () => { AUD.init(); G.goLandscape(); $('title').classList.remove('on'); await prologue(); G.play(0); };
   $('btnMenu').onclick = () => { AUD.init(); G.menu(); };
   $('hudMenu').onclick = () => G.menu();
-  $('hudSound').onclick = () => { const on = AUD.toggle(); $('hudSound').textContent = on ? '声' : '静'; };
+  $('hudSound').onclick = () => { const on = AUD.toggle(); $('hudSound').classList.toggle('off', !on); };
   $('hudRetry').onclick = () => { if (G.li >= 0) { $('menu').classList.remove('on'); G.play(G.li); } };
   $('menuClose').onclick = () => { $('menu').classList.remove('on'); G.paused = false; if (!G.world) $('title').classList.add('on'); };
-  $('endAgain').onclick = () => { $('ending').classList.remove('on'); $('title').classList.add('on'); };
+  $('endAgain').onclick = () => { $('ending').classList.remove('on'); G.titleBg(); $('title').classList.add('on'); };
   async function prologue() {
     const p = $('prologue'); p.classList.add('on');
     const lines = [...p.querySelectorAll('p')]; lines.forEach(l => l.classList.remove('on'));
@@ -392,7 +431,7 @@
     p.classList.remove('on'); await new Promise(r => setTimeout(r, 800));
   }
   G.prologue = prologue;
-  G.quick = function (i) { ['title', 'menu', 'card', 'note', 'prologue'].forEach(id => $(id).classList.remove('on')); $('hud').classList.add('on'); G.load(i); G.fade = 0; if (G.level.start) G.lockIn(() => G.level.start(G)); };
+  G.quick = function (i) { G.titleOn = false; ['title', 'menu', 'card', 'note', 'prologue'].forEach(id => $(id).classList.remove('on')); $('hud').classList.add('on'); G.load(i); G.fade = 0; if (G.level.start) G.lockIn(() => G.level.start(G)); };
   G.test = async function (i) { G.demo = true; G.onComplete = () => { window.__done = i; }; window.__done = null; G.quick(i); const log = await G.autoplay(null, { cont: true }); await G.until(() => G.done || window.__done !== null).catch(() => {}); return log; };
 
   /* ---------- 自动演示 / 自测 ---------- */
@@ -414,7 +453,7 @@
   };
 
   // 标题背景：用终章的宝塔夜景做底
-  G.titleBg = function () { G.load(LEVELS.length - 1); G.lamps = 9; G.cam = Object.assign(G.cam, LEVELS[LEVELS.length - 1].titleCam || {}); G.fade = 0; };
+  G.titleBg = function () { G.load(LEVELS.length - 1); G.titleOn = true; $('chapterTag').textContent = ''; G.lamps = 9; G.cam = Object.assign(G.cam, LEVELS[LEVELS.length - 1].titleCam || {}); G.fade = 0; };
   window.addEventListener('load', () => {
     if (/lv=(\d+)/.test(location.search)) { const i = +RegExp.$1; G.play(i); return; }
     G.titleBg(); $('title').classList.add('on');

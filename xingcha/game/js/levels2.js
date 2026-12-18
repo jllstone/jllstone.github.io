@@ -27,7 +27,7 @@
       rock: mat('#a7b9a6', '#7f9886', '#62796b', { line: 'none' }),
       wheel: mat('#e7d9b8', '#b8452f', '#8f3324', { top: 'tile' }),
       hub: mat('#e7d9b8', '#c9a24a', '#a8842e', { top: 'mark', mark: '#2f5d6b' }),
-      pier: mat('#c99f68', '#9c7448', '#7d5a36', { top: 'plank' }),
+      pier: mat('#d3cfc0', '#a9a593', '#8c8877', { line: 'brick', top: 'tile' }),
       hull: mat('#c69a62', '#5e3d2a', '#4a2f21', { top: 'plank', line: 'plank' }),
       deck: mat('#c69a62', '#a8362a', '#86281f', { top: 'plank' }),
       step: mat('#ece3cd', '#cdbf9f', '#a99a7c'),
@@ -63,8 +63,18 @@
       W.box(15, 15, 2, 2, 1, 3, { mat: 'deck', group: 'ship', walk: false });
       G.sailAng = -.2; G.wind = 0;
       for (const [x, z, h] of [[12.3, 2.2, 2.8], [13.6, 2.0, 3.4], [14.7, 2.3, 2.6]]) W.prop({ kind: 'sail', group: 'ship', at: [x, 2, z], h, sw: 1.5, ang: () => G.sailAng, furl: () => G.flags.sail ? 0 : .55, wind: () => G.wind, c: '#c8553d', flag: h > 3 });
-      W.prop({ kind: 'rail', group: 'ship', a: [11, 2, 3.95], b: [15, 2, 3.95], c: '#7a2a20' });
+      W.prop({ kind: 'rail', group: 'ship', a: [11.6, 2, 3.95], b: [15, 2, 3.95], c: '#7a2a20' });
       W.prop({ kind: 'lantern', group: 'ship', at: [16.4, 3.3, 2.5] });
+      // 跳板：石码头与船舷之间的一道木跳板，岸船分明
+      W.prop({ kind: 'custom', group: 'ship', at: [11, 2, 2], depthBias: .2, draw: (T) => { const c = ctxOf(); if (W.groups.ship.pos > .3) return; const q = [[10.75, 2.02, 1.65], [11.35, 2.02, 1.65], [11.35, 2.02, 2.35], [10.75, 2.02, 2.35]].map(p => Draw.pt(T, p)); poly(q, css('#8a6a44'), css('#4a3424', .8), Math.max(1, Cam.s * .02)); c.strokeStyle = css('#4a3424', .6); c.lineWidth = Math.max(.6, Cam.s * .012); for (let i = 1; i < 4; i++) { const a = Draw.pt(T, [10.75 + i * .15, 2.02, 1.65]), b = Draw.pt(T, [10.75 + i * .15, 2.02, 2.35]); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } } });
+      // 船艏上翘、船尾楼：宝船轮廓
+      W.prop({ kind: 'custom', group: 'ship', at: [16.6, 1.6, 2], depthBias: .5, draw: (T) => { const c = ctxOf(); const P = q => Draw.pt(T, q);
+        const side = [[16, 0, 1], [17, .6, 1], [17.5, 2.4, 1], [17.15, 2.5, 1], [16.6, 2, 1], [16, 2, 1]].map(P); poly(side, css('#7a2f24'), css('#3b2018', .8), Math.max(1, Cam.s * .02));
+        const side2 = [[16, 0, 3], [17, .6, 3], [17.5, 2.4, 3], [17.15, 2.5, 3], [16.6, 2, 3], [16, 2, 3]].map(P); poly(side2, css('#5e3d2a'), css('#3b2018', .8), Math.max(1, Cam.s * .02));
+        poly([[17.15, 2.5, 1], [17.5, 2.4, 1], [17.5, 2.4, 3], [17.15, 2.5, 3]].map(P), css('#c69a62'));
+        const eye = P([16.9, 1.3, 3.01]); c.fillStyle = '#f3e6c4'; c.beginPath(); c.arc(eye[0], eye[1], Cam.s * .1, 0, Math.PI * 2); c.fill(); c.fillStyle = '#2a1f1a'; c.beginPath(); c.arc(eye[0], eye[1], Cam.s * .05, 0, Math.PI * 2); c.fill(); } });
+      W.prop({ kind: 'box', group: 'ship', a: [11.08, 2, 1.08], b: [11.92, 2.85, 1.92], m: A.M('#a8362a'), solid: [[11, 2, 1]] });
+      W.prop({ kind: 'roof', group: 'ship', rect: [11.05, 1.05, 11.95, 1.95], y: 2.85, h: .35, c: '#3a3a3a', ov: .1, up: .05, depthBias: .6 });
       // 天妃宫
       W.prop({ kind: 'hall', rect: [0, 0, 3, 0.95], y: 4, h: 1.3, wall: '#b8452f', rc: '#3a3a3a', beam: '#2c5b55', rh: .8, roof2: true, depthBias: -1 });
       W.prop({ kind: 'text', at: [1.5, 5.15, 1], s: '天妃宫', size: .32, c: '#f3e3c3', depthBias: 2 });
@@ -75,9 +85,18 @@
       W.prop({ kind: 'custom', at: [4.5, 4.2, 2.5], depthBias: 3, draw: (T, N, W2, t) => { const s = Draw.pt(q => q, [4.5, 5.6, 2.5]); const c = ctxOf(); const k = Cam.s; const st = W.groups.wheel.state; c.font = `${Math.round(k * .5)}px "STKaiti","Kaiti SC",serif`; c.textAlign = 'center'; c.fillStyle = css('#b8452f', .9); c.fillText(SEASON[Math.round(W.groups.wheel.pos) % 4], s[0], s[1]); c.font = `${Math.round(k * .22)}px "STKaiti","Kaiti SC",serif`; c.fillStyle = css('#3b2f25', .8); c.fillText(WIND[st], s[0], s[1] + k * .35); } });
       W.prop({ kind: 'flag', at: [2.8, 4, 1.2], h: 1.4, c: '#b8452f', dir: () => W.groups.wheel.state === 3 ? -1 : 1 });
       // 机关
-      hid(W, { hid: 'incense', kind: 'incense', at: [1.5, 4, 1.5], solid: [[1, 4, 1]], near: ['1,3,2', '2,3,1', '0,3,2'], on: () => true, label: '焚香', use: G => turn(G, '天妃宫里，又焚了一炷香。') });
-      hid(W, { hid: 'gong', kind: 'gong', group: 'ship', at: [11.5, 2, 1.5], solid: [[11, 2, 1]], near: ['11,1,2', '12,1,1'], label: '鸣锣', active: () => !G.flags.sail, use: G => { const h = W.props.find(p => p.hid === 'gong'); h.hit = G.t; AUD.SFX.gong(); return turn(G, '锣声传到天妃宫，庙祝焚香，又过了一个节气。'); } });
-      async function turn(G, msg) {
+      const nextS = () => SEASON[(W.groups.wheel.state + 1) % 4];
+      hid(W, { hid: 'incense', kind: 'incense', at: [1.5, 4, 1.5], solid: [[1, 4, 1]], near: ['1,3,2', '2,3,1', '0,3,2'], on: () => true, label: '焚香', state: () => '转到' + nextS(), use: G => turn(G, '天妃宫里焚一炷香，节气轮转过一格——一个季节过去了。', [1.5, 4.6, 1.5]) });
+      hid(W, { hid: 'gong', kind: 'gong', group: 'ship', at: [12.5, 2, 1.5], solid: [[12, 2, 1]], near: ['12,1,2', '13,1,1', '11,1,2'], label: '鸣锣', state: () => '转到' + nextS(), active: () => !G.flags.sail, use: G => { const h = W.props.find(p => p.hid === 'gong'); h.hit = G.t; AUD.SFX.gong(); return turn(G, '锣声传到天妃宫，庙祝焚香，又过了一个节气。', W.groups.ship.T([12.5, 2.6, 1.5])); } });
+      // 香烟化作一缕青烟，飘向节气轮——看得见「焚香 → 转节气」
+      G.smoke = null;
+      W.prop({ kind: 'custom', at: [4.5, 6, 2.5], depthBias: 40, draw: (T, N, W2, t) => { const sm = G.smoke; if (!sm || t - sm.t > 2.2) return; const c = ctxOf(), k = Cam.s, f = (t - sm.t) / 2.2;
+        const a = sm.from, b = [4.5, 4.3, 2.5], m = [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 1.6, (a[2] + b[2]) / 2];
+        const at = u => { const v = 1 - u; return [v * v * a[0] + 2 * v * u * m[0] + u * u * b[0], v * v * a[1] + 2 * v * u * m[1] + u * u * b[1], v * v * a[2] + 2 * v * u * m[2] + u * u * b[2]]; };
+        for (let i = 0; i < 26; i++) { const u = i / 25; if (u > f * 1.4) break; const p = Draw.pt(x => x, at(u)); const al = (1 - Math.max(0, f - .6) / .4) * (.25 + .5 * Math.sin(u * Math.PI)); c.fillStyle = css(i % 3 ? '#e9e6dc' : '#bfe3d6', al); c.beginPath(); c.arc(p[0] + Math.sin(t * 3 + i) * k * .05, p[1], k * (.05 + .06 * Math.sin(u * Math.PI)), 0, Math.PI * 2); c.fill(); }
+        if (f > .55) { const p = Draw.pt(x => x, b); A.glow(p[0], p[1], k * 1.4, '#ffe6a0', .5 * (1 - (f - .55) / .45)); } } });
+      async function turn(G, msg, from) {
+        G.smoke = { t: G.t, from }; await G.wait(.9);
         const st = W.groups.wheel.state;
         await W.setGroup('wheel', st + 1, 1.1);
         if (!G.flags.firstTurn) { G.flags.firstTurn = 1; await G.say('', msg); }
@@ -104,7 +123,7 @@
       A.birds(w, h, t, 6, '#3b3430', 7);
       for (let i = 0; i < 3; i++) A.cloud(((t * 8 + i * 520) % (w + 400)) - 200, h * (.12 + i * .07), (h / 900) * (.8 + i * .2), '#f6f2e6', .8);
     },
-    fg(ctx, w, h, t, G) { if (G.wind > 0) { ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; for (let i = 0; i < 14; i++) { const y = (i * 97 % h), x = ((t * 420 + i * 263) % (w + 300)) - 150; ctx.beginPath(); ctx.moveTo(w - x, y); ctx.quadraticCurveTo(w - x - 60, y + 10, w - x - 140, y + 4); ctx.stroke(); } } },
+    fg(ctx, w, h, t, G) { A.motes(w, h, t, G.world.groups.wheel.state === 3 ? '#f6f1e0' : '#9fe0c4', 14, 12, true); if (G.wind > 0) { ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; for (let i = 0; i < 14; i++) { const y = (i * 97 % h), x = ((t * 420 + i * 263) % (w + 300)) - 150; ctx.beginPath(); ctx.moveTo(w - x, y); ctx.quadraticCurveTo(w - x - 60, y + 10, w - x - 140, y + 4); ctx.stroke(); } } },
     async start(G) {
       await G.wait(.5);
       await G.say('', '长乐太平港。两万余人，百余艘宝船，泊在港里等风。');
@@ -112,6 +131,9 @@
       await G.say('郑和', '船员散在山上各处。人不齐，我不开船。阿望，去把他们叫回来。');
       G.toast('望海台、崖径上各有一名船员');
     },
+    objective: G => { if (G.flags.sail) return ''; const n = (G.flags.b ? 1 : 0) + (G.flags.c ? 1 : 0); const W = G.world; const onShip = G.chars.p.node && G.chars.p.node.b.group === 'ship';
+      if (n < 2) return `把山上的船员叫回来（${n}/2）`; if (W.groups.wheel.state !== 3) return `焚香或鸣锣转节气：现在「${SEASON[W.groups.wheel.state]}」，等到「冬 · 东北风」`; return onShip ? '人到齐了，就等东北风' : '东北风起了——登上宝船'; },
+    goal: G => { const out = []; if (!G.flags.b) out.push('4,3,4'); if (!G.flags.c) out.push('4,3,0'); if (!out.length && G.world.groups.wheel.state === 3 && !(G.chars.p.node && G.chars.p.node.b.group === 'ship')) out.push('12,1,2'); return out; },
     triggers: [
       { id: 'callB', at: ['4,3,4'], run: async G => { G.chars.b.face = -1; await G.say('船员', '船长唤我们回船？这就去！'); G.chars.b.goal = '13,1,3'; G.flags.b = 1; } },
       { id: 'callC', at: ['4,3,0', '4,3,-1'], run: async G => { await G.say('船员', '我在崖上看潮。走，回船！'); G.chars.c.goal = '14,1,1'; G.flags.c = 1; } },
@@ -132,7 +154,7 @@
         });
       }
     },
-    solution: [['n', '4,3,4'], ['n', '1,3,2'], ['n', '4,3,0'], ['n', '1,3,3'], ['h', 'incense'], ['n', '12,1,2'], ['h', 'gong'], ['until', G => G.flags.sail]],
+    solution: [['n', '4,3,4'], ['n', '1,3,2'], ['n', '4,3,0'], ['n', '1,3,3'], ['h', 'incense'], ['n', '13,1,2'], ['h', 'gong'], ['until', G => G.flags.sail]],
   });
 
   /* ================================================================
@@ -208,8 +230,8 @@
         const c = ctxOf(), k = Cam.s; const p = Draw.pt(q => q, [5.5, 2.15, 2.5]); const st = W.groups.helm.state;
         c.font = `${Math.round(k * .36)}px "STKaiti","Kaiti SC",serif`; c.textAlign = 'center'; c.fillStyle = css(st === 0 ? '#ffe7a6' : '#f0e6d0', .95); c.fillText(['午', '酉', '子', '卯'][Math.round(W.groups.helm.pos) % 4], p[0], p[1] - k * .55);
       } });
-      hid(W, { hid: 'compass', kind: 'compass', at: [2.5, 2, 0.5], solid: [[2, 2, 0]], near: ['3,1,0', '2,1,1', '1,1,0'], label: '罗盘', val: () => W.groups.helm.pos * Math.PI / 2, use: G => W.setGroup('helm', W.groups.helm.state + 1, .9) });
-      hid(W, { hid: 'board', kind: 'wheel', group: 'board', at: [5.5, 1, 4.95], near: G => [K(5, W.groups.board.state, 4)], label: '牵星板', spin: () => W.groups.board.pos * 1.4, noGlow: false,
+      hid(W, { hid: 'compass', kind: 'compass', at: [2.5, 2, 0.5], solid: [[2, 2, 0]], near: ['3,1,0', '2,1,1', '1,1,0'], label: '罗盘', state: () => ['午 · 正南', '酉 · 正西', '子 · 正北', '卯 · 正东'][W.groups.helm.state] , val: () => W.groups.helm.pos * Math.PI / 2, use: G => W.setGroup('helm', W.groups.helm.state + 1, .9) });
+      hid(W, { hid: 'board', kind: 'wheel', group: 'board', at: [5.15, 1, 5.03], near: G => [K(5, W.groups.board.state, 4)], label: '牵星板', state: () => NUM[W.groups.board.state] + '指', spin: () => W.groups.board.pos * 1.4, noGlow: false,
         use: G => { const s = W.groups.board.state; return W.setGroup('board', s >= 6 ? 1 : s + 1, .8).then(() => G.toast(NUM[W.groups.board.state] + '指')); } });
     },
     chars: [
@@ -222,7 +244,7 @@
       A.sky(w, h, st ? [[0, '#0b0f18'], [.6, '#1a2433'], [1, '#121a26']] : [[0, '#0d1626'], [.55, '#1c2c48'], [1, '#2a3a52']]);
       if (!st) { A.stars(w, h, 260, 3, t, '#f4e6b8', .75); }
       // 银河
-      if (!st) { ctx.save(); ctx.globalAlpha = .12; const g = ctx.createLinearGradient(w * .2, 0, w * .8, h * .6); g.addColorStop(0, 'rgba(255,240,210,0)'); g.addColorStop(.5, 'rgba(255,240,210,1)'); g.addColorStop(1, 'rgba(255,240,210,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(w * .1, 0); ctx.lineTo(w * .35, 0); ctx.lineTo(w * .95, h * .7); ctx.lineTo(w * .7, h * .7); ctx.fill(); ctx.restore(); }
+      if (!st) { ctx.save(); ctx.globalAlpha = .17; const g = ctx.createLinearGradient(w * .2, 0, w * .8, h * .6); g.addColorStop(0, 'rgba(232,168,73,0)'); g.addColorStop(.5, 'rgba(240,196,110,1)'); g.addColorStop(1, 'rgba(232,168,73,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(w * .1, 0); ctx.lineTo(w * .35, 0); ctx.lineTo(w * .95, h * .7); ctx.lineTo(w * .7, h * .7); ctx.fill(); ctx.restore(); }
       A.sea(w, h, h * .66, st ? '#111b28' : '#16243a', '#0b121e', st ? '#5a7a8a' : '#c9a24a', t * (st ? 2.5 : .6), { rows: 14, la: st ? .3 : .28 });
       if (st && Math.sin(t * 1.7) > .985) { ctx.fillStyle = 'rgba(230,240,255,.35)'; ctx.fillRect(0, 0, w, h); }
     },
@@ -233,6 +255,14 @@
       await G.say('林伯', '阿望，先对针。针经上写：「用单午针」——船首朝正南。');
       G.toast('轻触罗盘，转动舵盘');
     },
+    objective: G => { const W = G.world, bs = W.groups.board.state; if (G.triggered.denglong) return '';
+      if (!G.flags.helmOk) return '轻触罗盘，让船首对准「午」——正南';
+      if (!G.flags.storm) return bs !== 4 ? '站上牵星板，转轮升到「四指」' : '沿星桥走到北辰';
+      return bs !== 1 ? '回到牵星板，降到「一指」（转轮：五、六、一）' : '走向南方的灯笼骨星'; },
+    goal: G => { const W = G.world, bs = W.groups.board.state, on = G.chars.p.node && G.chars.p.node.b.group === 'board';
+      if (!G.flags.helmOk) return [];
+      if (!G.flags.storm) return bs === 4 ? ['9,8,4'] : on ? [] : [K(5, bs, 4)];
+      return bs === 1 ? ['11,4,7'] : on ? [] : [K(5, bs, 4)]; },
     update(G) {
       const W = G.world;
       if (!G.flags.helmOk && W.groups.helm.state === 0 && !W.anyBusy() && !G.lock) { G.flags.helmOk = 1; G.lockIn(async () => { await G.say('林伯', '单午针，对了。再去量星——北辰，该是四指。'); G.toast('登上牵星板，升到「四指」'); }); }
@@ -246,7 +276,7 @@
         await G.say('', '夜半，飓风骤起。');
         G.shake(10);
         await G.say('林伯', '啊——！浪打进眼里……我，看不清星了。');
-        await G.say('林伯', '阿望，你来量。船已往南走了这许久，北辰沉下去了，只剩一指。往南看——灯笼骨星。');
+        await G.say('林伯', '阿望，你来量。船往南走了这么久，北辰已经沉到只剩一指高。往南看——那是灯笼骨星。');
         for (const b of G.b2) b.hidden = false; G.world.dirty = true;
         G.toast('回到牵星板，降到「一指」');
       } },
@@ -255,7 +285,7 @@
         G.lamp = true; AUD.SFX.bell();
         await G.say('', '桅杆顶上，亮起一盏灯。');
         G.flags.calm = 1; AUD.ambient(.3, 500);
-        await G.say('林伯', '「神灯烛于帆樯」……好孩子。往后，这块板子就是你的了。');
+        await G.say('林伯', '碑上写的「神灯烛于帆樯」，就是这盏灯……好孩子。往后，这块牵星板就是你的了。');
         await G.wait(.8); G.complete();
       } },
     ],
@@ -277,6 +307,7 @@
     },
     mats: {
       shore: mat('#d9c7a0', '#b39a6e', '#8f7a52', { line: 'brick' }),
+      hut: mat('#c7a77a', '#8a6844', '#6e5234', { line: 'plank', rim: false }),
       brick: mat('#c9876a', '#a8604a', '#874a38', { line: 'brick' }),
       raft: mat('#b8915e', '#8f6c42', '#73552f', { top: 'plank' }),
       pile: mat('#8f6c42', '#6b4f30', '#553e25', { line: 'plank' }),
@@ -291,14 +322,16 @@
       W.group('tide', { type: 'slide', dir: [0, 1, 0], min: 0, max: 2, wrap: false });
       W.box(-1, 2, -1, 1, 0, 4, { mat: 'shore' });
       W.box(3, 5, 0, 0, 1, 3, { mat: 'raft', group: 'tide' });
-      W.add(3, 1, 1, { mat: 'raft', group: 'tide', walk: false }); W.add(5, 1, 3, { mat: 'raft', group: 'tide', walk: false });
+      W.add(3, 1, 1, { mat: 'hut', group: 'tide', walk: false }); W.add(5, 1, 3, { mat: 'hut', group: 'tide', walk: false });
       W.box(6, 6, -1, 2, 2, 2, { mat: 'pile' });
       W.box(7, 9, -1, 1, 1, 3, { mat: 'pirate', walk: false }); W.box(7, 9, 2, 2, 1, 3, { mat: 'pirate' });
       W.box(10, 10, 1, 3, 2, 2, { mat: 'pirate', walk: false });
       G.water = W.water({ x0: 3, x1: 9, z0: 0, z1: 5, level: .5, target: .5, y0: -1, c: '#7f8f78', a: .6 });
       // 木筏屋（茅草顶）
-      W.prop({ kind: 'roof', group: 'tide', rect: [3, 1, 4, 2], y: 2, h: .7, c: '#9a7a4a', ov: .12 });
-      W.prop({ kind: 'roof', group: 'tide', rect: [5, 3, 6, 4], y: 2, h: .7, c: '#9a7a4a', ov: .12 });
+      W.prop({ kind: 'roof', group: 'tide', rect: [3, 1, 4, 2], y: 2, h: .7, c: '#9a7a4a', ov: .12, depthBias: 1.2 });
+      W.prop({ kind: 'roof', group: 'tide', rect: [5, 3, 6, 4], y: 2, h: .7, c: '#9a7a4a', ov: .12, depthBias: 1.2 });
+      // 筏屋门窗
+      for (const [x, z] of [[3, 1], [5, 3]]) W.prop({ kind: 'custom', group: 'tide', at: [x + 1, 1.5, z + .5], depthBias: 1, draw: (T) => { const q = [[x + 1.002, 1.05, z + .35], [x + 1.002, 1.05, z + .65], [x + 1.002, 1.6, z + .65], [x + 1.002, 1.6, z + .35]].map(p => Draw.pt(T, p)); poly(q, css('#3a2a1e', .85)); const w = [[x + .3, 1.35, z + 1.002], [x + .65, 1.35, z + 1.002], [x + .65, 1.65, z + 1.002], [x + .3, 1.65, z + 1.002]].map(p => Draw.pt(T, p)); poly(w, css('#f3d27a', .75)); } });
       for (const [x, z] of [[3, 0.9], [6, 0.9], [3, 4.1], [6, 4.1]]) W.prop({ kind: 'pillar', at: [x, -1, z], h: 4.2, w: .12, c: '#5a4128' });
       // 砖塔
       W.prop({ kind: 'pagoda', at: [-0.4, 2, 0.1], n: 4, w: .8, lh: .6, body: '#c9876a', rc: '#7a4a38', taper: .82, depthBias: -1 });
@@ -309,25 +342,26 @@
       // 火船
       G.fire = 0;
       W.prop({ kind: 'custom', at: [9, 1, 5], depthBias: 3, draw: (T, N, W2, t) => { if (!G.fire) return; const c = ctxOf(), k = Cam.s; for (const q of [[10.5, 1, 4.6], [8.2, 1, -0.6]]) { const p = Draw.pt(x => x, q); A.glow(p[0], p[1] - k * .4, k * 1.6 * G.fire, '#ff7a2a', .75); for (let i = 0; i < 6; i++) { const ph = t * 6 + i; c.fillStyle = css(i % 2 ? '#ffb347' : '#ff5a1f', .8 * G.fire); c.beginPath(); c.ellipse(p[0] + Math.sin(ph) * k * .2, p[1] - k * (.2 + (ph % 1.5) * .4), k * .12, k * .25, 0, 0, Math.PI * 2); c.fill(); } c.fillStyle = css('#3a2a20'); c.fillRect(p[0] - k * .5, p[1] - k * .1, k, k * .2); } } });
-      // 漏刻显示
-      W.prop({ kind: 'custom', at: [3, 4, -1], depthBias: 30, draw: () => { const c = ctxOf(), k = Cam.s; const p = Draw.pt(x => x, [2.5, 3.2, 4.5]); c.font = `${Math.round(k * .3)}px "STKaiti","Kaiti SC",serif`; c.textAlign = 'center'; c.fillStyle = css('#3b2f25', .85); c.fillText(TIDE[G.tide], p[0], p[1] + k * .9); } });
-      hid(W, { hid: 'clock', kind: 'clock', at: [2.5, 2, 4.5], solid: [[2, 2, 4]], near: ['2,1,3', '1,1,4'], label: '漏刻', val: () => W.groups.tide.pos / 2,
+      // 火船逼近警示：伏兵发动后，贼船一侧的水面标出红色警戒
+      W.prop({ kind: 'custom', at: [8, 1, 2], depthBias: -1.5, draw: (T, N, W2, t) => { if (!G.flags.ambush || G.flags.win) return; const a = .25 + .2 * Math.sin(t * 6); for (let x = 6; x <= 9; x++) for (let z = 0; z <= 4; z++) { if (x >= 7 && z >= 1 && z <= 3) continue; const L = G.water.level + .01; poly([[x, L, z], [x + 1, L, z], [x + 1, L, z + 1], [x, L, z + 1]].map(q => proj(q[0], q[1], q[2])), css('#d23a1f', a)); } } });
+      hid(W, { hid: 'clock', kind: 'clock', at: [2.5, 2, 4.5], solid: [[2, 2, 4]], near: ['2,1,3', '1,1,4'], label: '漏刻', state: () => TIDE[G.tide], val: () => W.groups.tide.pos / 2,
         active: () => !(G.flags.ambush && !G.flags.back), hint: '将士还在贼船上！',
         use: G => { G.tide = (G.tide + 1) % 3; AUD.SFX.water(); G.water.target = .5 + G.tide; return W.setGroup('tide', G.tide, 1.6).then(() => G.toast(TIDE[G.tide])); } });
-      hid(W, { hid: 'drum', kind: 'drum', at: [2.5, 2, 0.5], solid: [[2, 2, 0]], near: ['2,1,1', '1,1,0'], label: '击鼓', use: G => { W.props.find(p => p.hid === 'drum').hit = G.t; AUD.SFX.drum(); return march(G, 1); } });
-      hid(W, { hid: 'gong', kind: 'gong', at: [-0.5, 2, 0.5], solid: [[-1, 2, 0]], near: ['-1,1,1', '0,1,0'], label: '鸣金', use: G => { W.props.find(p => p.hid === 'gong').hit = G.t; AUD.SFX.gong(); return march(G, -1); } });
-      async function march(G, dir) {
+      hid(W, { hid: 'drum', kind: 'drum', at: [2.5, 2, 0.5], solid: [[2, 2, 0]], near: ['2,1,1', '1,1,0'], label: '击鼓', state: () => '进两步', use: G => { W.props.find(p => p.hid === 'drum').hit = G.t; AUD.SFX.drum(); return march(G, 1); } });
+      hid(W, { hid: 'gong', kind: 'gong', at: [-0.5, 2, 0.5], solid: [[-1, 2, 0]], near: ['-1,1,1', '0,1,0'], label: '鸣金', state: () => '全军退', use: G => { W.props.find(p => p.hid === 'gong').hit = G.t; AUD.SFX.gong(); return march(G, -1); } });
+      async function march(G, dir) { // 鼓：一通鼓进两步；金：一直退到不能再退
         const ids = ['s1', 's2', 's3'];
-        for (let round = 0; round < 12; round++) {
+        for (let round = 0; round < (dir > 0 ? 2 : 12); round++) {
           let moved = false;
           const order = ids.slice().sort((a, b) => (G.chars[b].node.b.x - G.chars[a].node.b.x) * dir);
+          const occ = new Set(Object.values(G.chars).map(o => o.node)); // 成列推进：前面的人走了，后面的人跟上
           for (const id of order) {
             const c = G.chars[id]; const n = c.node; const next = n.adj.find(e => e.n.b.z === n.b.z && e.n.b.x === n.b.x + dir);
-            if (!next) continue; if (Object.values(G.chars).some(o => o !== c && o.node === next.n)) continue;
-            c.face = dir; c._free = true; c.go([n, next.n]); moved = true;
+            if (!next || occ.has(next.n)) continue;
+            occ.delete(n); occ.add(next.n); c.face = dir; c._free = true; c.go([n, next.n]); moved = true;
           }
-          if (!moved) break;
-          if (round % 2 === 0) dir > 0 ? AUD.SFX.drum() : null;
+          if (!moved) { if (round === 0 && dir > 0) G.toast(G.tide === 0 ? '落潮了，木筏太低，过不去' : '前面高低不平——调一调潮位'); break; }
+          if (round === 1 && dir > 0) AUD.SFX.drum();
           await G.until(G => !['s1', 's2', 's3'].some(i => G.chars[i].moving));
         }
         for (const id of ids) G.chars[id].face = 1;
@@ -349,7 +383,7 @@
       [[.12, .6, .9], [.85, .61, .8], [.93, .62, 1]].forEach(([x, y, s]) => A.bgShip(w * x, h * y, h * .04 * s, '#3a2e2a', G.flags.fleet ? '#b8452f' : '#5a4a44', .55));
       A.birds(w, h, t, 4, '#3b2a20', 13);
     },
-    fg(ctx, w, h, t, G) { if (G.fire) { ctx.fillStyle = `rgba(255,120,40,${.08 * G.fire})`; ctx.fillRect(0, 0, w, h); } },
+    fg(ctx, w, h, t, G) { A.motes(w, h, t, '#ffb070', G.fire ? 40 : 12, 15, true); if (G.fire) { ctx.fillStyle = `rgba(255,120,40,${.08 * G.fire})`; ctx.fillRect(0, 0, w, h); } },
     async start(G) {
       await G.wait(.4);
       await G.say('', '永乐五年，船队回程，泊旧港。海寇陈祖义遣人来降。');
@@ -358,6 +392,9 @@
       await G.say('施进卿', '木筏是拴在桩上的，潮来筏浮，潮落筏沉——看准了潮再进兵。');
       G.toast('漏刻改潮 · 击鼓进兵 · 鸣金退兵');
     },
+    objective: G => { if (G.flags.win) return ''; if (G.flags.back) return '转漏刻到「落潮」，让木筏沉下去避开火船'; if (G.flags.ambush) return '有埋伏！鸣金，把将士撤回木筏';
+      const xs = ['s1', 's2', 's3'].map(i => G.chars[i].node.b.x); const onRaft = xs.filter(x => x >= 3).length;
+      return onRaft ? `潮涨筏高，才能接上贼船——击鼓继续进兵（${xs.filter(x => x >= 6).length}/3 已登船）` : '漏刻转到「平潮」，木筏与岸齐平，再击鼓进兵'; },
     update(G) {
       const W = G.world; const ids = ['s1', 's2', 's3'];
       const xs = ids.map(i => G.chars[i].node.b.x);
@@ -387,7 +424,7 @@
         });
       }
     },
-    solution: [['h', 'clock'], ['h', 'drum'], ['h', 'clock'], ['h', 'drum'], ['until', G => G.flags.ambush && !G.lock], ['h', 'gong'], ['until', G => G.flags.back && !G.lock], ['h', 'clock'], ['until', G => G.flags.win]],
+    solution: [['h', 'clock'], ['h', 'drum'], ['h', 'drum'], ['h', 'clock'], ['h', 'drum'], ['h', 'drum'], ['until', G => G.flags.ambush && !G.lock], ['h', 'gong'], ['until', G => G.flags.back && !G.lock], ['h', 'clock'], ['until', G => G.flags.win]],
   });
 
   /* ================================================================
@@ -449,8 +486,10 @@
           else { for (let i = 0; i < 5; i++) { const v = .85 - i * .17; c.beginPath(); for (let j = 0; j <= 10; j++) { const u = .8 - j * .16; const p = P(u, v - Math.abs(Math.sin(j * 1.3)) * .05); j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } c.stroke(); } }
           if (on) { const p = P(0, .5); A.glow(p[0], p[1], Cam.s * .9, '#ffd98a', .35); }
         }
+        // 点亮时浮现一句释义
+        const tip = G.steleTip; if (tip && t - tip.t < 4) { const f = (t - tip.t) / 4, p = Draw.pt(T, [5.5, y0 + h + .5 + f * .4, 5.5]); c.save(); c.globalAlpha = f < .15 ? f / .15 : f > .75 ? (1 - f) / .25 : 1; c.font = `${Math.round(Cam.s * .3)}px "STKaiti","Kaiti SC",serif`; c.textAlign = 'center'; c.lineWidth = Math.max(2, Cam.s * .06); c.strokeStyle = 'rgba(40,32,24,.75)'; c.strokeText(tip.s, p[0], p[1]); c.fillStyle = '#ffe9b0'; c.fillText(tip.s, p[0], p[1]); c.restore(); }
       } });
-      hid(W, { hid: 'stele', kind: 'wheel', group: 'hub', at: [5.5, 2, 6.6], near: G => groupNodes(W, 'hub'), far: '须站上碑台转动', label: '转碑', spin: () => W.groups.hub.pos * 1.6, use: G => W.setGroup('hub', W.groups.hub.state + 1, 1.1) });
+      hid(W, { hid: 'stele', kind: 'wheel', group: 'hub', at: [5.5, 2, 6.6], near: G => groupNodes(W, 'hub'), far: '须站上碑台转动', label: '转碑', state: () => '带人转向', spin: () => W.groups.hub.pos * 1.6, use: G => W.setGroup('hub', W.groups.hub.state + 1, 1.1) });
     },
     chars: [
       { id: 'p', kind: 'awang', at: '2,1,5', extra: { carry: '#b8452f' } },
@@ -469,6 +508,7 @@
       A.bgShip(w * .1, h * .63, h * .045, '#4a4038', '#b8452f', .55);
       A.birds(w, h, t, 5, '#2f3a30', 17);
     },
+    fg(ctx, w, h, t) { A.motes(w, h, t * .6, '#f2b6c6', 16, 18, false); A.motes(w, h, t, '#fffbe8', 8, 19, true); },
     async start(G) {
       G.lit = {};
       await G.wait(.4);
@@ -477,10 +517,12 @@
       await G.say('马欢', '同一份敬意，要用三种话说。阿望，把布施送到三处去。');
       G.toast('站上碑台，轻触转碑');
     },
+    objective: G => { const n = Object.keys(G.lit || {}).length; if (n >= 3) return ''; return `把布施送到三处圣所（${n}/3）——站上碑台可转向`; },
+    goal: G => { const L2 = G.lit || {}, o = []; if (!L2.han) o.push('5,1,1'); if (!L2.persian) o.push('9,1,5'); if (!L2.tamil) o.push('5,1,9'); return o; },
     triggers: [
-      { id: 'monk', at: ['5,1,1', '5,1,0'], run: async G => { G.lit.han = 1; AUD.SFX.chime(); await G.say('僧人', '远客渡海而来，以香花供佛。善哉。'); await G.say('', '碑上，汉文那一面亮了。'); await check(G); } },
-      { id: 'priest', at: ['9,1,5'], run: async G => { G.lit.persian = 1; AUD.SFX.chime(); await G.say('波斯商人', '赞美归于真主。中国的船，带来了和平的礼物。'); await G.say('', '碑上，波斯文那一面亮了。'); await check(G); } },
-      { id: 'tamil', at: ['5,1,9', '5,1,10'], run: async G => { G.lit.tamil = 1; AUD.SFX.chime(); await G.say('婆罗门', '愿神护佑远航的人。'); await G.say('', '碑上，泰米尔文那一面亮了。'); await check(G); } },
+      { id: 'monk', at: ['5,1,1', '5,1,0'], run: async G => { G.lit.han = 1; G.steleTip = { s: '汉文 · 礼敬佛陀', t: G.t }; AUD.SFX.chime(); await G.say('僧人', '远客渡海而来，以香花供佛。善哉。'); await G.say('', '碑上，汉文那一面亮了。'); await check(G); } },
+      { id: 'priest', at: ['9,1,5'], run: async G => { G.lit.persian = 1; G.steleTip = { s: '波斯文 · 颂赞真主', t: G.t }; AUD.SFX.chime(); await G.say('波斯商人', '赞美归于真主。中国的船，带来了和平的礼物。'); await G.say('', '碑上，波斯文那一面亮了。'); await check(G); } },
+      { id: 'tamil', at: ['5,1,9', '5,1,10'], run: async G => { G.lit.tamil = 1; G.steleTip = { s: '泰米尔文 · 敬奉天神', t: G.t }; AUD.SFX.chime(); await G.say('婆罗门', '愿神护佑远航的人。'); await G.say('', '碑上，泰米尔文那一面亮了。'); await check(G); } },
     ],
     solution: [['n', '4,1,5'], ['n', '5,1,9'], ['n', '4,1,5'], ['h', 'stele'], ['n', '5,1,1'], ['n', '5,1,4'], ['h', 'stele'], ['n', '9,1,5'], ['until', G => G.done]],
   });
@@ -544,14 +586,14 @@
       W.prop({ kind: 'gopuram', at: [10.5, 0, -2.5], w: 1.8, d: 1, n: 6, depthBias: -6 });
       for (const [x, y, z, s] of [[0.2, 1, 4.6, 1.2], [2.6, 1, -0.4, 1], [7.4, 4, -0.4, 1.1], [11.1, 4, -0.7, 1.1], [-0.4, 1, 1.2, .9]]) W.prop({ kind: 'tree', at: [x, y, z], s, style: 'palm' });
       W.prop({ kind: 'sail', at: [-2, 1, 2], h: 3, sw: 1.4, ang: () => -.85, furl: () => .5, c: '#c8553d', flag: true });
-      hid(W, { hid: 'liftw', kind: 'wheel', at: [7.5, 4, 0.5], solid: [[7, 4, 0]], near: ['6,3,0', '7,3,1', '6,3,1'], label: '绞盘', spin: () => W.groups.lift.pos * 2, use: G => W.setGroup('lift', W.groups.lift.state === 3 ? 0 : 3, 2) });
-      hid(W, { hid: 'drawh', kind: 'wheel', at: [6.5, 4, 2.5], solid: [[6, 4, 2]], near: ['7,3,1', '7,3,2', '6,3,1'], label: '吊桥', spin: () => -W.groups.draw.pos, active: () => W.groups.draw.state === 0, use: G => W.setGroup('draw', -1, 1.8) });
+      hid(W, { hid: 'liftw', kind: 'wheel', at: [7.5, 4, 0.5], solid: [[7, 4, 0]], near: ['6,3,0', '7,3,1', '6,3,1'], label: '绞盘', state: () => W.groups.lift.state === 3 ? '降下升降台' : '升起升降台', spin: () => W.groups.lift.pos * 2, use: G => W.setGroup('lift', W.groups.lift.state === 3 ? 0 : 3, 2) });
+      hid(W, { hid: 'drawh', kind: 'wheel', at: [6.5, 4, 2.5], solid: [[6, 4, 2]], near: ['7,3,1', '7,3,2', '6,3,1'], label: '吊桥', state: () => '放下', spin: () => -W.groups.draw.pos, active: () => W.groups.draw.state === 0, use: G => W.setGroup('draw', -1, 1.8) });
       G.ghost = 0;
       W.prop({ kind: 'custom', at: [13.6, 4, -0.3], depthBias: 8, draw: () => { if (G.ghost <= 0) return; const p = Draw.pt(x => x, [13.6, 4, -0.3]); A.drawChar('father', p[0], p[1], -1, 0, G.ghost * .85, 1, 0); } });
     },
     chars: [
       { id: 'p', kind: 'awang', at: '2,0,3' },
-      { id: 'zh', kind: 'zhenghe', at: '1,0,3', noStairs: true },
+      { id: 'zh', kind: 'zhenghe', at: '1,0,3', noStairs: true, blocker: false },
       { id: 'ma', kind: 'mahuan', at: '0,0,1', face: 1, blocker: false },
     ],
     bg(ctx, w, h, t, G) {
@@ -562,6 +604,7 @@
       if (G.flags.depart) { const k = clamp((G.t - G.flags.depart) / 10, 0, 1); A.bgShip(w * (.4 - k * .3), h * (.58 - k * .01), h * .04 * (1 - k * .5), '#3a2a22', '#b8452f', .7 * (1 - k * .6)); }
       A.birds(w, h, t, 4, '#3a2020', 21);
     },
+    fg(ctx, w, h, t, G) { A.motes(w, h, t, '#ffe09e', 14 + (G.ghost > 0 ? 30 : 0), 22, true); },
     async start(G) {
       G.chars.zh.follow = 'p';
       await G.wait(.4);
@@ -570,6 +613,12 @@
       await G.say('郑和', '……老了，台阶走不动了。');
       G.toast('郑和走不了台阶——找另一条路');
     },
+    objective: G => { const W = G.world;
+      if (G.flags.leave) return G.triggered.ship ? '' : '独自回到船上'; if (G.triggered.stele) return '';
+      if (G.flags.upTop) return W.groups.draw.state === 0 ? '转动吊桥绞盘，放下吊桥' : '陪郑和走到碑亭前';
+      if (G.flags.onLift) return '上台阶去转绞盘，把郑和升上来';
+      return '郑和走不了台阶——上去转绞盘，把升降台降下来接他'; },
+    goal: G => G.flags.leave ? ['-1,0,2'] : (G.flags.upTop && G.world.groups.draw.state !== 0 && !G.triggered.stele) ? ['11,3,1'] : [],
     update(G) {
       const W = G.world; const zh = G.chars.zh;
       // 升降台降到底、郑和在滩上 → 他自己走上来
@@ -582,17 +631,17 @@
     triggers: [
       { id: 'stele', at: ['11,3,0', '11,3,1', '11,3,2'], when: G => G.flags.upTop, run: async G => {
         const zh = G.chars.zh; zh.follow = null;
-        await G.walk('p', '11,3,2'); await G.walk('zh', '12,3,1');
+        await G.walk('p', '11,3,2'); await G.walk('zh', '11,3,1');
         zh.face = 1;
         await G.camTo({ x: 12.6, y: 4.4, z: 1, zoom: 10.5 }, 1.8);
-        await G.say('郑和', '「其国去中国十万余里，民物咸若，熙皞同风，刻石于兹，永示万世。」');
+        await G.say('郑和', '碑上刻着：这里离中国十万多里，可人情风俗是相通的。刻在石头上，让后人永远记得。');
         await G.say('郑和', '我父亲叫马哈只。「哈只」，就是走到过天方的人。');
         const t0 = G.t; G.until(G => { G.ghost = Math.min(1, (G.t - t0) / 2); return G.ghost >= 1; });
         await G.say('郑和', '小时候在滇池边，他说：天方在西洋的西边，比海还远。');
         await G.say('马哈只', '和儿，路远，慢慢走。');
         await G.say('郑和', '父亲……儿子走到古里了。再往西，走不动了。');
         await G.say('马欢', '大人，古里有船去天方。洪公选了通事七人，我也在里面。');
-        await G.say('郑和', '好。替我去看看——父亲走过的路。画一幅天堂图，带回来。');
+        await G.say('郑和', '好。替我去看看父亲走过的路。把天方画下来，带回来。');
         G.flags.depart = G.t;
         const t1 = G.t; await G.until(G => { G.ghost = Math.max(0, 1 - (G.t - t1) / 2.5); return G.ghost <= 0; });
         await G.say('', '马欢等七人附古里船西去，往回一年，「画天堂图真本回京」。');
@@ -628,8 +677,8 @@
       base: mat('#f3efe4', '#d9d2c0', '#b8ae96', { line: 'brick' }),
     },
     fog: { c: '#1d2638', top: 1, range: 3, max: .88 },
-    cam: { x: 6.4, y: 2.4, z: 3.4, zoom: 21 },
-    titleCam: { x: 5.6, y: 5.2, z: 7.6, zoom: 17, sy: .55 },
+    cam: { x: 7.2, y: 2.6, z: 1.6, zoom: 21.5 },
+    titleCam: { x: 11, y: 5.4, z: 1, zoom: 15.5, sy: .55 },
     music: { tempo: 1.7, density: .55 },
     vig: '#05070c', vigA: .55, paper: .14, fadeC: '#0e1420', amb: .2,
     build(W, G) {
@@ -649,21 +698,23 @@
       rot('r3', [8, 0], [[-1, 0], [0, 1]], 1);
       W.box(8, 8, -1, 0, 0, 0, { mat: 'pier', walk: false });
       W.box(8, 8, -1, 1, 2, 3, { mat: 'pier' });
-      // 塔下平台
+      // 塔下平台；琉璃塔立在右后方自己的台基上，不再挡住人和路
       W.box(7, 11, -1, 1, 4, 7, { mat: 'base' });
-      W.prop({ kind: 'pagoda', at: [10, 2, 6], n: 9, w: 2.1, lh: .72, body: '#f4f1e8', rc: '#3f7f6f', taper: .9, door: '#e1b84a', lamps: true, lit: () => G.lamps, depthBias: -1, alpha: () => G.towerA === undefined ? 1 : G.towerA });
-      // 灯
-      const lamp = (x, z, gid, i) => W.prop({ kind: 'lantern', group: gid, at: [x + .5, 2.5, z + .5], on: () => G.lit[i], depthBias: .5 });
+      W.box(11, 13, -1, 0, -3, -1, { mat: 'base', walk: false });
+      W.prop({ kind: 'pagoda', at: [12.5, 1, -1.5], n: 9, w: 2, lh: .66, body: '#f4f1e8', rc: '#3f7f6f', taper: .9, door: '#e1b84a', lamps: true, lit: () => G.lamps, depthBias: -1 });
+      // 转台走过即「点亮」：中心琉璃砖自己发光（不再挂灯笼）
       G.lit = {};
-      lamp(3, 4, 'r1', 1); lamp(3, 0, 'r2', 2); lamp(8, 0, 'r3', 3);
-      for (const [x, z] of [[0, 3], [1, 5]]) W.prop({ kind: 'lantern', at: [x + .5, 2.6, z + .5], on: () => true });
+      for (const [gid, i, x, z] of [['r1', 1, 3, 4], ['r2', 2, 3, 0], ['r3', 3, 8, 0]]) W.prop({ kind: 'custom', group: gid, at: [x + .5, 2, z + .5], depthBias: .2, draw: (T, N, W2, t) => { if (!G.lit[i]) return; const c = Draw.pt(T, [x + .5, 2.01, z + .5]); const k = Cam.s; A.glow(c[0], c[1], k * 1.1, '#ffd98a', .55 + .1 * Math.sin(t * 2 + i)); const q = [[x + .2, 2.01, z + .2], [x + .8, 2.01, z + .2], [x + .8, 2.01, z + .8], [x + .2, 2.01, z + .8]].map(p => Draw.pt(T, p)); poly(q, null, css('#fff0b8', .9), Math.max(1.5, k * .04)); } });
       W.prop({ kind: 'tree', at: [7.2, 2, 7.6], s: 1.2 }); W.prop({ kind: 'tree', at: [11.6, 2, 4.4], s: 1 });
       for (const id of ['r1', 'r2', 'r3']) hid(W, { hid: id, kind: 'wheel', group: id, at: [({ r1: 3, r2: 3, r3: 8 })[id] + .5, 2, ({ r1: 4, r2: 0, r3: 0 })[id] + .5], near: G => groupNodes(W, id), far: '须站上转台', spin: () => W.groups[id].pos * 1.6, noGlow: true, use: G => W.setGroup(id, W.groups[id].state + 1, .9) });
     },
     chars: [
       { id: 'p', kind: 'awang', at: '1,1,4' },
-      { id: 'lin', kind: 'linbo', at: '9,1,5', face: -1 },
+      { id: 'lin', kind: 'linbo', at: '9,1,5', face: -1, extra: { carry: '#e8dcc0' } },
     ],
+    lotus: true,
+    objective: G => G.triggered.end ? '' : `站上转台、轻触转轮，接出通往塔下的路（已点亮 ${Object.keys(G.lit || {}).length}/3）`,
+    goal: G => ['8,1,5'],
     bg(ctx, w, h, t, G) {
       A.sky(w, h, [[0, '#0f1626'], [.55, '#23304a'], [1, '#2e3a50']]);
       A.stars(w, h, 160, 8, t, '#f4e6b8', .55);
@@ -678,11 +729,10 @@
       await G.wait(.4);
       await G.say('', '宣德八年七月，船队回到南京。琉璃塔已经落成。');
       await G.say('', '塔下有人提着灯等着。是林伯。');
-      G.toast('站上转台，接出一条路');
+      G.toast('阿望走过的地方，会开出莲花');
     },
     update(G, dt) {
       const W = G.world; const pn = G.chars.p.node;
-      { const near = pn && pn.b.x >= 7 && pn.b.z >= 2; const tg = (near || G.lamps > 0 || document.getElementById('title').classList.contains('on')) ? 1 : .3; G.towerA = G.towerA === undefined ? tg : G.towerA + (tg - G.towerA) * Math.min(1, (dt || .016) * 2); }
       if (pn && pn.b.group && /^r\d$/.test(pn.b.group)) { const i = +pn.b.group[1]; if (!G.lit[i]) { G.lit[i] = 1; AUD.SFX.light(); } }
     },
     triggers: [
@@ -692,9 +742,9 @@
         await G.say('林伯', '回来了。');
         await G.say('林伯', '郑公不在了。往后，不知还有没有宝船下西洋。');
         await G.say('林伯', '这卷《针经图式》，我拿了一辈子。现在交给你。你是火长了。');
-        G.chars.p.extra = { carry: '#e8dcc0' };
+        G.chars.lin.extra = null; G.chars.p.extra = { carry: '#e8dcc0' }; AUD.SFX.page();
         await G.say('阿望', '星斗高低，度量远近……林伯，我都记得。');
-        await G.camTo({ x: 9.6, y: 6.4, z: 5.4, zoom: 17, sy: .58 }, 2.4);
+        await G.camTo({ x: 10.2, y: 4.6, z: 2, zoom: 17, sy: .56 }, 2.4);
         for (let i = 1; i <= 9; i++) { G.lamps = i; AUD.SFX.light(); await G.wait(.45); }
         await G.say('', '九层塔灯，一层一层亮起来。江上的船，远远就看得见。');
         await G.wait(1); G.complete();

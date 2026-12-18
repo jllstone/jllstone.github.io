@@ -88,10 +88,10 @@ const LEVELS = [];
       W.prop({ kind: 'tree', at: [-0.5, 2, 0.4], s: 1.1 });
       W.prop({ kind: 'tree', at: [0.3, 2, 4.6], s: .9, style: 'willow' });
       // 闸
-      const one = hid(W, { hid: 'gate1', kind: 'lever', at: [1.5, 2, 0.5], solid: [[1, 2, 0]], near: ['1,1,1', '0,1,0'], label: '一闸', val: () => G.lv >= 1 ? 1 : 0,
+      const one = hid(W, { hid: 'gate1', kind: 'lever', at: [1.5, 2, 0.5], solid: [[1, 2, 0]], near: ['1,1,1', '0,1,0'], label: '一闸', state: () => G.lv >= 1 ? '已开' : '引江水', val: () => G.lv >= 1 ? 1 : 0,
         active: () => G.lv <= 1, hint: '下游已满，一闸无用',
         use: (G) => setLv(G, G.lv === 0 ? 1 : 0) });
-      const two = hid(W, { hid: 'gate2', kind: 'lever', at: [4.5, 4, 0.5], solid: [[4, 4, 0]], near: ['5,3,0'], label: '二闸', val: () => G.lv >= 2 ? 1 : 0,
+      const two = hid(W, { hid: 'gate2', kind: 'lever', at: [4.5, 4, 0.5], solid: [[4, 4, 0]], near: ['5,3,0'], label: '二闸', state: () => G.lv >= 2 ? '已开' : (G.lv >= 1 ? '可开' : '先开一闸'), val: () => G.lv >= 2 ? 1 : 0,
         active: () => G.lv >= 1, hint: '一闸未开，二闸引不进水', use: (G) => setLv(G, G.lv === 2 ? 1 : 2) });
       function setLv(G, v) {
         G.lv = v; AUD.SFX.water();
@@ -107,11 +107,12 @@ const LEVELS = [];
       { id: 'v1', kind: 'villager', at: '-1,1,0', face: 1, blocker: false },
     ],
     bg: bgDawn,
+    fg(ctx, w, h, t) { A.motes(w, h, t, '#f4c87a', 16, 3, true); },
     async start(G) {
       await G.wait(.6);
       await G.say('', '永乐三年夏，南京龙江宝船厂。作塘里的宝船已经造好，只等引水出坞。');
       await G.say('林伯', '阿望，去把一闸拉开。水来了，船才浮得起来。');
-      G.toast('轻触地面行走 · 轻触机关拉动');
+      G.toast('轻触地面行走 · 轻触带光环的机关');
     },
     triggers: [
       { id: 'pier', at: ['4,1,2', '4,1,3'], run: async G => { await G.say('林伯', '再往上走，二闸在墩顶。'); } },
@@ -123,10 +124,10 @@ const LEVELS = [];
           await G.camTo({ x: 7.2, y: 3.4, z: -0.6, zoom: 10 }, 1.6);
           await G.say('', '水满作塘。宝船浮起，船台与龙江关楼齐平。');
           await G.walk('zh', '7,3,-1');
-          await G.say('永乐帝', '西洋诸番，远隔重溟。朕命尔统领舟师，往开读赏赐，宣示德意。');
+          await G.say('永乐帝', '西洋诸国，隔着万里大海。朕命你统领船队，带着诏书和礼物去，把大明的善意说给他们听。');
           G.chars.zh.face = 1;
           await G.say('郑和', '臣，领命。');
-          await G.say('', '君以国事相托，臣以一身相许。');
+          await G.say('', '君把国事托付给臣，臣把一生交给这片海。');
           await G.walk('zh', '7,3,2');
           await G.camTo({ x: 5.2, y: 1.6, z: 0.6, zoom: 18 }, 1.2);
           await G.say('郑和', '阿望，上船。先去长乐，等风。');
@@ -135,6 +136,8 @@ const LEVELS = [];
       }
     },
     triggersAfter: true,
+    objective: G => G.flags.board ? '登上宝船船头，启航' : G.lv === 0 ? '拉开一闸，引江水入作塘' : G.lv === 1 ? '登上闸墩，拉开二闸' : '',
+    goal: G => G.flags.board ? ['9,3,1', '9,3,2'] : G.lv === 1 && !G.flags.met ? ['5,3,0'] : [],
     solution: [['h', 'gate1'], ['n', '4,1,2'], ['n', '5,3,0'], ['h', 'gate2'], ['until', G => G.flags.board], ['n', '9,3,1']],
   });
   // 序章结束：登上船头

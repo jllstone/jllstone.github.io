@@ -165,14 +165,25 @@
     ctx.lineCap = 'butt';
   };
   // 亭/殿：柱 + 额枋 + 屋顶
-  P.hall = (p, T, N, W) => {
+  // 殿/亭拆成「墙 · 各柱 · 檐顶」分别排序，亭内的碑与人不再前后错乱
+  const hallCols = p => { const [x0, z0, x1, z1] = p.rect; return p.cols || [[x0 + .12, z0 + .12], [x1 - .12, z0 + .12], [x1 - .12, z1 - .12], [x0 + .12, z1 - .12]]; };
+  function hallParts(p) {
+    const [x0, z0, x1, z1] = p.rect, y = p.y, h = p.h || 1.1, b = p.depthBias || 0, out = [];
+    if (p.wall) out.push({ k: 'wall', d: (x0 + x1) / 2 + (z0 + z1) / 2 + y + h / 2 + b });
+    hallCols(p).forEach((c, i) => out.push({ k: 'col', i, d: c[0] + c[1] + y + h / 2 + (p.wall ? b + .3 : 0) }));
+    out.push({ k: 'roof', d: (x0 + x1) / 2 + (z0 + z1) / 2 + y + h + 1.2 + (p.wall ? b : 0) });
+    return out;
+  }
+  P.hall = (p, T, N, W, t, part) => {
     const [x0, z0, x1, z1] = p.rect, y = p.y, h = p.h || 1.1;
-    const cols = p.cols || [[x0 + .12, z0 + .12], [x1 - .12, z0 + .12], [x1 - .12, z1 - .12], [x0 + .12, z1 - .12]];
-    if (p.wall) box(p, T, N, W, x0 + .14, y, z0 + .14, x1 - .14, y + h * .92, z1 - .14, M(p.wall));
-    for (const c of cols) P.pillar({ at: [c[0], y, c[1]], h, c: p.pc || '#b23a2a', w: .12 }, T, N, W);
-    box(p, T, N, W, x0, y + h - .14, z0, x1, y + h, z1, M(p.beam || '#2c5b55'));
-    P.roof({ rect: [x0, z0, x1, z1], y: y + h, h: p.rh || .7, c: p.rc, ov: p.ov, ridge: p.ridge }, T, N, W);
-    if (p.roof2) P.roof({ rect: [x0 + .25, z0 + .25, x1 - .25, z1 - .25], y: y + h + (p.rh || .7) * .75, h: (p.rh || .7) * .8, c: p.rc, ov: .1, ridge: p.ridge }, T, N, W);
+    const k = part ? part.k : 'all';
+    if (p.wall && (k === 'wall' || k === 'all')) box(p, T, N, W, x0 + .14, y, z0 + .14, x1 - .14, y + h * .92, z1 - .14, M(p.wall));
+    if (k === 'col' || k === 'all') hallCols(p).forEach((c, i) => { if (k === 'all' || i === part.i) P.pillar({ at: [c[0], y, c[1]], h, c: p.pc || '#b23a2a', w: .12 }, T, N, W); });
+    if (k === 'roof' || k === 'all') {
+      box(p, T, N, W, x0, y + h - .14, z0, x1, y + h, z1, M(p.beam || '#2c5b55'));
+      P.roof({ rect: [x0, z0, x1, z1], y: y + h, h: p.rh || .7, c: p.rc, ov: p.ov, ridge: p.ridge }, T, N, W);
+      if (p.roof2) P.roof({ rect: [x0 + .25, z0 + .25, x1 - .25, z1 - .25], y: y + h + (p.rh || .7) * .75, h: (p.rh || .7) * .8, c: p.rc, ov: .1, ridge: p.ridge }, T, N, W);
+    }
   };
   // 楼阁宝塔：逐层收分
   P.pagoda = (p, T, N, W) => {
@@ -180,7 +191,13 @@
     let yy = y;
     for (let i = 0; i < n; i++) {
       box(p, T, N, W, x - w / 2, yy, z - w / 2, x + w / 2, yy + lh, z + w / 2, M(p.body || '#efe6d2'));
-      if (p.door) { const s = Draw.pt(T, [x + w / 2 + .001, yy + lh * .45, z]); const on = !p.lit || i < p.lit(); if (p.lit && on) glow(s[0] + Cam.s * .07, s[1], Cam.s * .9, '#ffcf6e', .55); ctx.fillStyle = css(p.lit ? (on ? '#fff0b8' : '#5c6a64') : p.door); ctx.beginPath(); ctx.ellipse(s[0] + Cam.s * .07, s[1] + Cam.s * .02, Cam.s * w * .1, Cam.s * lh * .25, 0, 0, TAU); ctx.fill(); }
+      if (p.door) { const on = !p.lit || i < p.lit(); // 两个可见立面各开一窗（拱形），点亮时透出暖光
+        for (const f of [[w / 2 + .001, 0], [0, w / 2 + .001]]) {
+          const c0 = [x + f[0], yy + lh * .42, z + f[1]], ax = f[0] ? [0, 0, 1] : [1, 0, 0], ww = w * .17, hh = lh * .3;
+          const q = [[-ww, -hh], [ww, -hh], [ww, hh * .35], [ww * .55, hh * .85], [0, hh], [-ww * .55, hh * .85], [-ww, hh * .35]].map(([u, v]) => Draw.pt(T, [c0[0] + ax[0] * u, c0[1] + v, c0[2] + ax[2] * u]));
+          const m = Draw.pt(T, c0); if (p.lit && on) glow(m[0], m[1], Cam.s * .8, '#ffcf6e', .5);
+          poly(q, css(p.lit ? (on ? '#fff0b8' : '#55625d') : p.door), css('#7a6a4a', .5), Math.max(.6, Cam.s * .012));
+        } }
       P.roof({ rect: [x - w / 2, z - w / 2, x + w / 2, z + w / 2], y: yy + lh, h: .22, ov: .16, up: .06, c: p.rc || '#3a6b5e' }, T, N, W);
       yy += lh + .12; w *= p.taper || .86;
     }
@@ -199,13 +216,18 @@
     ctx.strokeStyle = css('#4a3424'); ctx.lineWidth = Math.max(2, Cam.s * .07); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
     const furl = p.furl ? p.furl() : 0; const sh = (h - .5) * (1 - furl * .8);
     const ca = Math.cos(ang), sa = Math.sin(ang), bulge = p.wind ? p.wind() : 0;
-    const P2 = (u, v) => { const off = (u - .3) * sw; const bl = Math.sin(v * Math.PI) * bulge * .25 * Math.sin(u * Math.PI); return [x + off * ca - bl * sa, y + h - .15 - v * sh, z + off * sa + bl * ca]; };
-    const rows = 7; const col = rgb(p.c || '#c8553d');
-    for (let i = 0; i < rows; i++) {
-      const v0 = i / rows, v1 = (i + 1) / rows; const pts = [P2(0, v0), P2(1, v0 * .9), P2(1, v1 * .9), P2(0, v1)];
-      const sp = pts.map(q => Draw.pt(T, q));
-      ctx.fillStyle = css(shade(col, .85 + .15 * ((i % 2)))); poly(sp, css(shade(col, .86 + .14 * Math.abs(ca)) ), css('#3b2a1e', .6), Math.max(.8, Cam.s * .02));
-    }
+    // 中式硬帆：前缘贴桅、后缘外弧如扇，顶桁上扬，竹篾撑条分格
+    const P2 = (u, v) => { const off = (u - .22) * sw; const bl = Math.sin(v * Math.PI) * bulge * .25 * Math.sin(u * Math.PI); return [x + off * ca - bl * sa, y + h - .15 - v * sh + u * (1 - v) * .38, z + off * sa + bl * ca]; };
+    const edge = v => 1 + .16 * Math.sin(v * Math.PI) - .08 * (1 - v); // 后缘外凸
+    const col = rgb(p.c || '#c8553d'), lit = .86 + .14 * Math.abs(ca), n = 24;
+    const out = []; for (let i = 0; i <= n; i++) out.push(P2(0, i / n)); for (let i = n; i >= 0; i--) out.push(P2(edge(i / n), i / n));
+    const sp = out.map(q => Draw.pt(T, q));
+    const gt = Draw.pt(T, P2(.5, 0)), gb = Draw.pt(T, P2(.5, 1)); const gr = ctx.createLinearGradient(gt[0], gt[1], gb[0], gb[1]);
+    gr.addColorStop(0, css(shade(col, lit * 1.06))); gr.addColorStop(1, css(shade(col, lit * .82)));
+    poly(sp, gr, css(shade(col, .55), .8), Math.max(.8, Cam.s * .02));
+    ctx.strokeStyle = css('#3b2a1e', .55); ctx.lineWidth = Math.max(.8, Cam.s * .022);
+    for (let i = 1; i < 7; i++) { const v = i / 7; const a2 = Draw.pt(T, P2(0, v)), b2 = Draw.pt(T, P2(edge(v), v)); ctx.beginPath(); ctx.moveTo(a2[0], a2[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke(); }
+
     if (p.lamp && p.lamp()) { glow(b[0], b[1], Cam.s * 1.4, '#ffe6a0', .9); disc(b[0], b[1], Cam.s * .09, '#fff6d8'); }
     if (p.flag) { ctx.fillStyle = css('#b8452f'); const w = Math.sin(t * 3) * Cam.s * .06; ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.quadraticCurveTo(b[0] + Cam.s * .25, b[1] + w, b[0] + Cam.s * .5, b[1] + Cam.s * .05 + w); ctx.lineTo(b[0], b[1] + Cam.s * .18); ctx.fill(); }
   };
@@ -247,10 +269,10 @@
     }
   };
   // 可交互机关
-  P.handle = (p, T, N, W, t) => {
+  P.handle = (p, T, N, W, t, xray) => {
     const s = Draw.pt(T, p.at); p._sp = s; const k = Cam.s;
-    const act = p.active ? p.active() : true; const hl = act ? .5 + .5 * Math.sin(t * 3) : 0;
-    if (act && !p.noGlow) { ctx.strokeStyle = css('#f6e3a8', .35 + .35 * hl); ctx.lineWidth = k * .04; ctx.beginPath(); ctx.arc(s[0], s[1] - k * .25, k * (.42 + .05 * hl), 0, TAU); ctx.stroke(); }
+    const st = window.G && G.handleState ? G.handleState(p) : 1;
+    if (st === 2 && !xray) glow(s[0], s[1] - k * .3, k * (.85 + .08 * Math.sin(t * 4)), '#ffd98a', .55); // 就在手边：机关本身点亮
     const kind = p.kind;
     if (kind === 'wheel') { // 绞盘/舵轮
       const a = (p.spin ? p.spin() : 0);
@@ -294,8 +316,47 @@
       ctx.strokeStyle = css('#6b4a2a'); ctx.lineWidth = k * .015; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(s[0] + i * k * .05, s[1] - k * .2); ctx.lineTo(s[0] + i * k * .05, s[1] - k * .45); ctx.stroke(); }
       if (on) { ctx.strokeStyle = css('#ddd6c8', .5); ctx.lineWidth = k * .02; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(s[0] + i * k * .05, s[1] - k * .45); for (let j = 1; j < 10; j++) ctx.lineTo(s[0] + i * k * .05 + Math.sin(t * 2 + j * .7 + i) * k * .06, s[1] - k * .45 - j * k * .08); ctx.stroke(); } }
     }
-    if (p.label && act) { ctx.font = `${Math.round(k * .22)}px "STKaiti","Kaiti SC","KaiTi",serif`; ctx.fillStyle = css('#3b2f25', .8); ctx.textAlign = 'center'; ctx.fillText(p.label, s[0], s[1] + k * .3); }
   };
+  // 统一的机关标识：朱砂金环（可用时呼吸）+ 下方标签牌「名 · 状态」
+  function badge(p, t, st) {
+    if (!p._sp) return; const s = p._sp, k = Cam.s, cy = s[1] - k * .3;
+    if (st > 0) {
+      const hl = .5 + .5 * Math.sin(t * 3.2), r = k * (.5 + .06 * hl);
+      ctx.save(); ctx.lineWidth = Math.max(2, k * .05); ctx.strokeStyle = css('#b8452f', .45 + .35 * hl); ctx.beginPath(); ctx.arc(s[0], cy, r, 0, TAU); ctx.stroke();
+      ctx.lineWidth = Math.max(1, k * .02); ctx.strokeStyle = css('#ffe9b0', .55 + .4 * hl); ctx.beginPath(); ctx.arc(s[0], cy, r + k * .07, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    const txt = (p.label || '') + (p.state ? ' · ' + p.state() : ''); if (!txt) return;
+    const fs = Math.max(11 * (Cam.dpr || 1), Math.round(k * .2)); ctx.save(); ctx.font = `${fs}px "STKaiti","Kaiti SC","KaiTi",serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(txt).width + fs * 1.1, th = fs * 1.6, bx = s[0] - tw / 2, by = s[1] + k * .32;
+    ctx.globalAlpha = st > 0 ? 1 : .55; ctx.fillStyle = 'rgba(32,26,22,.78)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, tw, th, th / 2); else ctx.rect(bx, by, tw, th); ctx.fill();
+    if (st > 0) { ctx.strokeStyle = css('#e1b84a', .9); ctx.lineWidth = Math.max(1, fs * .08); ctx.stroke(); }
+    ctx.fillStyle = st > 0 ? '#f6ead0' : '#bdb3a2'; ctx.fillText(txt, s[0], by + th / 2 + fs * .04); ctx.restore();
+  }
+  // 目标格：金色莲纹光环 + 一束淡光（被挡住也看得见）
+  function goalRing(q, t) {
+    const c = proj(q[0], q[1], q[2]), k = Cam.s, hl = .5 + .5 * Math.sin(t * 2.6);
+    ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(1, .5);
+    glow(0, 0, k * .75, '#ffd98a', .35 + .2 * hl);
+    ctx.fillStyle = css('#f3d27a', .55 + .25 * hl);
+    for (let i = 0; i < 8; i++) { ctx.save(); ctx.rotate(i * Math.PI / 4 + t * .2); ctx.beginPath(); ctx.ellipse(0, -k * .3, k * .07, k * .16, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+    ctx.strokeStyle = css('#b8452f', .7); ctx.lineWidth = Math.max(1.5, k * .035); ctx.beginPath(); ctx.arc(0, 0, k * (.42 + .04 * hl), 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+  function goalBeam(q, t) {
+    const a = proj(q[0], q[1], q[2]), b = proj(q[0], q[1] + 3.2, q[2]), k = Cam.s, hl = .5 + .5 * Math.sin(t * 2.6);
+    const g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]); g.addColorStop(0, css('#ffe2a0', .32 + .12 * hl)); g.addColorStop(1, css('#ffe2a0', 0));
+    ctx.fillStyle = g; ctx.fillRect(a[0] - k * .16, b[1], k * .32, a[1] - b[1]);
+  }
+  // 步步生莲 / 站位提示
+  function lotus(q, f, kind) {
+    const c = proj(q[0], q[1], q[2]), k = Cam.s; const a = f < .15 ? f / .15 : 1 - (f - .15) / .85;
+    ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(1, .5); ctx.globalAlpha = Math.max(0, a);
+    if (kind === 'hint') { ctx.strokeStyle = '#b8452f'; ctx.lineWidth = Math.max(2, k * .05); ctx.beginPath(); ctx.arc(0, 0, k * (.25 + .2 * f), 0, TAU); ctx.stroke(); ctx.restore(); return; }
+    const r = k * (.18 + .2 * Math.min(1, f * 3));
+    glow(0, 0, r * 2, '#ffd98a', .5);
+    for (let i = 0; i < 8; i++) { ctx.save(); ctx.rotate(i * Math.PI / 4); ctx.fillStyle = i % 2 ? '#f6d9a0' : '#f2c0b8'; ctx.beginPath(); ctx.ellipse(0, -r * .6, r * .22, r * .55, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+    ctx.fillStyle = '#e1b84a'; ctx.beginPath(); ctx.arc(0, 0, r * .25, 0, TAU); ctx.fill(); ctx.restore();
+  }
   P.star = (p, T, N, W, t) => {
     const s = Draw.pt(T, p.at); const k = Cam.s; const a = p.on ? (p.on() ? 1 : .35) : 1;
     glow(s[0], s[1], k * (p.r || 1.2) * (1 + .08 * Math.sin(t * 2)), p.c || '#ffe8a8', .8 * a);
@@ -308,7 +369,7 @@
     ctx.strokeStyle = css('#4a3424'); ctx.lineWidth = k * .04; ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[0], s[1] - k * h); ctx.stroke();
     const w = Math.sin(t * 4) * k * .05;
     ctx.fillStyle = css(p.c || '#b8452f'); ctx.beginPath(); ctx.moveTo(s[0], s[1] - k * h); ctx.quadraticCurveTo(s[0] + dir * k * .3, s[1] - k * h + w, s[0] + dir * k * .6, s[1] - k * (h - .08) + w); ctx.lineTo(s[0] + dir * k * .55, s[1] - k * (h - .3) + w); ctx.quadraticCurveTo(s[0] + dir * k * .3, s[1] - k * (h - .26) - w, s[0], s[1] - k * (h - .3)); ctx.fill();
-    if (p.text) { ctx.fillStyle = css('#f3e6c4'); ctx.font = `${Math.round(k * .2)}px "STKaiti","Kaiti SC",serif`; ctx.textAlign = 'center'; ctx.fillText(p.text, s[0] + dir * k * .27, s[1] - k * (h - .2)); }
+    if (p.text) { ctx.save(); ctx.fillStyle = css('#f3e6c4'); ctx.font = `${Math.round(k * .17)}px "STKaiti","Kaiti SC",serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const tx = s[0] + dir * k * .29, ty = s[1] - k * (h - .15) + w * .55; ctx.translate(tx, ty); ctx.rotate(w / k * .6); ctx.fillText(p.text, 0, 0); ctx.restore(); }
   };
   P.stupa = (p, T, N, W) => { // 锡兰白塔
     const [x, y, z] = p.at, r = p.r || .7;
@@ -365,12 +426,13 @@
     villager: { robe: '#b98a5a', trim: '#7a5a3a', pants: '#5a4a3a', hat: 'wrap', hatc: '#d8c8a8', h: .95 },
     child: { robe: '#d9604a', trim: '#8a3a2a', pants: '#3a3a3a', hat: 'tuft', h: .7 },
   };
-  function drawChar(kind, x, y, face, bob, alpha, scale, t, extra) {
-    const c = CH[kind] || CH.awang; const k = Cam.s * .62 * (c.h || 1) * (scale || 1);
+  const CHAR_K = .8; // 人物相对方块的比例（原 .62，试玩反馈「人物太小」）
+  function drawChar(kind, x, y, face, bob, alpha, scale, t, extra, xray) {
+    const c = CH[kind] || CH.awang; const k = Cam.s * CHAR_K * (c.h || 1) * (scale || 1);
     const by = Math.abs(Math.sin(bob)) * k * .06; y -= by;
-    ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha; ctx.translate(x, y); ctx.scale(face < 0 ? -1 : 1, 1);
+    ctx.save(); ctx.globalAlpha *= alpha === undefined ? 1 : alpha; ctx.translate(x, y); ctx.scale(face < 0 ? -1 : 1, 1);
     // 影子
-    ctx.fillStyle = 'rgba(30,25,20,.18)'; ctx.beginPath(); ctx.ellipse(0, by, k * .32, k * .1, 0, 0, TAU); ctx.fill();
+    if (!xray) { ctx.fillStyle = 'rgba(30,25,20,.18)'; ctx.beginPath(); ctx.ellipse(0, by, k * .32, k * .1, 0, 0, TAU); ctx.fill(); }
     if (c.ghost) { ctx.shadowColor = '#fff6dc'; ctx.shadowBlur = k * .6; }
     const leg = Math.sin(bob) * k * .06;
     // 腿
@@ -416,5 +478,5 @@
     ctx.restore();
   }
 
-  window.ART = { grain, ctx: () => ctx, bgShip, setCtx, rng, drawPaper, vignette, sky, disc, mountains, mist, sea, cloud, stars, birds, rain, motes, glow, P, CH, drawChar, M };
+  window.ART = { charK: CHAR_K, hallParts, badge, goalRing, goalBeam, lotus, grain, ctx: () => ctx, bgShip, setCtx, rng, drawPaper, vignette, sky, disc, mountains, mist, sea, cloud, stars, birds, rain, motes, glow, P, CH, drawChar, M };
 })();
