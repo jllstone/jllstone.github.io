@@ -7,26 +7,35 @@
   ENG.setCtx(ctx); ART.setCtx(ctx);
   let VW = 0, VH = 0, DPR = 1;
   const PV = /pv=1/.test(location.search);
+  const TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
 
   const G = window.G = {
     world: null, level: null, li: -1, t: 0, lock: 0, chars: {}, player: null, ripple: null, demo: false,
     camT: null, cam: { x: 0, y: 0, z: 0, zoom: 12 }, camFrom: null, fade: 0, fadeTo: 0, flags: {}, done: false,
-    speedMul: 1,
+    speedMul: 1, touch: TOUCH, lowQ: TOUCH && !PV, dprCap: PV ? 1 : 2,
+    view: { dx: 0, dy: 0, k: 1 },
   };
 
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, PV ? 1 : 2);
+    DPR = Math.min(window.devicePixelRatio || 1, G.dprCap);
     VW = window.innerWidth; VH = window.innerHeight;
-    canvas.width = VW * DPR; canvas.height = VH * DPR; canvas.style.width = VW + 'px'; canvas.style.height = VH + 'px';
+    canvas.width = Math.round(VW * DPR); canvas.height = Math.round(VH * DPR); canvas.style.width = VW + 'px'; canvas.style.height = VH + 'px';
+    bgKey = ''; finKey = '';
+    document.body.classList.toggle('portrait', VW < VH);
+    if (G.onResize) G.onResize();
   }
+  let bgKey = '', finKey = '', bgT = 0;
+  const bgC = document.createElement('canvas'), bgX = bgC.getContext('2d');
+  const finC = document.createElement('canvas'), finX = finC.getContext('2d');
   window.addEventListener('resize', resize); resize();
 
   /* ---------- 相机 ---------- */
   function applyCam() {
-    const c = G.cam; const zoom = c.zoom * (VW / VH < 1 ? 1.75 : 1);
-    Cam.s = Math.min(VW, VH * 1.6) / zoom * DPR; Cam.cx = VW * DPR / 2; Cam.cy = VH * DPR * (c.sy || .52);
+    const c = G.cam, v = G.view; const zoom = c.zoom / v.k;
+    Cam.s = Math.min(VW, VH * 1.6) / zoom * DPR; Cam.cx = VW * DPR / 2 + v.dx * DPR; Cam.cy = VH * DPR * (VW < VH ? .5 : (c.sy || .52)) + v.dy * DPR;
     Cam.ox = (c.x - c.z) * ENG.C30; Cam.oy = (c.x + c.z) * .5 - c.y;
   }
+  G.defaultK = () => VW < VH ? 1.25 : 1;
   G.camTo = (target, dur) => new Promise(res => {
     if (!dur) { Object.assign(G.cam, target); res(); return; }
     G.camT = { from: Object.assign({}, G.cam), to: Object.assign({}, G.cam, target), t: 0, dur, res };
@@ -37,7 +46,7 @@
     G.li = i; const L = G.level = LEVELS[i];
     const W = G.world = new World({ mats: L.mats, fog: L.fog });
     G.flags = {}; G.chars = {}; G.done = false; G.lock = 0; G.ripple = null; G.handles = [];
-    G._waits = []; G._untils = []; G.camT = null; if (sayRes) { sayRes = null; sayEl.classList.remove('on'); }
+    G._waits = []; G._untils = []; G.camT = null; G.view = { dx: 0, dy: 0, k: G.defaultK() }; bgKey = ''; finKey = ''; if (sayRes) { sayRes = null; sayEl.classList.remove('on'); }
     L.build(W, G);
     W.rebuild();
     for (const c of (L.chars || [])) G.addChar(c.id, c.kind, c.at, c);
@@ -129,7 +138,7 @@
     const W = G.world; mx *= DPR; my *= DPR;
     // 机关
     for (const p of W.props) if (p.type === 'handle' && p._sp && (!p.active || p.active() || p.hint)) {
-      const d = Math.hypot(mx - p._sp[0], my - (p._sp[1] - Cam.s * .3)); if (d < Cam.s * .5) return { handle: p };
+      const d = Math.hypot(mx - p._sp[0], my - (p._sp[1] - Cam.s * .3)); if (d < Math.max(Cam.s * .5, (TOUCH ? 30 : 0) * DPR)) return { handle: p };
     }
     // 节点
     let best = null, bd = -1e9;
@@ -138,6 +147,10 @@
       const y = b.stair ? b.hy + .5 : b.hy + 1; const o = [b.hx, b.hz];
       const pts = [[o[0], y, o[1]], [o[0] + 1, y, o[1]], [o[0] + 1, y, o[1] + 1], [o[0], y, o[1] + 1]].map(q => { const w = T(q); return proj(w[0], w[1], w[2]); });
       if (inPoly(mx, my, pts)) { const c = T([o[0] + .5, y, o[1] + .5]); const d = c[0] + c[1] + c[2]; if (d > bd) { bd = d; best = n; } }
+    }
+    if (!best && TOUCH) { // 触屏容差：就近吸附到最近的可走格
+      let bd2 = Math.max(Cam.s * .7, 26 * DPR);
+      for (const n of W.nodes.values()) { const b = n.b; const g = b.group ? W.groups[b.group] : null; const y = b.stair ? b.hy + .5 : b.hy + 1; const c = g ? g.T([b.hx + .5, y, b.hz + .5]) : [b.hx + .5, y, b.hz + .5]; const q = proj(c[0], c[1], c[2]); const d = Math.hypot(mx - q[0], my - q[1]); if (d < bd2) { bd2 = d; best = n; } }
     }
     return best ? { node: best } : null;
   }
@@ -157,7 +170,35 @@
     if (p.moving) { p.path = path.slice(1); } else p.go(path);
     p.onArrive = null;
   };
-  canvas.addEventListener('pointerdown', e => { AUD.init(); G.clickAt(e.clientX, e.clientY); });
+  // 手势：轻点＝行走/操作；单指拖动＝平移；双指捏合＝缩放；滚轮＝缩放
+  const pts = new Map(); let gest = null;
+  const clampView = () => { const v = G.view; v.k = clamp(v.k, .7, 2.8); const lx = VW * .5 * v.k, ly = VH * .5 * v.k; v.dx = clamp(v.dx, -lx, lx); v.dy = clamp(v.dy, -ly, ly); };
+  const two = () => { const a = [...pts.values()]; return { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1, mx: (a[0].x + a[1].x) / 2, my: (a[0].y + a[1].y) / 2 }; };
+  canvas.addEventListener('pointerdown', e => {
+    AUD.init(); try { canvas.setPointerCapture(e.pointerId); } catch (_) { }
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) gest = { mode: 'tap', x0: e.clientX, y0: e.clientY, dx0: G.view.dx, dy0: G.view.dy };
+    else if (pts.size === 2) { const t = two(); gest = { mode: 'pinch', d0: t.d, k0: G.view.k, mx0: t.mx, my0: t.my, dx0: G.view.dx, dy0: G.view.dy }; }
+  });
+  canvas.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId); if (!p || !gest) return; p.x = e.clientX; p.y = e.clientY;
+    if (gest.mode === 'tap' && Math.hypot(p.x - gest.x0, p.y - gest.y0) > (TOUCH ? 12 : 6)) gest.mode = 'pan';
+    if (gest.mode === 'pan' && pts.size === 1) { G.view.dx = gest.dx0 + p.x - gest.x0; G.view.dy = gest.dy0 + p.y - gest.y0; clampView(); }
+    else if (gest.mode === 'pinch' && pts.size === 2) {
+      const t = two(); const k = clamp(gest.k0 * t.d / gest.d0, .7, 2.8); const r = k / gest.k0;
+      const cx = VW / 2, cy = VH * (VW < VH ? .5 : (G.cam.sy || .52));
+      G.view.k = k; G.view.dx = (gest.dx0 + cx - gest.mx0) * r - (cx - t.mx); G.view.dy = (gest.dy0 + cy - gest.my0) * r - (cy - t.my); clampView();
+    }
+  });
+  const up = e => {
+    if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId);
+    if (gest && gest.mode === 'tap' && pts.size === 0 && e.type === 'pointerup') G.clickAt(e.clientX, e.clientY);
+    if (pts.size === 0) gest = null; else if (gest && gest.mode === 'pinch') gest = { mode: 'done' };
+  };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); const k0 = G.view.k; const k = clamp(k0 * Math.exp(-e.deltaY * .0015), .7, 2.8), r = k / k0; const cx = VW / 2, cy = VH * (G.cam.sy || .52); G.view.k = k; G.view.dx = (G.view.dx + cx - e.clientX) * r - (cx - e.clientX); G.view.dy = (G.view.dy + cy - e.clientY) * r - (cy - e.clientY); clampView(); }, { passive: false });
+  canvas.addEventListener('dblclick', () => { G.view = { dx: 0, dy: 0, k: G.defaultK() }; });
+  ['click', 'touchend'].forEach(ev => document.addEventListener(ev, () => AUD.init(), { passive: true }));
   sayEl.addEventListener('pointerdown', e => { e.stopPropagation(); if (sayRes && !sayEl._full()) sayRes(); });
   // 调试 / PV：按节点键直接点击
   G.clickNode = key => { const n = G.world.nodes.get(key); if (!n) return false; const p = G.player; const block = new Set(Object.values(G.chars).filter(x => x !== p && x.blocker && x.visible).map(x => x.node)); const path = G.world.path(p.node, n, { block }); if (!path) return false; G.ripple = null; if (G.showTaps) G.tap = { w: G.world.nodeWorld(n.b), t: G.t }; p.go(path); return true; };
@@ -192,7 +233,11 @@
     if (Cam.shake > 0) { Cam.cx += (Math.random() - .5) * Cam.shake * DPR; Cam.cy += (Math.random() - .5) * Cam.shake * DPR; Cam.shake *= .9; if (Cam.shake < .2) Cam.shake = 0; }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!W) { ctx.fillStyle = '#efe8d8'; ctx.fillRect(0, 0, w, h); return; }
-    L.bg(ctx, w, h, G.t, G);
+    if (G.lowQ && !G.rec) { // 手机：背景按 ~12fps 缓存重绘
+      const key = w + 'x' + h + ':' + G.li; const now = performance.now();
+      if (key !== bgKey || now - bgT > 80) { if (bgC.width !== w || bgC.height !== h) { bgC.width = w; bgC.height = h; } ART.setCtx(bgX); bgX.setTransform(1, 0, 0, 1, 0, 0); L.bg(bgX, w, h, G.t, G); ART.setCtx(ctx); bgKey = key; bgT = now; }
+      ctx.drawImage(bgC, 0, 0);
+    } else L.bg(ctx, w, h, G.t, G);
     const items = [];
     for (const b of W.blocks) {
       if (b.hidden || b.invisible) continue;
@@ -225,8 +270,11 @@
       ctx.restore(); } }
     if (G.ripple) { const r = G.ripple, k = (G.t - r.t) / .6; if (k < 1) { ctx.strokeStyle = r.ok ? `rgba(255,248,225,${1 - k})` : `rgba(184,69,47,${1 - k})`; ctx.lineWidth = 2 * DPR; ctx.beginPath(); ctx.ellipse(r.x, r.y, (8 + 30 * k) * DPR, (4 + 15 * k) * DPR, 0, 0, TAU); ctx.stroke(); } }
     if (L.fg) L.fg(ctx, w, h, G.t, G);
-    ART.drawPaper(w, h, L.paper);
-    ART.vignette(w, h, L.vig || '#2a2018', L.vigA);
+    if (G.lowQ && !G.rec) { // 手机：纸纹 + 暗角合成一张，每帧只贴一次
+      const key = w + 'x' + h + ':' + G.li;
+      if (key !== finKey) { finC.width = w; finC.height = h; ART.setCtx(finX); finX.clearRect(0, 0, w, h); ART.vignette(w, h, L.vig || '#2a2018', L.vigA); ART.grain(w, h, L.paper); ART.setCtx(ctx); finKey = key; }
+      ctx.drawImage(finC, 0, 0);
+    } else { ART.drawPaper(w, h, L.paper); ART.vignette(w, h, L.vig || '#2a2018', L.vigA); }
     if (G.fade > 0) { ctx.fillStyle = css(L.fadeC || '#f1ead9', G.fade); ctx.fillRect(0, 0, w, h); }
   }
 
@@ -251,16 +299,18 @@
       }
     }
     if (G.level.update) G.level.update(G, dt);
+    if (G.camT) { const v = G.view, e = Math.min(1, dt * 3), k0 = G.defaultK(); v.dx += (0 - v.dx) * e; v.dy += (0 - v.dy) * e; v.k += (k0 - v.k) * e; }
     if (G.camT) { const c = G.camT; c.t += dt / c.dur; const k = ENG.ease(Math.min(1, c.t)); for (const key of ['x', 'y', 'z', 'zoom', 'sy']) if (c.to[key] !== undefined) G.cam[key] = lerp(c.from[key] === undefined ? c.to[key] : c.from[key], c.to[key], k); if (c.t >= 1) { G.camT = null; c.res(); } }
     if (G.fadeAnim) { const f = G.fadeAnim; f.t += dt / f.d; G.fade = lerp(f.from, f.to, Math.min(1, f.t)); if (f.t >= 1) { G.fadeAnim = null; f.res(); } }
     G._waits = G._waits.filter(w => { if (G.t >= w.until) { w.res(); return false; } return true; });
     G._untils = G._untils.filter(u => { if (u.fn(G)) { u.res(); return false; } return true; });
   }
   G.step = step; G.render = render;
-  let last = performance.now();
+  let last = performance.now(); const perf = { n: 0, t: 0, last: performance.now() };
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (!G.manual) { step(dt); render(); }
+    if (G.lowQ && !G.manual) { perf.n++; perf.t += now - perf.last; perf.last = now; if (perf.t > 2500) { const fps = perf.n / perf.t * 1000; if (fps < 40 && G.dprCap > 1.25 && devicePixelRatio > 1.25) { G.dprCap = Math.max(1.25, Math.min(G.dprCap, devicePixelRatio) - .25); resize(); } perf.n = 0; perf.t = 0; } } else perf.last = now;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -294,6 +344,7 @@
     await G.showCard(L);
     G.fadeIn(1.2);
     if (L.start) await G.lockIn(() => L.start(G));
+    if (TOUCH && !G._gHint) { G._gHint = 1; setTimeout(() => G.toast('轻点行走 · 拖动平移 · 双指缩放'), 2600); }
   };
   G.complete = async function () {
     if (G.done) return; G.done = true;
@@ -315,11 +366,18 @@
     LEVELS.forEach((L, i) => {
       const d = document.createElement('div'); d.className = 'mi' + (s[L.id] ? ' done' : '');
       d.innerHTML = `<b>卷${L.no}</b><span>${L.title}</span><i>${L.sub}</i><em>${L.relation || ''}</em>`;
-      d.onclick = () => { AUD.init(); m.classList.remove('on'); G.play(i); }; list.appendChild(d);
+      d.onclick = () => { AUD.init(); G.goLandscape(); m.classList.remove('on'); G.play(i); }; list.appendChild(d);
     });
     m.classList.add('on'); G.paused = true;
   };
-  $('btnStart').onclick = async () => { AUD.init(); $('title').classList.remove('on'); await prologue(); G.play(0); };
+  if (TOUCH) document.body.classList.add('touch');
+  try { if (sessionStorage.getItem('rotateOk')) document.body.classList.add('rotate-ok'); } catch (e) { }
+  $('rotateOk').onclick = () => { document.body.classList.add('rotate-ok'); try { sessionStorage.setItem('rotateOk', 1); } catch (e) { } AUD.init(); };
+  G.goLandscape = () => { // Android：全屏并锁定横屏；iOS 不支持则静默忽略
+    if (!TOUCH) return; const d = document.documentElement;
+    try { const r = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : null; Promise.resolve(r).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { }); } catch (e) { }
+  };
+  $('btnStart').onclick = async () => { AUD.init(); G.goLandscape(); $('title').classList.remove('on'); await prologue(); G.play(0); };
   $('btnMenu').onclick = () => { AUD.init(); G.menu(); };
   $('hudMenu').onclick = () => G.menu();
   $('hudSound').onclick = () => { const on = AUD.toggle(); $('hudSound').textContent = on ? '声' : '静'; };
