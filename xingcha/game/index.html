@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>星槎 · 郑和下西洋</title>
+<style>
+:root{--ink:#2b241d;--paper:#f1ead9;--red:#b8452f;--gold:#c9a24a;--kai:"STKaiti","Kaiti SC","KaiTi","楷体","BiauKai",serif;--song:"Songti SC","STSong","SimSun","Noto Serif SC",serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#1d1a17;color:var(--ink);font-family:var(--song)}
+canvas{display:block;position:fixed;inset:0;touch-action:none}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .9s ease;z-index:10}
+.ov.on{opacity:1;pointer-events:auto}
+/* 标题 */
+#title{flex-direction:column;align-items:flex-start;padding-left:22vw;background:linear-gradient(90deg,rgba(20,24,34,.55),rgba(20,24,34,.1) 60%)}
+#title .logo{font-family:var(--kai);color:#f6eedb;font-size:min(22vh,150px);writing-mode:vertical-rl;letter-spacing:.12em;text-shadow:0 6px 40px rgba(0,0,0,.45);line-height:1}
+#title .seal{display:inline-block;margin-top:2vh;border:2px solid #d2553b;color:#f3e3c3;background:#b8452f;font-family:var(--kai);padding:.35em .5em;writing-mode:vertical-rl;font-size:min(2.6vh,20px);letter-spacing:.2em;border-radius:3px}
+#title .sub{margin-top:3vh;color:#efe3c6;font-family:var(--kai);font-size:min(2.8vh,22px);letter-spacing:.5em;opacity:.9}
+#title .btns{margin-top:5vh;display:flex;gap:2.4em}
+.btn{font-family:var(--kai);font-size:min(3vh,22px);color:#f6eedb;border:1px solid rgba(246,238,219,.6);padding:.5em 1.6em;letter-spacing:.4em;cursor:pointer;background:rgba(0,0,0,.15);transition:.3s}
+.btn:hover{background:rgba(184,69,47,.75);border-color:#b8452f}
+#title .foot{position:absolute;bottom:2.2vh;color:rgba(246,238,219,.55);font-size:12px;letter-spacing:.2em}
+/* 卷首卡 */
+#card{background:var(--paper);flex-direction:row-reverse;gap:5vw;cursor:pointer}
+#card .col{writing-mode:vertical-rl;font-family:var(--kai);color:var(--ink)}
+#cardNo{font-size:min(3.2vh,26px);letter-spacing:.6em;color:var(--red)}
+#cardTitle{font-size:min(14vh,110px);letter-spacing:.15em;line-height:1}
+#cardSub{font-size:min(2.6vh,20px);letter-spacing:.3em;opacity:.75}
+#cardRel{font-size:min(2.4vh,18px);letter-spacing:.4em;color:#fff;background:var(--red);padding:.6em .25em;border-radius:3px;align-self:center}
+#cardQuoteBox{writing-mode:vertical-rl;max-height:62vh;border-left:1px solid rgba(43,36,29,.25);padding-left:2vw;font-family:var(--song)}
+#cardQuote{font-size:min(2.5vh,19px);line-height:2.1;letter-spacing:.18em;color:#4a3f33}
+#cardSrc{font-size:min(2vh,15px);color:#8a7a66;margin-top:1.2em;letter-spacing:.2em}
+#card .hint,#note .hint{position:absolute;bottom:4vh;left:0;right:0;text-align:center;font-size:13px;letter-spacing:.4em;color:#9a8a76}
+/* 对白 */
+#say{position:fixed;left:50%;bottom:5vh;transform:translate(-50%,10px);max-width:min(860px,88vw);background:rgba(244,237,222,.94);border-top:2px solid var(--red);padding:1em 1.6em 1.1em;box-shadow:0 8px 40px rgba(30,20,10,.25);opacity:0;pointer-events:none;transition:.4s;z-index:20;display:flex;gap:1.2em;align-items:flex-start}
+#say.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
+#say.narr{background:rgba(30,26,22,.78);border-top-color:var(--gold)}
+#say.narr #sayText{color:#f2e8d2}
+#sayName{flex:none;writing-mode:vertical-rl;background:var(--red);color:#f8ecd6;font-family:var(--kai);font-size:16px;letter-spacing:.2em;padding:.4em .25em;border-radius:2px}
+#sayText{font-family:var(--kai);font-size:min(3.1vh,23px);line-height:1.75;letter-spacing:.06em;color:var(--ink);min-height:1.75em}
+/* 卷末注 */
+#note{background:rgba(241,234,217,.97);cursor:pointer;flex-direction:column}
+#note .wrap{max-width:min(980px,90vw);display:grid;grid-template-columns:1fr 1fr;gap:3vw}
+#noteTitle{font-family:var(--kai);font-size:min(4vh,30px);letter-spacing:.3em;margin-bottom:3vh;color:var(--ink)}
+#note h4{font-family:var(--kai);font-size:18px;letter-spacing:.3em;color:var(--red);margin-bottom:.8em;border-bottom:1px solid rgba(184,69,47,.3);padding-bottom:.4em}
+#note h4.f{color:#6a7f86;border-color:rgba(106,127,134,.3)}
+#note ul{list-style:none;font-size:min(2.1vh,15px);line-height:1.9;color:#4a3f33}
+#note li{margin-bottom:.6em;padding-left:1em;text-indent:-1em}
+#note li::before{content:"· ";color:var(--red)}
+/* 卷目 */
+#menu{background:rgba(241,234,217,.97);flex-direction:column}
+#menu h2{font-family:var(--kai);font-size:min(5vh,36px);letter-spacing:.5em;margin-bottom:3vh}
+#menuList{display:flex;flex-direction:row-reverse;gap:1.4vw;flex-wrap:wrap;justify-content:center;max-width:94vw}
+.mi{writing-mode:vertical-rl;border:1px solid rgba(43,36,29,.25);padding:1.2em .9em;cursor:pointer;display:flex;gap:.6em;align-items:center;background:#f7f1e3;transition:.25s;height:min(52vh,380px)}
+.mi:hover{background:#fff;border-color:var(--red);transform:translateY(-4px)}
+.mi b{font-family:var(--kai);color:var(--red);font-size:16px;letter-spacing:.3em}
+.mi span{font-family:var(--kai);font-size:min(4.4vh,32px);letter-spacing:.2em}
+.mi i{font-style:normal;font-size:13px;color:#7a6a56;letter-spacing:.1em}
+.mi em{font-style:normal;font-size:12px;color:#fff;background:#6a7f86;padding:.4em .2em;border-radius:2px;letter-spacing:.2em}
+.mi.done span::after{content:"◆";color:var(--gold);font-size:12px;margin-top:.4em}
+#menuClose{margin-top:3vh;color:var(--ink);border-color:rgba(43,36,29,.4)}
+#menuClose:hover{color:#fff}
+/* HUD */
+#hud{position:fixed;top:2vh;right:2vw;display:flex;gap:10px;z-index:15;opacity:0;pointer-events:none;transition:.6s}
+#hud.on{opacity:1;pointer-events:auto}
+#hud div{width:40px;height:40px;border-radius:50%;border:1px solid rgba(43,36,29,.35);background:rgba(244,237,222,.65);display:flex;align-items:center;justify-content:center;font-family:var(--kai);font-size:17px;cursor:pointer;color:var(--ink)}
+#hud div:hover{background:#fff}
+#chapterTag{position:fixed;top:2.4vh;left:2.4vw;writing-mode:vertical-rl;font-family:var(--kai);font-size:15px;letter-spacing:.35em;color:rgba(43,36,29,.65);z-index:15}
+#toast{position:fixed;top:14vh;left:50%;transform:translateX(-50%);background:rgba(30,26,22,.8);color:#f2e8d2;font-family:var(--kai);padding:.5em 1.4em;letter-spacing:.15em;opacity:0;transition:.4s;z-index:30;pointer-events:none}
+#toast.on{opacity:1}
+/* 序 / 终 */
+#prologue,#ending{background:#14161c;flex-direction:column;cursor:pointer}
+#prologue p{font-family:var(--kai);color:#efe3c6;font-size:min(3.2vh,24px);letter-spacing:.3em;line-height:2.4;opacity:0;transform:translateY(8px);transition:1.4s}
+#prologue p.on{opacity:1;transform:none}
+#prologue p.q{font-size:min(2.2vh,16px);color:#b8a888;margin-top:2vh}
+#ending{background:radial-gradient(ellipse at 50% 40%,#2b3346,#12141a)}
+#ending .t{font-family:var(--kai);color:#f6eedb;font-size:min(9vh,70px);letter-spacing:.3em;writing-mode:vertical-rl}
+#ending .s{font-family:var(--kai);color:#d9caa8;margin-top:3vh;letter-spacing:.3em;line-height:2.2;text-align:center;font-size:min(2.4vh,18px)}
+#ending .btn{margin-top:4vh}
+@media (max-aspect-ratio:1/1){#note .wrap{grid-template-columns:1fr}}
+body.clean #say,body.clean #hud,body.clean #toast,body.clean #chapterTag{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="chapterTag"></div>
+
+<div id="title" class="ov">
+  <div style="display:flex;align-items:flex-start;gap:2vw"><div class="logo">星槎</div><div class="seal">郑和下西洋</div></div>
+  <div class="sub">一卷针经 · 七下西洋</div>
+  <div class="btns"><div class="btn" id="btnStart">开 卷</div><div class="btn" id="btnMenu">卷 目</div></div>
+  <div class="foot">首届锦衣黑客松 · 大明风骨 · 游戏赛道</div>
+</div>
+
+<div id="prologue" class="ov">
+  <p>宣德八年，秋。南京。</p>
+  <p>老火长把一卷《针经图式》交到我手里。</p>
+  <p>「从龙江关出水，到古里，再回来——</p>
+  <p>二十八年，七下西洋。你都记得。」</p>
+  <p>我展开图卷。第一段，是龙江的水。</p>
+  <p class="q">「选取驾船民梢中有经惯下海者，称为火长，用作舟师。乃以针经图式付与领执。」—— 巩珍《西洋番国志》</p>
+</div>
+
+<div id="card" class="ov">
+  <div class="col" id="cardNo"></div>
+  <div class="col" id="cardTitle"></div>
+  <div class="col" id="cardSub"></div>
+  <div class="col" id="cardRel"></div>
+  <div id="cardQuoteBox"><div id="cardQuote"></div><div id="cardSrc"></div></div>
+  <div class="hint">轻触继续</div>
+</div>
+
+<div id="note" class="ov">
+  <div id="noteTitle"></div>
+  <div class="wrap">
+    <div><h4>史有其事</h4><ul id="noteReal"></ul></div>
+    <div><h4 class="f">卷中虚构</h4><ul id="noteFic"></ul></div>
+  </div>
+  <div class="hint">轻触继续</div>
+</div>
+
+<div id="menu" class="ov"><h2>卷 目</h2><div id="menuList"></div><div class="btn" id="menuClose">合 卷</div></div>
+
+<div id="ending" class="ov">
+  <div class="t">针经传灯</div>
+  <div class="s">宣德八年，船队归国。此后再无宝船下西洋。<br>而那卷《针经图式》，一代一代，传到了火长的手里。<br><br><span style="opacity:.7;font-size:.85em">本作中阿望、林伯为虚构人物；郑和、永乐帝、马欢、施进卿、陈祖义、马哈只及各处地点、器物皆有史可据，出处见各卷「卷末注」。</span><br><br>「其国去中国十万余里，民物咸若，熙皞同风，刻石于兹，永示万世。」<br>—— 古里碑文 · 马欢《瀛涯胜览》</div>
+  <div class="btn" id="endAgain">再 展 卷</div>
+</div>
+
+<div id="say"><div id="sayName"></div><div id="sayText"></div></div>
+<div id="toast"></div>
+<div id="hud"><div id="hudMenu" title="卷目">目</div><div id="hudRetry" title="重来">復</div><div id="hudSound" title="声音">声</div></div>
+
+<script src="js/engine.js"></script>
+<script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/levels2.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
