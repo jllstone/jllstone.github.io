@@ -1,0 +1,364 @@
+/* 星槎 · 主循环、渲染、输入、剧本 API、界面流程 */
+'use strict';
+(function () {
+  const { lerp, clamp, K, css, mixc, shade, Cam, proj, World, Char, drawCube, matOf, poly, Draw, fogMix, TAU } = ENG;
+  const canvas = document.getElementById('cv');
+  const ctx = canvas.getContext('2d');
+  ENG.setCtx(ctx); ART.setCtx(ctx);
+  let VW = 0, VH = 0, DPR = 1;
+  const PV = /pv=1/.test(location.search);
+
+  const G = window.G = {
+    world: null, level: null, li: -1, t: 0, lock: 0, chars: {}, player: null, ripple: null, demo: false,
+    camT: null, cam: { x: 0, y: 0, z: 0, zoom: 12 }, camFrom: null, fade: 0, fadeTo: 0, flags: {}, done: false,
+    speedMul: 1,
+  };
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, PV ? 1 : 2);
+    VW = window.innerWidth; VH = window.innerHeight;
+    canvas.width = VW * DPR; canvas.height = VH * DPR; canvas.style.width = VW + 'px'; canvas.style.height = VH + 'px';
+  }
+  window.addEventListener('resize', resize); resize();
+
+  /* ---------- 相机 ---------- */
+  function applyCam() {
+    const c = G.cam; const zoom = c.zoom * (VW / VH < 1 ? 1.75 : 1);
+    Cam.s = Math.min(VW, VH * 1.6) / zoom * DPR; Cam.cx = VW * DPR / 2; Cam.cy = VH * DPR * (c.sy || .52);
+    Cam.ox = (c.x - c.z) * ENG.C30; Cam.oy = (c.x + c.z) * .5 - c.y;
+  }
+  G.camTo = (target, dur) => new Promise(res => {
+    if (!dur) { Object.assign(G.cam, target); res(); return; }
+    G.camT = { from: Object.assign({}, G.cam), to: Object.assign({}, G.cam, target), t: 0, dur, res };
+  });
+
+  /* ---------- 载入关卡 ---------- */
+  G.load = function (i) {
+    G.li = i; const L = G.level = LEVELS[i];
+    const W = G.world = new World({ mats: L.mats, fog: L.fog });
+    G.flags = {}; G.chars = {}; G.done = false; G.lock = 0; G.ripple = null; G.handles = [];
+    G._waits = []; G._untils = []; G.camT = null; if (sayRes) { sayRes = null; sayEl.classList.remove('on'); }
+    L.build(W, G);
+    W.rebuild();
+    for (const c of (L.chars || [])) G.addChar(c.id, c.kind, c.at, c);
+    G.player = G.chars.p;
+    Object.assign(G.cam, { sy: .52 }, L.cam);
+    W.onRebuild = () => { for (const id in G.chars) { const c = G.chars[id]; const re = n => n ? (W.nodeOfBlock(n.b) || n) : n; c.node = re(c.node); c.from = c.from ? re(c.from) : null; c.path = c.path.map(re); } };
+    W.onGroupStart = g => { if (g.sfx !== false) (g.type === 'rot' ? AUD.SFX.rotate : AUD.SFX.slide)(); };
+    G.triggered = {};
+    AUD.startMusic(L.music);
+    AUD.ambient(L.amb === undefined ? .25 : L.amb, L.ambCut);
+    document.getElementById('chapterTag').textContent = `卷${L.no} · ${L.title}`;
+  };
+  G.addChar = function (id, kind, at, o = {}) {
+    const W = G.world; const c = new Char(W, id, Object.assign({ kind }, o));
+    if (at) c.place(at);
+    c.onStep = id === 'p' ? (() => { G._steps = (G._steps || 0) + 1; AUD.SFX.step(G._steps); }) : null;
+    c.arrived = (n) => { if (id === 'p') G.onPlayerArrive(n); };
+    if (o.isBlocked === undefined) c.isBlocked = (n) => !c._free && Object.values(G.chars).some(o2 => o2 !== c && o2.node === n && o2.blocker && o2.visible);
+    G.chars[id] = c; return c;
+  };
+
+  /* ---------- 剧本 API ---------- */
+  const sayEl = document.getElementById('say'), sayName = document.getElementById('sayName'), sayText = document.getElementById('sayText');
+  let sayRes = null, sayTimer = null;
+  G.say = (who, text, o = {}) => new Promise(res => {
+    sayEl.classList.add('on'); sayName.textContent = who || ''; sayName.style.display = who ? '' : 'none';
+    sayText.textContent = ''; sayEl.classList.toggle('narr', !who);
+    let i = 0; const chars = [...text];
+    clearInterval(sayTimer);
+    sayTimer = setInterval(() => { i++; sayText.textContent = chars.slice(0, i).join(''); if (i >= chars.length) clearInterval(sayTimer); }, PV ? 1 : 45);
+    const auto = o.auto || (G.demo ? Math.max(1.6, chars.length * .11) : 0);
+    sayRes = () => { clearInterval(sayTimer); sayEl.classList.remove('on'); sayRes = null; res(); };
+    sayEl._full = () => { if (i < chars.length) { i = chars.length; sayText.textContent = text; clearInterval(sayTimer); return true; } return false; };
+    if (auto) G.wait(auto).then(() => sayRes && sayRes());
+  });
+  G.wait = s => new Promise(res => { const t0 = G.t; G._waits.push({ until: t0 + s, res }); });
+  G._waits = [];
+  G.until = fn => new Promise(res => G._untils.push({ fn, res }));
+  G._untils = [];
+  G.walk = (id, key, o = {}) => new Promise(res => {
+    const c = G.chars[id]; const W = G.world; if (W.dirty) W.rebuild();
+    const to = W.nodes.get(key); const block = o.avoid ? new Set(Object.values(G.chars).filter(x => x !== c && x.blocker && x.visible).map(x => x.node)) : null;
+    const p = W.path(c.node, to, Object.assign({ block }, o)); if (!o.avoid) c._free = true;
+    if (!p) { res(false); return; }
+    if (p.length === 1) { res(true); return; }
+    c.go(p); c.onArrive = () => res(true);
+  });
+  G.lockIn = async fn => { G.lock++; try { await fn(); } finally { G.lock--; } };
+  G.setGroup = (id, st, dur) => G.world.setGroup(id, st, dur);
+  G.fadeOut = (d = .8) => new Promise(res => { G.fadeAnim = { from: G.fade, to: 1, t: 0, d, res }; });
+  G.fadeIn = (d = .8) => new Promise(res => { G.fadeAnim = { from: G.fade, to: 0, t: 0, d, res }; });
+  G.at = (id) => G.chars[id] && G.chars[id].node ? G.chars[id].node.key : null;
+  G.shake = (a) => { Cam.shake = a; };
+
+  /* ---------- 触发 ---------- */
+  G.onPlayerArrive = function (n) {
+    const L = G.level; if (!L.triggers) return;
+    for (const tr of L.triggers) {
+      if (G.triggered[tr.id || tr.at] && tr.once !== false) continue;
+      const hit = Array.isArray(tr.at) ? tr.at.includes(n.key) : tr.at === n.key;
+      if (hit && (!tr.when || tr.when(G))) { G.triggered[tr.id || tr.at] = 1; G.lockIn(() => tr.run(G)); break; }
+    }
+  };
+
+  /* ---------- 机关使用 ---------- */
+  G.useHandle = function (h, dir) {
+    const W = G.world;
+    if (G.lock || W.anyBusy()) return false;
+    if (h.active && !h.active()) { AUD.SFX.nope(); if (h.hint) G.toast(h.hint); return false; }
+    const p = G.player;
+    const near = typeof h.near === 'function' ? h.near(G) : h.near;
+    if (near && !near.includes(p.node.key)) {
+      // 先走过去
+      let best = null; const block = new Set(Object.values(G.chars).filter(x => x !== p && x.blocker).map(x => x.node));
+      for (const k of near) { const path = W.path(p.node, W.nodes.get(k), { block }); if (path && (!best || path.length < best.length)) best = path; }
+      if (!best) { AUD.SFX.nope(); G.toast(h.far || '须亲至机关旁'); return false; }
+      p.go(best); p.onArrive = () => G.useHandle(h, dir); return true;
+    }
+    if (p.moving) return false;
+    AUD.SFX.tap();
+    Promise.resolve(h.use(G, dir)).then(() => { G.checkWin && G.checkWin(); });
+    return true;
+  };
+  let toastT = null;
+  G.toast = (s) => { const e = document.getElementById('toast'); e.textContent = s; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2200); };
+
+  /* ---------- 输入 ---------- */
+  function pick(mx, my) {
+    const W = G.world; mx *= DPR; my *= DPR;
+    // 机关
+    for (const p of W.props) if (p.type === 'handle' && p._sp && (!p.active || p.active() || p.hint)) {
+      const d = Math.hypot(mx - p._sp[0], my - (p._sp[1] - Cam.s * .3)); if (d < Cam.s * .5) return { handle: p };
+    }
+    // 节点
+    let best = null, bd = -1e9;
+    for (const n of W.nodes.values()) {
+      const b = n.b; const g = b.group ? W.groups[b.group] : null; const T = g ? (q => g.T(q)) : (q => q);
+      const y = b.stair ? b.hy + .5 : b.hy + 1; const o = [b.hx, b.hz];
+      const pts = [[o[0], y, o[1]], [o[0] + 1, y, o[1]], [o[0] + 1, y, o[1] + 1], [o[0], y, o[1] + 1]].map(q => { const w = T(q); return proj(w[0], w[1], w[2]); });
+      if (inPoly(mx, my, pts)) { const c = T([o[0] + .5, y, o[1] + .5]); const d = c[0] + c[1] + c[2]; if (d > bd) { bd = d; best = n; } }
+    }
+    return best ? { node: best } : null;
+  }
+  function inPoly(x, y, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { if (((pts[i][1] > y) !== (pts[j][1] > y)) && (x < (pts[j][0] - pts[i][0]) * (y - pts[i][1]) / (pts[j][1] - pts[i][1]) + pts[i][0])) c = !c; } return c; }
+  G.clickAt = function (mx, my) {
+    if (sayRes) { if (!sayEl._full()) sayRes(); return; }
+    if (G.lock || !G.world || G.done || G.paused) return;
+    const r = pick(mx, my); const W = G.world; const p = G.player;
+    if (!r) return;
+    if (r.handle) { G.useHandle(r.handle); return; }
+    if (W.anyBusy()) return;
+    const block = new Set(Object.values(G.chars).filter(x => x !== p && x.blocker && x.visible).map(x => x.node));
+    const start = p.moving ? p.node : p.node;
+    const path = W.path(start, r.node, { block });
+    G.ripple = { x: mx * DPR, y: my * DPR, t: G.t, ok: !!path };
+    if (!path) { AUD.SFX.nope(); return; }
+    if (p.moving) { p.path = path.slice(1); } else p.go(path);
+    p.onArrive = null;
+  };
+  canvas.addEventListener('pointerdown', e => { AUD.init(); G.clickAt(e.clientX, e.clientY); });
+  sayEl.addEventListener('pointerdown', e => { e.stopPropagation(); if (sayRes && !sayEl._full()) sayRes(); });
+  // 调试 / PV：按节点键直接点击
+  G.clickNode = key => { const n = G.world.nodes.get(key); if (!n) return false; const p = G.player; const block = new Set(Object.values(G.chars).filter(x => x !== p && x.blocker && x.visible).map(x => x.node)); const path = G.world.path(p.node, n, { block }); if (!path) return false; G.ripple = null; if (G.showTaps) G.tap = { w: G.world.nodeWorld(n.b), t: G.t }; p.go(path); return true; };
+  G.clickHandle = id => { const h = G.world.props.find(p => p.hid === id); if (h && G.showTaps) { const g = h.group ? G.world.groups[h.group] : null; G.tap = { w: g ? g.T(h.at) : h.at, t: G.t }; } return h ? G.useHandle(h) : false; };
+
+  /* ---------- 渲染 ---------- */
+  function drawWater(W, w) {
+    const items = [];
+    const L = w.level;
+    for (let x = w.x0; x <= w.x1; x++) for (let z = w.z0; z <= w.z1; z++) {
+      items.push({
+        d: x + .5 + (L - .5) + z + .5 - .02 + (w.bias || 0), f: () => {
+          const c = w.c || '#7fb1b4';
+          const top = [[x, L, z], [x + 1, L, z], [x + 1, L, z + 1], [x, L, z + 1]].map(q => proj(q[0], q[1], q[2]));
+          poly(top, css(fogMix(c, L, W), w.a || .55));
+          // 波光
+          const s = Math.sin(W.t * 1.5 + x * 1.3 + z * .7);
+          if (s > .3) { const a = proj(x + .25, L, z + .5), b = proj(x + .6, L, z + .5); ctx.strokeStyle = css('#ffffff', .25 * s); ctx.lineWidth = Math.max(1, Cam.s * .02); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+          const y0 = w.y0 === undefined ? 0 : w.y0;
+          if (L - y0 > .02) {
+            if (x === w.x1) poly([[x + 1, L, z], [x + 1, L, z + 1], [x + 1, y0, z + 1], [x + 1, y0, z]].map(q => proj(q[0], q[1], q[2])), css(shade(c, .8), (w.a || .55) * .9));
+            if (z === w.z1) poly([[x, L, z + 1], [x + 1, L, z + 1], [x + 1, y0, z + 1], [x, y0, z + 1]].map(q => proj(q[0], q[1], q[2])), css(shade(c, .7), (w.a || .55) * .9));
+          }
+        }
+      });
+    }
+    return items;
+  }
+  function render() {
+    const W = G.world, L = G.level; const w = VW * DPR, h = VH * DPR;
+    applyCam();
+    if (Cam.shake > 0) { Cam.cx += (Math.random() - .5) * Cam.shake * DPR; Cam.cy += (Math.random() - .5) * Cam.shake * DPR; Cam.shake *= .9; if (Cam.shake < .2) Cam.shake = 0; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (!W) { ctx.fillStyle = '#efe8d8'; ctx.fillRect(0, 0, w, h); return; }
+    L.bg(ctx, w, h, G.t, G);
+    const items = [];
+    for (const b of W.blocks) {
+      if (b.hidden || b.invisible) continue;
+      const g = b.group ? W.groups[b.group] : null;
+      const T = g ? (q => g.T(q)) : (q => q), N = g ? (n => g.N(n)) : (n => n);
+      const c = T([b.hx + .5, b.hy + .5, b.hz + .5]);
+      items.push({ d: c[0] + c[1] + c[2] + b.layer * 100, f: () => drawCube(W, b, T, N, matOf(W, b)) });
+    }
+    for (const wt of W.waters) items.push(...drawWater(W, wt));
+    for (const p of W.props) {
+      if (p.hidden && (typeof p.hidden !== 'function' || p.hidden())) continue;
+      const g = p.group ? W.groups[p.group] : null;
+      const T = g ? (q => g.T(q)) : (q => q), N = g ? (n => g.N(n)) : (n => n);
+      const a = p.at || p.anchor || (p.rect ? [(p.rect[0] + p.rect[2]) / 2, p.y, (p.rect[1] + p.rect[3]) / 2] : p.a);
+      const c = T(a); const fn = ART.P[p.type === 'handle' ? 'handle' : p.kind];
+      items.push({ d: c[0] + c[1] + c[2] + (p.depthBias || 0) + (p.layer || 0) * 100, f: () => { const al = p.alpha === undefined ? 1 : (typeof p.alpha === 'function' ? p.alpha() : p.alpha); if (al <= 0.01) return; if (al < 1) { ART.ctx().save(); ART.ctx().globalAlpha *= al; } fn(p, T, N, W, G.t); if (al < 1) ART.ctx().restore(); } });
+    }
+    for (const id in G.chars) {
+      const c = G.chars[id]; if (!c.visible || !c.node) continue;
+      items.push({ d: c.depth() + (c.layer || 0) * 100, f: () => { const p = c.worldPos(); const s = proj(p[0], p[1], p[2]); ART.drawChar(c.kind, s[0], s[1], c.face, c.bob, c.alpha, c.scale, G.t, c.extra); } });
+    }
+    items.sort((a, b) => a.d - b.d);
+    for (const it of items) it.f();
+    // 点击涟漪
+    if (G.tap) { const k = (G.t - G.tap.t) / 2.8; if (k < 1) { const q = proj(G.tap.w[0], G.tap.w[1], G.tap.w[2]); const R = Cam.s; ctx.save();
+      for (const d of [0, .22]) { const kk = Math.max(0, Math.min(1, (k - d) / .7)); if (kk <= 0 || kk >= 1) continue; const a = 1 - kk, rx = R * (.18 + .6 * kk), ry = rx * .5;
+        ctx.lineWidth = Math.max(3, R * .07); ctx.strokeStyle = `rgba(184,69,47,${a * .9})`; ctx.beginPath(); ctx.ellipse(q[0], q[1], rx, ry, 0, 0, TAU); ctx.stroke();
+        ctx.lineWidth = Math.max(1.5, R * .025); ctx.strokeStyle = `rgba(255,250,236,${a})`; ctx.beginPath(); ctx.ellipse(q[0], q[1], rx, ry, 0, 0, TAU); ctx.stroke(); }
+      if (k < .5) { const a = 1 - k / .5; ctx.fillStyle = `rgba(184,69,47,${.9 * a})`; ctx.strokeStyle = `rgba(255,250,236,${a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(q[0], q[1], R * .13, R * .065, 0, 0, TAU); ctx.fill(); ctx.stroke(); }
+      ctx.restore(); } }
+    if (G.ripple) { const r = G.ripple, k = (G.t - r.t) / .6; if (k < 1) { ctx.strokeStyle = r.ok ? `rgba(255,248,225,${1 - k})` : `rgba(184,69,47,${1 - k})`; ctx.lineWidth = 2 * DPR; ctx.beginPath(); ctx.ellipse(r.x, r.y, (8 + 30 * k) * DPR, (4 + 15 * k) * DPR, 0, 0, TAU); ctx.stroke(); } }
+    if (L.fg) L.fg(ctx, w, h, G.t, G);
+    ART.drawPaper(w, h, L.paper);
+    ART.vignette(w, h, L.vig || '#2a2018', L.vigA);
+    if (G.fade > 0) { ctx.fillStyle = css(L.fadeC || '#f1ead9', G.fade); ctx.fillRect(0, 0, w, h); }
+  }
+
+  /* ---------- 主循环 ---------- */
+  function step(dt) {
+    dt *= G.speedMul;
+    G.t += dt;
+    if (!G.world) return;
+    const W = G.world;
+    W.update(dt);
+    for (const id in G.chars) G.chars[id].update(dt);
+    if (!W.dirty && !W.anyBusy()) for (const id in G.chars) {
+      const c = G.chars[id]; if (c.moving || !c.node) continue;
+      if (c.goal && c.node.key !== c.goal) {
+        const to = W.nodes.get(c.goal); const p = to && W.path(c.node, to, { noStairs: c.noStairs });
+        if (p && p.length > 1) { c._free = true; c.go(p); }
+      } else if (c.goal && c.node.key === c.goal && c.onGoal) { const f = c.onGoal; c.onGoal = null; f(c); }
+      if (c.follow) {
+        const t = G.chars[c.follow]; if (!t.node || t.moving) continue;
+        const p = W.path(c.node, t.node, { noStairs: c.noStairs });
+        if (p && p.length > 2) { c._free = true; c.go(p.slice(0, -1)); }
+      }
+    }
+    if (G.level.update) G.level.update(G, dt);
+    if (G.camT) { const c = G.camT; c.t += dt / c.dur; const k = ENG.ease(Math.min(1, c.t)); for (const key of ['x', 'y', 'z', 'zoom', 'sy']) if (c.to[key] !== undefined) G.cam[key] = lerp(c.from[key] === undefined ? c.to[key] : c.from[key], c.to[key], k); if (c.t >= 1) { G.camT = null; c.res(); } }
+    if (G.fadeAnim) { const f = G.fadeAnim; f.t += dt / f.d; G.fade = lerp(f.from, f.to, Math.min(1, f.t)); if (f.t >= 1) { G.fadeAnim = null; f.res(); } }
+    G._waits = G._waits.filter(w => { if (G.t >= w.until) { w.res(); return false; } return true; });
+    G._untils = G._untils.filter(u => { if (u.fn(G)) { u.res(); return false; } return true; });
+  }
+  G.step = step; G.render = render;
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!G.manual) { step(dt); render(); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* ---------- 界面流程 ---------- */
+  const $ = id => document.getElementById(id);
+  G.showCard = (L) => new Promise(res => {
+    const c = $('card');
+    $('cardNo').textContent = '卷' + L.no; $('cardTitle').textContent = L.title; $('cardSub').textContent = L.sub;
+    $('cardRel').textContent = L.relation ? '人伦 · ' + L.relation : '';
+    $('cardQuote').textContent = L.quote ? L.quote.text : ''; $('cardSrc').textContent = L.quote ? '—— ' + L.quote.src : '';
+    c.classList.add('on'); AUD.SFX.page();
+    const done = () => { c.classList.remove('on'); c.onclick = null; setTimeout(res, 700); };
+    c.onclick = () => { AUD.init(); done(); };
+    if ((G.demo || PV) && !G.rec) setTimeout(done, PV ? 3200 : 4200);
+  });
+  G.showNote = (L) => new Promise(res => {
+    const n = $('note'); const nt = L.notes || {};
+    $('noteTitle').textContent = `卷${L.no} · ${L.title} · 卷末注`;
+    $('noteReal').innerHTML = (nt.real || []).map(s => `<li>${s}</li>`).join('');
+    $('noteFic').innerHTML = (nt.fiction || []).map(s => `<li>${s}</li>`).join('');
+    n.classList.add('on'); AUD.SFX.page();
+    const done = () => { n.classList.remove('on'); n.onclick = null; setTimeout(res, 600); };
+    n.onclick = done; if ((G.demo || PV) && !G.rec) setTimeout(done, 3500);
+  });
+  G.play = async function (i) {
+    G.paused = false;
+    $('title').classList.remove('on'); $('menu').classList.remove('on'); $('hud').classList.add('on');
+    const L = LEVELS[i];
+    G.fade = 1; G.load(i);
+    await G.showCard(L);
+    G.fadeIn(1.2);
+    if (L.start) await G.lockIn(() => L.start(G));
+  };
+  G.complete = async function () {
+    if (G.done) return; G.done = true;
+    const L = G.level;
+    try { const s = JSON.parse(localStorage.getItem('xingcha') || '{}'); s[L.id] = 1; localStorage.setItem('xingcha', JSON.stringify(s)); } catch (e) { }
+    AUD.SFX.solve();
+    await G.fadeOut(1.4);
+    await G.showNote(L);
+    if (G.onComplete) { G.onComplete(G.li); return; }
+    if (G.li + 1 < LEVELS.length) G.play(G.li + 1); else G.ending();
+  };
+  G.ending = async function () {
+    $('hud').classList.remove('on');
+    const e = $('ending'); e.classList.add('on');
+  };
+  G.menu = function () {
+    const m = $('menu'); const list = $('menuList'); list.innerHTML = '';
+    let s = {}; try { s = JSON.parse(localStorage.getItem('xingcha') || '{}'); } catch (e) { }
+    LEVELS.forEach((L, i) => {
+      const d = document.createElement('div'); d.className = 'mi' + (s[L.id] ? ' done' : '');
+      d.innerHTML = `<b>卷${L.no}</b><span>${L.title}</span><i>${L.sub}</i><em>${L.relation || ''}</em>`;
+      d.onclick = () => { AUD.init(); m.classList.remove('on'); G.play(i); }; list.appendChild(d);
+    });
+    m.classList.add('on'); G.paused = true;
+  };
+  $('btnStart').onclick = async () => { AUD.init(); $('title').classList.remove('on'); await prologue(); G.play(0); };
+  $('btnMenu').onclick = () => { AUD.init(); G.menu(); };
+  $('hudMenu').onclick = () => G.menu();
+  $('hudSound').onclick = () => { const on = AUD.toggle(); $('hudSound').textContent = on ? '声' : '静'; };
+  $('hudRetry').onclick = () => { if (G.li >= 0) { $('menu').classList.remove('on'); G.play(G.li); } };
+  $('menuClose').onclick = () => { $('menu').classList.remove('on'); G.paused = false; if (!G.world) $('title').classList.add('on'); };
+  $('endAgain').onclick = () => { $('ending').classList.remove('on'); $('title').classList.add('on'); };
+  async function prologue() {
+    const p = $('prologue'); p.classList.add('on');
+    const lines = [...p.querySelectorAll('p')]; lines.forEach(l => l.classList.remove('on'));
+    for (const l of lines) { l.classList.add('on'); await new Promise(r => setTimeout(r, PV ? 1200 : 2300)); }
+    await new Promise(r => { const f = () => { p.onclick = null; r(); }; p.onclick = f; setTimeout(f, 2600); });
+    p.classList.remove('on'); await new Promise(r => setTimeout(r, 800));
+  }
+  G.prologue = prologue;
+  G.quick = function (i) { ['title', 'menu', 'card', 'note', 'prologue'].forEach(id => $(id).classList.remove('on')); $('hud').classList.add('on'); G.load(i); G.fade = 0; if (G.level.start) G.lockIn(() => G.level.start(G)); };
+  G.test = async function (i) { G.demo = true; G.onComplete = () => { window.__done = i; }; window.__done = null; G.quick(i); const log = await G.autoplay(null, { cont: true }); await G.until(() => G.done || window.__done !== null).catch(() => {}); return log; };
+
+  /* ---------- 自动演示 / 自测 ---------- */
+  G.idle = () => !G.lock && !G.world.anyBusy() && !G.world.dirty && !G.player.moving && !Object.values(G.chars).some(c => c.moving) && !sayRes && !G.camT;
+  G.autoplay = async function (steps, o = {}) {
+    G.demo = true; const log = [];
+    for (const st of (steps || G.level.solution)) {
+      await G.until(G.idle); await G.wait(o.gap || .5); await G.until(G.idle);
+      let ok = true;
+      if (st[0] === 'h') ok = G.clickHandle(st[1]);
+      else if (st[0] === 'n') ok = G.clickNode(st[1]);
+      else if (st[0] === 'wait') await G.wait(st[1] || 1);
+      else if (st[0] === 'until') await G.until(st[1]);
+      log.push(st.join(':') + (ok ? '' : ' ✗'));
+      if (!ok) { console.warn('autoplay step failed', st); if (!o.cont) return log; }
+    }
+    await G.until(G.idle);
+    return log;
+  };
+
+  // 标题背景：用终章的宝塔夜景做底
+  G.titleBg = function () { G.load(LEVELS.length - 1); G.lamps = 9; G.cam = Object.assign(G.cam, LEVELS[LEVELS.length - 1].titleCam || {}); G.fade = 0; };
+  window.addEventListener('load', () => {
+    if (/lv=(\d+)/.test(location.search)) { const i = +RegExp.$1; G.play(i); return; }
+    G.titleBg(); $('title').classList.add('on');
+  });
+})();
