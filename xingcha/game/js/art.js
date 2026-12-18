@@ -23,6 +23,14 @@
     ctx.save(); ctx.globalAlpha = alpha === undefined ? .18 : alpha; ctx.globalCompositeOperation = 'overlay';
     const p = ctx.createPattern(paper, 'repeat'); ctx.fillStyle = p; ctx.fillRect(0, 0, W, H); ctx.restore();
   }
+  // 手机版纸纹：把 overlay 纸纹换成预合成的明暗颗粒（source-over），视觉接近、成本低
+  let grainC = null;
+  function grain(W, H, alpha) {
+    if (!grainC) { grainC = document.createElement('canvas'); grainC.width = grainC.height = 256; const g = grainC.getContext('2d'); const id = g.createImageData(256, 256); const r = rng(7);
+      for (let i = 0; i < id.data.length; i += 4) { const v = r() - .5; const c = v > 0 ? 255 : 40; id.data[i] = id.data[i + 1] = id.data[i + 2] = c; id.data[i + 3] = Math.abs(v) * 2 * 46; }
+      g.putImageData(id, 0, 0); }
+    ctx.save(); ctx.globalAlpha = Math.min(1, (alpha === undefined ? .18 : alpha) * 3.2); ctx.fillStyle = ctx.createPattern(grainC, 'repeat'); ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
   function vignette(W, H, col, k) {
     const g = ctx.createRadialGradient(W / 2, H * .45, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .78);
     g.addColorStop(0, css(col, 0)); g.addColorStop(1, css(col, k === undefined ? .45 : k)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -408,5 +416,5 @@
     ctx.restore();
   }
 
-  window.ART = { ctx: () => ctx, bgShip, setCtx, rng, drawPaper, vignette, sky, disc, mountains, mist, sea, cloud, stars, birds, rain, motes, glow, P, CH, drawChar, M };
+  window.ART = { grain, ctx: () => ctx, bgShip, setCtx, rng, drawPaper, vignette, sky, disc, mountains, mist, sea, cloud, stars, birds, rain, motes, glow, P, CH, drawChar, M };
 })();
