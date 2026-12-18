@@ -220,6 +220,15 @@
     steady: function (b, t) { var S = SONGS[cur.ch], o = out(b, 1, 0.9); drum(b, t, o, 0.18, 90); [0, 2, 4, 7].forEach(function (d, i) { qin(b, deg(S.mode, S.root, d + 5), t + 0.1 + i * 0.12, 1.4, o, 0.18); }); },
     shell: function (b, t, k) { var o = out(b, 1, 0.6); if (k) { bell(b, 45, t, o, 0.12, 2.4); var w = noiseSrc(b, t, 0.7, o, 0.05, 'bandpass', 700, 1.4, 0.3); w.f.frequency.linearRampToValueAtTime(1600, t + 0.6); } else osc(b, 'triangle', 220, t, 0.06, o, 0.04); },
     orbit: function (b, t, top) { var o = out(b, 1, 0.8); if (top) { [0, 2, 4, 5, 7].forEach(function (d, i) { bell(b, deg('zhi', 79, d), t + i * 0.06, o, 0.03, 2.4); }); } else osc(b, 'sine', 660, t, 0.1, o, 0.025); },
+    nudge: function (b, t, k) { // 第十五版·引导：0 物件先动一次的轻响；1 卡住 4 秒；2 卡住 8 秒；3 湿光
+      var S = SONGS[cur.ch], o = out(b, 1, 0.5);
+      if (k === 1 || k === 2) { qing(b, deg(S.mode, S.root + 12, k === 1 ? 2 : 4), t, o, 0.035); if (k === 2) qing(b, deg(S.mode, S.root + 12, 0), t + 0.16, o, 0.03); return; }
+      if (k === 3) { noiseSrc(b, t, 0.5, o, 0.012, 'bandpass', 2400, 3, 0.12); osc(b, 'sine', 1900, t + 0.05, 0.18, o, 0.012); return; }
+      osc(b, 'triangle', 660, t, 0.06, o, 0.02); osc(b, 'sine', 990, t + 0.03, 0.1, o, 0.014);
+    },
+    moon: function (b, t, on) { var S = SONGS[cur.ch], o = out(b, 1, 0.9); if (on) { [0, 4, 7].forEach(function (d, i) { bell(b, deg(S.mode, S.root + 24, d), t + i * 0.07, o, 0.02); }); noiseSrc(b, t, 0.9, o, 0.01, 'highpass', 5200, 0.7, 0.3); } else { [4, 2, 0].forEach(function (d, i) { qing(b, deg(S.mode, S.root + 12, d), t + i * 0.09, o, 0.025); }); } },
+    drip: function (b, t) { var o = out(b, 1, 0.7); var x = b.ctx.createOscillator(), gg = b.ctx.createGain(); x.type = 'sine'; x.frequency.setValueAtTime(420, t); x.frequency.exponentialRampToValueAtTime(1150, t + 0.07); env(gg, t, 0.003, 0.05, 0.16); x.connect(gg); gg.connect(o); x.start(t); x.stop(t + 0.25); noiseSrc(b, t + 0.02, 0.35, o, 0.012, 'lowpass', 700, 0.8, 0.02); osc(b, 'sine', 300, t + 0.12, 0.5, o, 0.02); }, // 第十五版：一勺釉落进丝格
+    thud: function (b, t) { var o = out(b, 1, 0.35); drum(b, t, o, 0.34, 58); noiseSrc(b, t, 0.22, o, 0.05, 'lowpass', 260, 0.7, 0.004); osc(b, 'sine', 72, t + 0.01, 0.4, o, 0.08); }, // 第十五版：桥升齐、窑砖落稳
     ui: function (b, t) { var o = out(b, 1, 0.4); osc(b, 'sine', 1320, t, 0.12, o, 0.03); },
     titleForm: function (b, t) { var o = out(b, 1, 0.9); for (var i = 0; i < 12; i++) { var x = b.ctx.createOscillator(), g = b.ctx.createGain(), tt = t + 0.4 + i * 0.13; x.type = 'sine'; x.frequency.setValueAtTime(1600 + i * 90, tt); x.frequency.exponentialRampToValueAtTime(3400 + i * 120, tt + 0.16); env(g, tt, 0.004, 0.022, 0.3); x.connect(g); g.connect(o); x.start(tt); x.stop(tt + 0.4); }
       [0, 2, 4, 7, 9].forEach(function (d, i) { qing(b, deg('gong', 67, d), t + 1.9 + i * 0.16, o, 0.05); }); var w = noiseSrc(b, t + 2.7, 1.0, o, 0.05, 'lowpass', 300, 0.6, 0.4); w.f.frequency.linearRampToValueAtTime(1200, t + 3.5); bell(b, 43, t + 3.7, o, 0.2, 5); bell(b, deg('gong', 67, 4), t + 4.0, o, 0.06, 3); },

@@ -41,7 +41,7 @@
       name: '寻矿', gift: '色样', vase: '器，有了颜色。', no: '一', poem: '', end: '',
       start: [6, 0, 6], start2: [6, 0, 5], duo: 'follow', lead: 'm', band: 0,
       guide: [['walk', 'node', [4, 0, 5]], ['plate', 'node', [4, 0, 4]], ['part', 'handle', 'lift']],
-      hints: [['轻点地面，师傅会走过去，阿蓝跟在后面', 'walk'], ['踩上发光的矿脉', 'plate'], ['拖动金珠，升起铜台', 'part']],
+      hints: [['轻点地面，让师傅先走，阿蓝跟上', 'walk'], ['踩上发光的矿脉', 'plate'], ['拖动金珠，升起铜台', 'part']],
       pal: pal({ sky: ['#232c4a', '#454c70', '#8a7f95'], mist: '#6f7aa0', fog: '#323b5e', key: [0.55, 0.78, 0.3], keyC: '#efe8ff', amb: 0.46, fx: 'mote', stars: 0.3 }),
       music: { ch: 0 },
       parts: [
@@ -61,7 +61,7 @@
       name: '制胎', gift: '铜胎', vase: '器，有了骨。', no: '二', poem: '', end: '',
       start: [-1, 0, 0], start2: [-1, 0, 1], duo: 'follow', lead: 'm', band: 1, feel: 'hammer',
       guide: [['part', 'handle', 'arm'], ['time', 'node', [6, 3, 5]]],
-      hints: [['拖动金珠，转动铜胎', 'part'], ['看起来相连的地方，就走得过去', 'time']],
+      hints: [['拖动金珠，转动铜梁', 'part'], ['走过去——看着相连，就是路', 'time']],
       pal: pal({ sky: ['#211d1a', '#3e342c', '#6e5a48'], mist: '#86705a', fog: '#2e2620', key: [-0.35, 0.86, 0.38], keyC: '#e6eeff', amb: 0.42, fx: 'dust', skylight: 1 }),
       music: { ch: 1 },
       parts: [
@@ -81,7 +81,7 @@
       name: '掐丝', gift: '金丝', vase: '器，有了纹。', no: '三', poem: '', end: '', wireOnly: 1,
       start: [7, 0, 6], start2: [7, 0, 7], duo: 'follow', lead: 'm', band: 2,
       guide: [['part', 'handle', 'w'], ['view', 'cell', 'ring']],
-      hints: [['拖动金珠转金丝，补上丝格缺的那一根', 'part'], ['框一合拢就成了路；金丝一走，身后又空了', 'time'], ['按住空白处拖动，转一转视角', 'view']],
+      hints: [['拖动金珠，补上丝格缺的那根金丝', 'part'], ['走上合拢的格，再把金丝借给下一格', 'time'], ['按住空白处往下拖，从正上方看', 'view']],
       pal: pal({ sky: ['#10232e', '#1f4152', '#4a6e86'], mist: '#4f7f96', fog: '#152a36', key: [0.5, 0.82, 0.25], keyC: '#fff4dc', amb: 0.46, fx: 'mote', moon: 1, en: '#2f6fd0', en2: '#3fb6a8' }),
       music: { ch: 2 }, feel: 'wire',
       parts: [
@@ -107,7 +107,7 @@
       src: [[5, 0, 6]],
       start: [7, 0, 6], start2: [7, 0, 5], duo: 'follow', lead: 'm', band: 3, feel: 'pour',
       guide: [['walk', 'node', [6, 0, 5]], ['fill', 'cell', 'g1'], ['part', 'handle', 'tt'], ['fill', 'cell', 'tt'], ['fill', 'cell', 'g2']],
-      hints: [['让师傅走到釉碗边的丝格旁', 'walk'], ['轻点挨着釉碗的丝格，点上釉', 'fill'], ['釉要一格格接过去：先把转盘转过来接上', 'part'], ['站上转盘，再把它转回去', 'time']],
+      hints: [['让师傅走到釉碗边', 'walk'], ['轻点挨着釉碗的丝格', 'fill'], ['转动转盘，先接上釉', 'part'], ['站上转盘，再转回去', 'time']],
       pal: pal({ sky: ['#0d1830', '#1c3157', '#3e5f8e'], mist: '#5a7cae', fog: '#121f3a', key: [0.45, 0.84, 0.3], keyC: '#fff1dc', amb: 0.48, fx: 'mote', lamp: 1, en: '#2f6fd0', en2: '#3fb6a8' }),
       music: { ch: 3 },
       parts: [
@@ -130,6 +130,7 @@
       side: { part: 'path', at: -14, yaw: 0.34, pitch: 0.3 }, negVase: { part: 'g1', at: 0, l: [-1.5], r: [7.5], y0: -3.6, y1: 7.0 },
       talk: [[1, '你先走。']],
       guide: [['select', 'char', 1], ['walk', 'node', [5, 0, 0]], ['part', 'handle', 'lift'], ['hold', 'node', [3, -1, 0]]],
+      hints: [['轻点师傅，换他来走', 'select'], ['让师傅走到窑口边', 'walk'], ['拖动金珠，送阿蓝上去', 'part'], ['让师傅站上火边的砖', 'hold']],
       pal: pal({ sky: ['#0b0d12', '#14161c', '#1e1a1a'], mist: '#2a2c33', fog: '#0e1015', key: [0.55, 0.75, 0.35], keyC: '#dfe8ff', amb: 0.3, fx: 'ember', beams: 1, rk: '#8a8f9c', en: '#3e8fd6', en2: '#f0c24b', kl: '#9a4532' }),
       music: { ch: 4 },
       parts: [
@@ -156,7 +157,7 @@
       name: '磨光', gift: '光', vase: '器，有了光。', no: '六', poem: '', end: '', feel: 'scrape', hat: 1,
       start: [4, 0, 4], duo: null, band: 5,
       guide: [['polish', 'rough', 'r1']],
-      hints: [['在灰黑的残阶上来回划动，把它磨亮', 'polish']],
+      hints: [['来回划动，磨亮灰黑的残阶', 'polish']],
       pal: pal({ sky: ['#16191e', '#23272e', '#353a43'], mist: '#4b515c', fog: '#14161a', key: [0.5, 0.8, 0.33], keyC: '#f4f6ff', amb: 0.34, fx: 'grit', rk: '#6c7079', en: '#1f6fe8', en2: '#2b8af2', rg: '#55524f' }),
       music: { ch: 5 },
       parts: [
@@ -179,7 +180,7 @@
       master: { pos: [-2, 0.5, -2.1], face: 3.6, ghost: 1 },
       seam: { at: 2.5, stops: [-1.5, 2.5, 5.5] },
       guide: [['seam', 'seam', 5.5], ['part', 'handle', 't1']],
-      hints: [['拖动金珠，把那年的火拉过来', 'seam'], ['火里的铜丝软了，转动它', 'part'], ['再把裂隙推回去，铜丝冷了，才成桥', 'cool']],
+      hints: [['拖动金珠，把窑火拉过来', 'seam'], ['趁热转动铜丝', 'part'], ['推回霜夜，等桥冷定', 'cool']],
       pal: pal({ sky: ['#070c22', '#141c44', '#2c3366'], mist: '#3a4680', fog: '#0a1030', key: [0.4, 0.85, 0.35], keyC: '#dfe8ff', amb: 0.5, fx: 'frost', stars: 0.8, lamp: 1, en: '#f0c24b', en2: '#f0c24b',
         warm: { sky: ['#1a0604', '#4a1208', '#a8401c'], mist: '#c0502a', fog: '#2a0a06' } }),
       music: { ch: 6 },
@@ -204,7 +205,7 @@
       start: [1, 1, 6], start2: [6, 1, 2], duo: 'ctrl', band: 7,
       meet: [[1, '……阿蓝？'], [0, '师傅，我回来了。']],
       guide: [['polish', 'rough', 'r'], ['part', 'handle', 'w'], ['fill', 'cell', 'g'], ['walk', 'node', [5, 1, 2]], ['walk', 'node', [2, 1, 2]], ['part', 'handle', 'lv']],
-      hints: [['回来的路又生了渣——来回划动，再磨一遍', 'polish'], ['师傅在那边。转金丝、灌上釉，接一条路过去', 'fill'], ['走到师傅身边', 'meet'], ['让师傅回到他的拉杆边', 'select'], ['杆在抖——让阿蓝到他身边，一起扶住', 'steady']],
+      hints: [['来回划动，把回来的路再磨一遍', 'polish'], ['转动金丝，灌上釉，接一条路过去', 'fill'], ['走到师傅身边', 'meet'], ['轻点师傅，让他回到拉杆边', 'select'], ['站到师傅身边，一起扶住', 'steady']],
       pal: pal({ sky: ['#ffd9a0', '#f7b6a0', '#a9d3d6'], mist: '#f4c7a6', fog: '#f3dcc6', ink: '#4a3426', key: [-0.4, 0.8, -0.45], keyC: '#fff0d8', amb: 0.55, fx: 'ember', dark: 0, en: '#2a5fd0', en2: '#3fb6a8', kl: '#c0644a', cu: '#a8714a', cuL: '#d29466' }),
       music: { ch: 7 },
       parts: [
