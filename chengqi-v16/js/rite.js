@@ -58,16 +58,14 @@
       g.m = 2; for (i = 0; i < 3; i++) { var jx = X + 0.06 + i * 0.09; g.cyl(jx, st, Z + 0.05, 0.004, 0.004, 0.05, au, 6); g.cyl(jx, st + 0.05, Z + 0.05, 0.028, 0.034, 0.05, au, 10); }
       g.m = 0; RS.side = [X - 0.13, st + 0.1, Z]; return true;
     }
-    if (t === 'dancers') { // 月台上的乐舞生：六佾 36 人，左执籥、右秉翟
-      var red = H('#a8382c'), skin = [0.95, 0.85, 0.74], blk = H('#1a1618'), wd = H('#8a6a3a'), fe = H('#d9c27a');
-      for (i = 0; i < 6; i++) for (j = 0; j < 6; j++) {
-        var dx = X + (i - 2.5) * 0.62, dz = Z + (j - 2.5) * 0.46, s = 0.78;
-        g.m = 5; g.lathe(dx, by, dz, [[0.15 * s, 0], [0.135 * s, 0.25 * s], [0.1 * s, 0.42 * s], [0.05 * s, 0.47 * s], [0, 0.475 * s]], red, 10);
-        g.m = 0; g.sphere(dx, by + 0.56 * s, dz, 0.075 * s, skin, 8); g.m = 5; g.cyl(dx, by + 0.6 * s, dz, 0.085 * s, 0.07 * s, 0.07 * s, blk, 8);
-        g.m = 0; g.rod([dx - 0.09 * s, by + 0.3 * s, dz + 0.08 * s], [dx - 0.12 * s, by + 0.72 * s, dz + 0.1 * s], 0.009, wd, 4);
-        g.rod([dx + 0.09 * s, by + 0.28 * s, dz + 0.08 * s], [dx + 0.11 * s, by + 0.82 * s, dz + 0.1 * s], 0.008, wd, 4); g.m = 5; g.sphere(dx + 0.115 * s, by + 0.88 * s, dz + 0.1 * s, 0.03, 0.07, 0.03, fe, 6);
-      }
-      g.m = 0; return true;
+    if (t === 'dancers') { RS.dancers = [X, by, Z]; return true; } // 月台上的文舞生：画成两种舞姿交替的网格（RITE.list）
+    if (t === 'bellframe') { // 乐生的钟架：深色木架、横梁下悬一口镈钟；x[4] = 乐生站在哪一侧（-1 在 -x 侧，面朝 +x）
+      var wdk = H('#3e2a24'), bz = H('#a8784a'), sd = x[4] || -1;
+      g.m = 0; [-0.17, 0.17].forEach(function (dz) { g.box(X, by + 0.36, Z + dz, 0.022, 0.36, 0.022, wdk); });
+      g.box(X, by + 0.7, Z, 0.03, 0.025, 0.22, wdk); g.box(X, by + 0.12, Z, 0.025, 0.02, 0.2, wdk);
+      g.m = 0; g.rod([X, by + 0.68, Z], [X, by + 0.6, Z], 0.008, H('#2a2a2a'), 4);
+      g.m = 1; g.lathe(X, by + 0.38, Z, [[0.085, 0], [0.095, 0.04], [0.088, 0.17], [0.05, 0.215], [0, 0.22]], bz, 4);
+      RS.bellMap = RS.bellMap || {}; RS.bellMap[X + ',' + Z] = { p: [X, by, Z], sd: sd }; g.m = 0; return true;
     }
     if (t === 'liaolu') { // 燎炉：望燎时焚祝帛
       var gr = H('#3f6f52'); g.m = 0; g.box(X, by + 0.3, Z, 0.3, 0.3, 0.3, gr); g.m = 0; g.box(X, by + 0.64, Z, 0.36, 0.04, 0.36, H('#2e5a40')); g.cyl(X, by + 0.68, Z, 0.16, 0.02, 0.22, gr, 8);
@@ -116,23 +114,49 @@
     g.m = 0; g.cyl(0, 0.34, 0, 0.032, 0.03, 0.17, H('#b8281e'), 12); g.m = 6; g.e = 1; g.sphere(0, 0.535, 0, 0.016, 0.03, 0.016, [1, 0.78, 0.4], 8); g.e = 0;
     return A.R.mesh(g);
   }
-  function buildFig(o) { // 人物：下身袍、上身（含头、辫、凉帽）、手臂；跪拜时下身收、上身俯
-    var G = A.G, R = A.R, au = A.GOLD, robe = H(o.robe), robe2 = H(o.robe2 || o.robe), skin = [0.96, 0.86, 0.76], hair = [0.12, 0.1, 0.12], g;
-    g = new G.Geo(); g.m = 5; g.lathe(0, 0, 0, [[0.2, 0], [0.205, 0.02], [0.18, 0.17], [0.16, 0.3]], robe, 20); g.m = 5; g.cyl(0, 0, 0, 0.206, 0.206, 0.03, robe2, 20);
+  // ── 人物（第十六版按《成器》人物立绘图集重做）──
+  // 低多边形切面、大头身。帽子四种：暖帽（黑色翻檐、红缨、顶珠，可插翎）、典仪帽（方顶、两侧垂红绦）、乐生软巾、舞生红帽。
+  // o: robe 袍色 · robe2 深一档 · cuff 袖口 · wide 宽袖 · hat · knob 顶珠色 · feather 翎 · buzi 补子（'frame' 方框 / 'outline' 黄框）· belt 腰带色 · beard · head 'box' / 'round' · stout 胖瘦
+  function buildFig(o) {
+    var G = A.G, R = A.R, robe = H(o.robe), robe2 = H(o.robe2 || o.robe), skin = H('#f2c4a2'), skinD = H('#e2a982'), hair = H('#1c1a1e'), blk = H('#16141a'), red = H('#a8302a'), st = o.stout || 1, g, k;
+    g = new G.Geo(); g.m = 5; g.lathe(0, 0, 0, [[0.19 * st, 0], [0.196 * st, 0.02], [0.176 * st, 0.17], [0.158 * st, 0.3]], robe, 8);
+    g.m = 0; [-0.062, 0.062].forEach(function (x) { g.box(x, 0.016, 0.17 * st, 0.042, 0.016, 0.045, blk); });         // 靴尖
     var lower = R.mesh(g);
-    g = new G.Geo(); g.m = 5; g.lathe(0, 0, 0, [[0.16, 0], [0.152, 0.1], [0.128, 0.18], [0.098, 0.23], [0.05, 0.255], [0, 0.26]], robe, 20);
-    if (o.buzi) { g.m = 2; g.box(0, 0.1, 0.152, 0.075, 0.075, 0.006, au); g.m = 5; g.box(0, 0.1, 0.158, 0.06, 0.06, 0.004, H('#22304e')); g.m = 3; g.sphere(0, 0.1, 0.161, 0.03, 0.03, 0.004, H('#e8e0c8'), 10); }
-    if (o.beads) { g.m = 0; for (var k = 0; k <= 14; k++) { var a = -0.9 + k / 14 * 1.8, rr = 0.12; g.sphere(Math.sin(a) * rr * 0.9, 0.24 - (1 - Math.cos(a)) * 0.33, Math.cos(a) * rr + 0.04, 0.012, H('#6a4a2a'), 6); } }
-    g.m = 5; g.cyl(0, 0.24, 0, 0.065, 0.058, 0.04, robe2, 12);
-    g.m = 0; g.sphere(0, 0.355, 0.006, 0.098, 0.104, 0.096, skin, 16); g.sphere(0, 0.36, -0.02, 0.1, 0.09, 0.094, hair, 14);
-    g.sphere(-0.034, 0.35, 0.094, 0.01, 0.014, 0.006, [0.1, 0.1, 0.12], 6); g.sphere(0.034, 0.35, 0.094, 0.01, 0.014, 0.006, [0.1, 0.1, 0.12], 6);
-    g.m = 0; g.rod([0, 0.34, -0.095], [0, 0.05, -0.16], 0.013, hair, 6); // 辫
-    if (o.beard) { g.m = 0; g.cyl(0, 0.19, 0.08, 0, 0.04, 0.11, [0.9, 0.88, 0.84], 8); }
-    var hat = H(o.hat || '#efe6cf'), tas = H('#b52a20');
-    g.m = 0; g.cyl(0, 0.425, 0, 0.17, 0.035, 0.095, hat, 18); g.m = 5; g.cyl(0, 0.432, 0, 0.13, 0.02, 0.09, tas, 16);
-    g.m = o.rank ? 3 : 2; g.sphere(0, 0.53, 0, 0.022, o.rank ? H(o.rank) : au, 8);
+    g = new G.Geo(); g.m = 5; g.lathe(0, 0, 0, [[0.158 * st, 0], [0.152 * st, 0.1], [0.13 * st, 0.18], [0.1 * st, 0.23], [0.05, 0.255], [0, 0.26]], robe, 8);
+    g.m = 5; g.box(0, 0.12, 0.148 * st, 0.004, 0.11, 0.006, robe2);                                                     // 前襟
+    if (o.belt) { g.m = 5; g.cyl(0, -0.012, 0, 0.162 * st, 0.16 * st, 0.034, H(o.belt), 8); if (o.belt === '#16141a') { g.m = 2; g.box(0, 0.005, 0.161 * st, 0.022, 0.014, 0.004, H('#8a7a5a')); } }
+    if (o.buzi === 'frame') { g.m = 0; g.box(0, 0.12, 0.146 * st, 0.07, 0.07, 0.006, H('#7a5a32')); g.m = 5; g.box(0, 0.12, 0.151 * st, 0.056, 0.056, 0.004, H(o.buziC || '#33476a')); }
+    if (o.buzi === 'outline') { g.m = 0; var yc = H('#f0b84a'), zz = 0.15 * st; g.box(0, 0.17, zz, 0.055, 0.007, 0.004, yc); g.box(0, 0.07, zz, 0.055, 0.007, 0.004, yc); g.box(-0.05, 0.12, zz, 0.007, 0.05, 0.004, yc); g.box(0.05, 0.12, zz, 0.007, 0.05, 0.004, yc); }
+    if (o.buttons) { g.m = 0; [0.2, 0.12, 0.04].forEach(function (y) { g.sphere(0, y, 0.15 * st + 0.004, 0.008, H('#6a5a6a'), 5); }); }
+    g.m = 5; g.cyl(0, 0.235, 0, 0.066, 0.06, 0.04, robe2, 8);                                                           // 立领
+    var hy = 0.37;
+    if (o.head === 'round') { g.m = 0; g.sphere(0, hy, 0.004, 0.122, 0.12, 0.116, skin, 9); }
+    else { g.m = 0; g.box(0, hy, 0.004, 0.1, 0.108, 0.096, skin); }
+    var ex = o.head === 'round' ? 0.118 : 0.102;
+    g.m = 0; g.box(-ex, hy - 0.006, -0.002, 0.012, 0.026, 0.02, skinD); g.box(ex, hy - 0.006, -0.002, 0.012, 0.026, 0.02, skinD); // 耳
+    var ez = o.head === 'round' ? 0.114 : 0.101;
+    g.box(-0.04, hy + 0.012, ez, 0.009, 0.011, 0.003, H('#1a1618')); g.box(0.04, hy + 0.012, ez, 0.009, 0.011, 0.003, H('#1a1618')); // 眼
+    for (k = 0; k < 7; k++) g.sphere(Math.sin(k * 1.9) * 0.005, hy - 0.04 - k * 0.042, -0.1 - k * 0.006, 0.016 - k * 0.0012, hair, 6);  // 辫
+    g.box(0, hy + 0.01, -0.09, 0.09, 0.06, 0.012, hair);                                                                // 后脑剃发留辫处的头发
+    if (o.beard) { var gy = H('#9a958e'); g.bar([-0.004, hy - 0.05, ez + 0.002], [-0.045, hy - 0.07, ez - 0.004], 0.006, gy); g.bar([0.004, hy - 0.05, ez + 0.002], [0.045, hy - 0.07, ez - 0.004], 0.006, gy); g.cyl(0, hy - 0.14, ez - 0.004, 0.002, 0.014, 0.07, gy, 6); }
+    var ht = hy + 0.075;
+    if (o.hat === 'nuan') {
+      g.m = 5; g.cyl(0, ht, 0, 0.125, 0.15, 0.062, blk, 10); g.m = 0; g.cyl(0, ht + 0.056, 0, 0.118, 0.018, 0.07, red, 10);
+      g.m = 3; g.cyl(0, ht + 0.12, 0, 0.012, 0.012, 0.018, H('#3a2424'), 6); g.sphere(0, ht + 0.148, 0, 0.022, H(o.knob || '#c8c8c0'), 8);
+      if (o.feather) { g.m = 0; g.bar([0, ht + 0.1, -0.07], [-0.03, ht - 0.05, -0.25], 0.008, blk); g.bar([-0.03, ht - 0.05, -0.25], [-0.04, ht - 0.1, -0.28], 0.006, blk); }
+    } else if (o.hat === 'dian') {
+      g.m = 5; g.box(0, ht + 0.018, 0, 0.112, 0.03, 0.112, blk); g.box(0, ht + 0.065, 0, 0.132, 0.022, 0.132, blk);
+      g.m = 0; g.sphere(0, ht + 0.1, 0, 0.022, H('#7a1a28'), 8);
+      [-1, 1].forEach(function (q) { g.bar([q * 0.12, ht + 0.05, 0.03], [q * 0.18, ht - 0.07, 0.05], 0.012, H('#6a1a26')); });
+    } else if (o.hat === 'cap') {
+      g.m = 5; g.sphere(0, ht - 0.02, -0.012, 0.13, 0.085, 0.125, H('#26282a'), 9); g.sphere(0, ht + 0.04, -0.06, 0.07, 0.06, 0.065, H('#2c2e30'), 8);
+    } else if (o.hat === 'wu') {
+      g.m = 5; g.sphere(0, ht + 0.005, 0, 0.112, 0.08, 0.108, H('#d4553a'), 9); g.cyl(0, ht - 0.018, 0, 0.17, 0.16, 0.012, H('#b8452e'), 12);
+      g.m = 2; g.sphere(0, ht + 0.09, 0, 0.022, H('#c9a24a'), 8);
+    }
     var upper = R.mesh(g);
-    g = new G.Geo(); g.m = 5; g.frustum(0, -0.21, 0, 0.044, 0.032, 0.21, robe); g.m = 5; g.cyl(0, -0.235, 0, 0.05, 0.05, 0.03, robe2, 10); g.m = 0; g.sphere(0, -0.255, 0, 0.026, skin, 8);
+    var w = o.wide || 1, cuff = H(o.cuff || o.robe2 || o.robe);
+    g = new G.Geo(); g.m = 5; g.frustum(0, -0.21, 0, 0.044 * w, 0.034, 0.21, robe); g.m = 5; g.cyl(0, -0.238, 0, 0.058 * w, 0.056 * w, 0.042, cuff, 8); g.m = 0; g.sphere(0, -0.258, 0, 0.026, skin, 7);
     return { lower: lower, upper: upper, arm: R.mesh(g), s: o.s || 1 };
   }
   function buildProps() {
@@ -142,16 +166,46 @@
     g = new G.Geo(); g.m = 0; g.cyl(0, 0, 0, 0.12, 0.13, 0.02, H('#e8e0d0'), 16); g.m = 0; g.sphere(-0.04, 0.04, 0, 0.035, H('#c9883a'), 8); g.sphere(0.03, 0.04, 0.02, 0.03, H('#8a3a2a'), 8); g.sphere(0.02, 0.045, -0.04, 0.03, H('#d9b45a'), 8); o.zhuan = R.mesh(g); // 馔盘
     g = new G.Geo(); g.m = 0; g.rod([0, 0, 0], [0, 0.16, 0], 0.005, H('#8a5a3a'), 4); g.m = 6; g.e = 0.9; g.sphere(0, 0.165, 0, 0.008, [1, 0.5, 0.2], 6); g.e = 0; o.xiang = R.mesh(g); // 柱香
     g = new G.Geo(); g.m = 0; g.box(0, 0.004, 0, 0.1, 0.004, 0.07, H('#d8d0bc')); g.m = 0; g.box(0, 0.012, 0, 0.08, 0.004, 0.05, H('#e8c75a')); o.zhu = R.mesh(g); // 祝版与帛（望燎时捧去）
+    g = new G.Geo(); g.m = 0; g.box(0, 0.008, 0, 0.075, 0.01, 0.052, H('#e0582e')); g.box(0, 0.02, 0, 0.065, 0.004, 0.042, H('#c84a26')); g.m = 0; for (k = 0; k < 4; k++) g.sphere(0.03 - k * 0.004, -0.012 - k * 0.012, 0.055, 0.006, H('#f4efe4'), 5); o.tray = R.mesh(g); // 礼生的红漆托盘（垂白穗）
+    g = new G.Geo(); g.m = 0; g.box(-0.032, 0.006, 0, 0.034, 0.004, 0.05, H('#e8e4d2')); g.box(0.032, 0.012, 0, 0.034, 0.004, 0.05, H('#dcd6c0')); g.box(0, 0.008, 0, 0.003, 0.006, 0.05, H('#8a7a5a')); o.book = R.mesh(g); // 清册（翻开）
+    g = new G.Geo(); g.m = 0; g.rod([0, -0.02, 0], [0, 0.11, 0], 0.006, H('#3a2a22'), 5); g.cyl(0, -0.045, 0, 0.002, 0.008, 0.025, H('#1a1618'), 6); g.m = 2; g.cyl(0, 0.1, 0, 0.007, 0.007, 0.012, au, 6); o.brush = R.mesh(g); // 毛笔
+    g = new G.Geo(); g.m = 0; g.box(0, 0.05, 0, 0.012, 0.075, 0.005, H('#b4533a')); g.box(0, 0.128, 0, 0.01, 0.004, 0.004, H('#e0b07a')); o.hu = R.mesh(g); // 承祭官手持的赭红长板
+    g = new G.Geo(); g.m = 0; g.rod([0, 0, 0], [0, 0.1, 0.03], 0.006, H('#8a6a42'), 5); g.cyl(0, 0.1, 0.03, 0.022, 0.022, 0.07, H('#b48a5a'), 8, 'x'); o.mallet = R.mesh(g); // 乐生的钟槌
     return o;
+  }
+  // 文舞生：六佾 36 人合成一个网格（左执籥、右秉翟）。两种舞姿：A 翟高举、籥平伸；B 籥翟交于胸前——随乐「一字一舞姿」交替
+  function buildDancers(pose) {
+    var G = A.G, g = new G.Geo(), i, j, F = -1; // F：面朝 -z（朝大殿）
+    var red = H('#d65a3f'), red2 = H('#b84a33'), green = H('#3f5f3a'), yel = H('#f0b84a'), skin = H('#f2c4a2'), boot = H('#2a2220'), hat = H('#d4553a'), hat2 = H('#b8452e'), au = H('#c9a24a'), flute = H('#c8a060'), fea = H('#a8683e'), fea2 = H('#c9a26a');
+    function limb(a, b, s) { g.m = 5; g.rod(a, b, 0.034 * s, red, 6); var c = [a[0] + (b[0] - a[0]) * 0.62, a[1] + (b[1] - a[1]) * 0.62, a[2] + (b[2] - a[2]) * 0.62]; g.rod(c, b, 0.056 * s, red2, 6); g.m = 0; g.sphere(b[0], b[1], b[2], 0.024 * s, skin, 6); }
+    for (i = 0; i < 6; i++) for (j = 0; j < 6; j++) {
+      var s = 0.78, X = (i - 2.5) * 0.62, Z = (j - 2.5) * 0.46, Y = 0;
+      g.m = 5; g.lathe(X, Y, Z, [[0.17 * s, 0], [0.175 * s, 0.02 * s], [0.15 * s, 0.2 * s], [0.135 * s, 0.3 * s]], red, 8);
+      g.m = 0; g.box(X - 0.05 * s, Y + 0.014, Z + F * 0.15 * s, 0.035 * s, 0.014, 0.04 * s, boot); g.box(X + 0.05 * s, Y + 0.014, Z + F * 0.15 * s, 0.035 * s, 0.014, 0.04 * s, boot);
+      g.m = 5; g.lathe(X, Y + 0.3 * s, Z, [[0.14 * s, 0], [0.13 * s, 0.1 * s], [0.11 * s, 0.18 * s], [0.06 * s, 0.23 * s], [0, 0.24 * s]], red, 8);
+      g.m = 5; g.cyl(X, Y + 0.28 * s, Z, 0.145 * s, 0.142 * s, 0.035 * s, green, 8);
+      g.m = 0; var pz = Z + F * 0.128 * s, py = Y + 0.43 * s, q = 0.045 * s; g.box(X, py + q, pz, q, 0.005, 0.003, yel); g.box(X, py - q, pz, q, 0.005, 0.003, yel); g.box(X - q, py, pz, 0.005, q, 0.003, yel); g.box(X + q, py, pz, 0.005, q, 0.003, yel);
+      g.m = 0; g.sphere(X, Y + 0.65 * s, Z, 0.112 * s, 0.11 * s, 0.106 * s, skin, 8); g.box(X - 0.036 * s, Y + 0.66 * s, Z + F * 0.104 * s, 0.008 * s, 0.01 * s, 0.003, H('#1a1618')); g.box(X + 0.036 * s, Y + 0.66 * s, Z + F * 0.104 * s, 0.008 * s, 0.01 * s, 0.003, H('#1a1618'));
+      g.m = 5; g.sphere(X, Y + 0.72 * s, Z, 0.104 * s, 0.075 * s, 0.1 * s, hat, 8); g.cyl(X, Y + 0.7 * s, Z, 0.16 * s, 0.15 * s, 0.012 * s, hat2, 10); g.m = 2; g.sphere(X, Y + 0.8 * s, Z, 0.02 * s, au, 6);
+      var shR = [X - 0.12 * s, Y + 0.5 * s, Z], shL = [X + 0.12 * s, Y + 0.5 * s, Z], hR, hL;
+      if (pose === 0) { hR = [X - 0.22 * s, Y + 0.84 * s, Z + F * 0.05 * s]; hL = [X + 0.26 * s, Y + 0.42 * s, Z + F * 0.08 * s]; }
+      else { hR = [X - 0.04 * s, Y + 0.52 * s, Z + F * 0.18 * s]; hL = [X + 0.05 * s, Y + 0.5 * s, Z + F * 0.18 * s]; }
+      limb(shR, hR, s); limb(shL, hL, s);
+      g.m = 0; g.rod(hR, [hR[0], hR[1] + 0.07 * s, hR[2]], 0.007 * s, H('#6a4a2a'), 4); g.sphere(hR[0] - 0.01 * s, hR[1] + 0.17 * s, hR[2], 0.026 * s, 0.11 * s, 0.03 * s, fea, 6); g.sphere(hR[0] - 0.014 * s, hR[1] + 0.2 * s, hR[2], 0.012 * s, 0.06 * s, 0.014 * s, fea2, 5); // 翟
+      var fd = pose === 0 ? [0.14, 0.08, F * 0.02] : [-0.1, 0.14, F * 0.02]; g.m = 0; g.rod(hL, [hL[0] + fd[0] * s, hL[1] + fd[1] * s, hL[2] + fd[2] * s], 0.012 * s, flute, 5); g.sphere(hL[0] + fd[0] * s, hL[1] + fd[1] * s, hL[2] + fd[2] * s, 0.016 * s, H('#8a5a32'), 5); // 籥
+    }
+    return A.R.mesh(g);
   }
   function ensureMeshes() {
     if (!MS) MS = {
-      lisheng: buildFig({ robe: '#2e3a62', robe2: '#1e2848', hat: '#efe6cf' }),
-      cheng: buildFig({ robe: '#1f2a44', robe2: '#151c30', hat: '#efe6cf', buzi: 1, beads: 1, rank: '#2a6ad0', beard: 1 }),
-      dian: buildFig({ robe: '#3a3a52', robe2: '#26263a', hat: '#efe6cf', rank: '#d9d2c0' }),
-      baihu: buildFig({ robe: '#4a3628', robe2: '#2e2018', hat: '#efe6cf', rank: '#c9a24a', beard: 1 }),
+      lisheng: buildFig({ robe: '#2c2830', robe2: '#3a3a4c', hat: 'nuan', knob: '#c8c8c0', head: 'box', stout: 0.92 }),                       // 礼生：黑袍、暖帽银顶，捧红漆托盘
+      cheng: buildFig({ robe: '#1e2338', robe2: '#2c3450', hat: 'nuan', knob: '#2a2a3a', feather: 1, buzi: 'frame', buziC: '#33476a', buttons: 1, wide: 1.7, beard: 1, head: 'box', cuff: '#2c3450' }), // 承祭官：深青宽袖袍、补子、翎、长须
+      dian: buildFig({ robe: '#1f2236', robe2: '#2a3050', hat: 'dian', head: 'box', cuff: '#3a4f80', stout: 0.92 }),                            // 典仪官：方顶帽垂红绦、马蹄袖，双手拢在身前
+      baihu: buildFig({ robe: '#2f4f52', robe2: '#24393c', hat: 'nuan', knob: '#b8bcb4', feather: 1, buzi: 'frame', buziC: '#4a6a6c', belt: '#16141a', head: 'round', stout: 1.12 }), // 孔府百户官：石青袍、补子、黑腰带，执笔与清册
+      yue: buildFig({ robe: '#d2563c', robe2: '#b8452e', hat: 'cap', belt: '#3f6a3c', head: 'round', cuff: '#d2563c' }),                       // 乐生：红袍绿带、黑软巾，执槌击钟
       props: buildProps()
     };
+    if (!MS.danA) { MS.danA = buildDancers(0); MS.danB = buildDancers(1); }
     var key = JSON.stringify(A.craft()) + '|' + (A.form() ? A.form().id : '-');
     if (MS.vkey !== key) { // 供器随这一程的釉色（地色、花色）
       ['hg', 'hgM', 'ding', 'zt'].forEach(function (k) { if (MS[k]) A.R.free(MS[k]); });
@@ -160,13 +214,15 @@
     }
   }
 
-  // 人物的姿态：kn 跪（0 立、1 跪），bw 叩（0..1），arm 双臂（'side' 垂手、'hold' 捧于胸前、'low' 跪拜时前伸）
-  function fig(kind, p, f) { return { kind: kind, p: p.slice(), p0: p.slice(), f: f, ft: f, kn: 0, knT: 0, bw: 0, bwT: 0, arm: 'side', ak: 0, item: null, mv: null, nod: 0 }; }
+  // 人物的姿态：kn 跪（0 立、1 跪），bw 叩（0..1），arm 双臂（'side' 垂手、'hold' 捧于胸前、'low' 跪拜时前伸、'fold' 拢在身前）
+  // itemL / itemR：左右手各拿的东西；item：双手合捧的东西；rxR：右臂额外抬落（乐生击钟）
+  var ARM = { side: [0, 0.12], hold: [-1.15, -0.32], low: [-0.8, -0.32], fold: [-0.62, -0.55], strike: [-0.95, -0.12] };
+  function fig(kind, p, f) { return { kind: kind, p: p.slice(), p0: p.slice(), f: f, ft: f, kn: 0, knT: 0, bw: 0, bwT: 0, arm: 'side', arx: 0, arz: 0.12, item: null, itemL: null, itemR: null, rxR: 0, mv: null, nod: 0 }; }
   function figTick(F, dt) {
     var k = 1 - Math.exp(-dt * 7);
     F.kn += (F.knT - F.kn) * k; F.bw += (F.bwT - F.bw) * (1 - Math.exp(-dt * 9));
     var dF = F.ft - F.f; while (dF > PI) dF -= 2 * PI; while (dF < -PI) dF += 2 * PI; F.f += dF * k;
-    var at = F.arm === 'side' ? 0 : 1; F.ak += (at - F.ak) * k;
+    var ap = ARM[F.arm] || ARM.side; F.arx += (ap[0] - F.arx) * k; F.arz += (ap[1] - F.arz) * k;
     if (F.mv) { F.mv.t += dt / F.mv.d; var u = ez(cl(F.mv.t, 0, 1)); F.p = lerp3(F.mv.a, F.mv.b, u); F.p[1] += Math.abs(Math.sin(F.mv.t * PI * F.mv.steps)) * 0.025 * (1 - F.kn); if (F.mv.t >= 1) { F.p = F.mv.b.slice(); var cb = F.mv.cb; F.mv = null; if (cb) cb(); } }
     if (F.nod > 0) F.nod = Math.max(0, F.nod - dt);
   }
@@ -178,12 +234,15 @@
     list.push({ m: mesh.lower, model: M.chain(base, M.sc(1 + 0.16 * kn, hip / 0.3, 1 + 0.28 * kn)), o: {} });
     var up = M.chain(base, M.tr(0, hip, 0.03 * kn), M.rot('x', bw * 1.05 + 0.06 * kn));
     list.push({ m: mesh.upper, model: up, o: {} });
-    var ak = F.ak, low = F.arm === 'low' ? 1 : 0, rx = -(1.15 - 0.35 * low) * ak, rz = 0.12 * (1 - ak) - 0.32 * ak;
-    var la = M.chain(up, M.tr(-0.13, 0.19, 0), M.rot('z', -rz), M.rot('x', rx)), ra = M.chain(up, M.tr(0.13, 0.19, 0), M.rot('z', rz), M.rot('x', rx));
+    var rx = F.arx, rz = F.arz;
+    var la = M.chain(up, M.tr(-0.13, 0.19, 0), M.rot('z', -rz), M.rot('x', rx)), ra = M.chain(up, M.tr(0.13, 0.19, 0), M.rot('z', rz), M.rot('x', rx + (F.rxR || 0)));
     list.push({ m: mesh.arm, model: la, o: {} }); list.push({ m: mesh.arm, model: ra, o: {} });
     var hl = xf(la, [0, -0.26, 0]), hr = xf(ra, [0, -0.26, 0]); F.hand = [(hl[0] + hr[0]) / 2, (hl[1] + hr[1]) / 2, (hl[2] + hr[2]) / 2];
     F.head = xf(up, [0, 0.62, 0]);
-    if (F.item && MS.props[F.item]) list.push({ m: MS.props[F.item], model: M.chain(M.tr(F.hand[0], F.hand[1] - 0.01, F.hand[2]), M.rot('y', F.f), M.sc(1.2, 1.2, 1.2)), o: {} });
+    var P = MS.props;
+    if (F.item && P[F.item]) list.push({ m: P[F.item], model: M.chain(M.tr(F.hand[0], F.hand[1] - 0.01, F.hand[2]), M.rot('y', F.f), M.sc(1.2, 1.2, 1.2)), o: {} });
+    if (F.itemL && P[F.itemL]) list.push({ m: P[F.itemL], model: M.chain(M.tr(hl[0], hl[1] - 0.005, hl[2]), M.rot('y', F.f), M.rot('x', -0.5), M.sc(1.25, 1.25, 1.25)), o: {} });
+    if (F.itemR && P[F.itemR]) list.push({ m: P[F.itemR], model: M.chain(M.tr(hr[0], hr[1], hr[2]), M.rot('y', F.f), M.rot('x', F.itemR === 'mallet' ? rx + (F.rxR || 0) + 1.2 : 0.25), M.sc(1.25, 1.25, 1.25)), o: {} });
   }
 
   // —— 镜头：在 fitCamera 的基础上推近、对准某处（S.cine 由 game.js 的 applyCine 应用）——
@@ -198,7 +257,7 @@
   // ═════════ 三、载入 ═════════
   RITE.load = function (i, def) {
     var hadCam = !!RS.camNow;
-    RS = { idx: i, altar: RS.altar, shrine: RS.shrine, side: RS.side, liao: RS.liao, npcAt: RS.npcAt, smoke: [], fire: 0, t: 0 };
+    RS = { idx: i, altar: RS.altar, shrine: RS.shrine, side: RS.side, liao: RS.liao, npcAt: RS.npcAt, dancers: RS.dancers, bellMap: RS.bellMap, smoke: [], fire: 0, t: 0 };
     if (hadCam) A.S.cine = null;
     if (!def.arrange && !def.rite) return;
     ensureMeshes();
@@ -207,6 +266,7 @@
       RS.ar = { x0: ar.x0, z: ar.z, front: ar.front, order: ar.init.map(function (k) { return { k: k, who: k === 'hg' ? who++ : -1, y: 0, sh: 0 }; }), anim: null, ok: false, paired: false, pairT: -1, said: {}, stood: false, swaps: 0 };
       def.guide[2][2] = [ar.x0 + 1, 0, ar.front]; // 「落座」的引导点：摆对之后改到花觚跟前
       RS.npc = { baihu: fig('baihu', RS.npcAt || [0, 0.5, 2.2], PI / 2) };
+      RS.npc.baihu.arm = 'hold'; RS.npc.baihu.itemL = 'book'; RS.npc.baihu.itemR = 'brush'; // 立绘：一手清册、一手毛笔
       RS.camNow = camOf(A.W() < A.H() ? [2.6, 0.6, 1.9] : [2.7, 0.9, 1.6], 1.22); A.S.cine = RS.camNow; // 推近一点：供器看得清
     }
     if (def.rite) {
@@ -218,6 +278,8 @@
         dian: fig('dian', [al.x + 2.05, fy, al.z + 2.6], -PI / 2),
         li: fig('lisheng', [al.x - 0.95, fy, al.z + 1.3], PI)
       };
+      var n = RS.npc; n.cheng.arm = 'hold'; n.cheng.item = 'hu'; n.zan.arm = n.dian.arm = 'fold'; n.li.arm = 'hold'; n.li.item = 'tray'; // 立绘里的手势与手中物
+      RS.yue = []; Object.keys(RS.bellMap || {}).forEach(function (k) { var b = RS.bellMap[k], Fm = fig('yue', [b.p[0] + b.sd * 0.42, b.p[1], b.p[2]], b.sd < 0 ? PI / 2 : -PI / 2); Fm.arm = 'strike'; Fm.itemR = 'mallet'; RS.yue.push(Fm); }); // 乐生站在钟架旁
       RS.fy = fy;
       RS.camNow = { z: 1, x: 0, y: 0 }; A.S.cine = RS.camNow;
       var save = A.save; RS.order = (save.riteOrder && save.riteOrder.length === 5 ? save.riteOrder : ['zt', 'hg', 'ding', 'hg', 'zt']).slice();
@@ -438,6 +500,8 @@
     if (rt.items.bo) list.push({ m: MS.props.bo, model: M.chain(M.tr(al.x - 0.28, al.top, al.z + 0.24), M.sc(1.1, 1.1, 1.1)), o: {} });
     for (var j = 0; j < rt.items.jue; j++) list.push({ m: MS.props.jue, model: M.chain(M.tr(al.x + 0.22 + j * 0.1, al.top, al.z + 0.24), M.sc(1.3, 1.3, 1.3)), o: {} });
     for (j = 0; j < rt.items.xiang; j++) list.push({ m: MS.props.xiang, model: M.chain(M.tr(al.x - 0.03 + j * 0.02, al.top + 0.36 * vScale('ding') * 0.72, al.z - 0.08), M.rot('z', (j - 1.5) * 0.12)), o: {} });
+    if (RS.dancers && MS.danA) { var dp = RS.dancers; list.push({ m: RS.pose ? MS.danB : MS.danA, model: M.tr(dp[0], dp[1], dp[2]), o: {} }); } // 文舞生（一字一舞姿）
+    (RS.yue || []).forEach(function (F) { figList(list, F, MS.yue); });
     ['cheng', 'zan', 'dian', 'li'].forEach(function (k) { var F = n[k]; if (F.trem > 0) { var sv = F.p.slice(); F.p = [sv[0] + Math.sin(A.S.t * 60) * 0.01, sv[1], sv[2]]; figList(list, F, MS[F.kind]); F.p = sv; } else figList(list, F, MS[F.kind]); });
   }
 
@@ -446,7 +510,11 @@
     if (!A || RS.idx !== A.S.idx) return;
     RS.t += dt; camTick(dt);
     if (isArr()) { arrTick(dt); if (RS.npc) figTick(RS.npc.baihu, dt); }
-    if (isRite()) riteTick(dt);
+    if (isRite()) {
+      riteTick(dt);
+      var per = 60 / 34 * 2, u = (RS.t % per) / per; RS.pose = Math.floor(RS.t / per) % 2; // 乐：一字一音（每两拍一记钟），舞：一字一舞姿
+      (RS.yue || []).forEach(function (F) { figTick(F, dt); F.rxR = u > 0.82 ? -0.65 * (u - 0.82) / 0.18 : u < 0.05 ? -0.65 * (1 - u / 0.05) : 0; });
+    }
     for (var i = RS.smoke.length - 1; i >= 0; i--) { var s = RS.smoke[i]; s.t += dt; if (s.t > s.life) RS.smoke.splice(i, 1); }
     if (isRite() && RS.rt && RS.rt.items.xiang > 0 && Math.random() < dt * 3) { var al = RS.altar; RS.smoke.push({ p: [al.x + (Math.random() - 0.5) * 0.05, al.top + 0.45, al.z - 0.08], t: 0, life: 3.5 }); }
     if (RS.fire > 0) RS.fire = Math.max(0, RS.fire - dt);
