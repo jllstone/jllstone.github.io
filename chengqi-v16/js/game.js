@@ -30,7 +30,10 @@
   })();
   function atHome() { return !S.orbit && !S.orbAnim && Math.abs(CAMA.yaw - S.home.yaw) < 1e-3 && Math.abs(CAMA.pitch - S.home.pitch) < 1e-3; }
   function hasRing() { return S.world && S.world.parts.some(function (p) { return p.def.ring; }); }
-  function camTo(yaw, pitch, dur, top) { S.orbAnim = { t: 0, dur: dur, y0: CAMA.yaw, p0: CAMA.pitch, y1: yaw, p1: pitch, top: !!top }; }
+  function camTo(yaw, pitch, dur, top) { S.orbAnim = { t: 0, dur: dur, y0: CAMA.yaw, p0: CAMA.pitch, y1: yaw, p1: pitch, top: top === true, side: top === 'side' }; }
+  // 第九版·制胎「转坯对缝」（第十七版移回）：关卡声明 views: ['iso', 'side'] 时，拖到接近纯侧面松手就吸附过去
+  var SIDE_YAW = -Math.PI / 2, SIDE_P = 0.08;
+  function nearSide() { if (!S.def || (S.def.views || []).indexOf('side') < 0) return false; var dy = CAMA.yaw - SIDE_YAW; while (dy > Math.PI) dy -= 6.2832; while (dy < -Math.PI) dy += 6.2832; return Math.abs(dy) < 0.75 && CAMA.pitch < 0.62; }
   function goHome() { if (!atHome()) camTo(S.home.yaw, S.home.pitch, 0.55, false); }
   var s2 = function (v) { return [v[0] * RX[0] + v[2] * RX[2], v[0] * UY[0] + v[1] * UY[1] + v[2] * UY[2]]; };
   var hex = function (h) { if (h[0] !== '#') { var m = h.match(/[\d.]+/g); return [+m[0] / 255, +m[1] / 255, +m[2] / 255]; } return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255; }); };
@@ -298,11 +301,19 @@
     });
     g.m = 0;
   }
+  // 第九版·制胎（第十七版移回）：翘曲的生铜片——每格单独成件，渲染时按剩余锤数翘起、错开
+  function buildWarp(p) {
+    var c = S.pc;
+    p.warpCells = p.nodes.map(function (n, k) { var q = n.c, gg = new G.Geo(); gg.m = 1; gg.box(q[0], q[1] + 0.32, q[2], 0.46, 0.06, 0.46, k % 2 ? c.cuL : mixc(c.cuL, c.cu, 0.4));
+      gg.m = 2; gg.box(q[0], q[1] + 0.385, q[2] - 0.45, 0.47, 0.012, 0.012, c.au); gg.box(q[0], q[1] + 0.385, q[2] + 0.45, 0.47, 0.012, 0.012, c.au);
+      for (var hk = 0; hk < 4; hk++) { gg.m = 1; gg.sphere(q[0] + Math.sin(hk * 2.1 + q[0]) * 0.28, q[1] + 0.385, q[2] + Math.cos(hk * 1.3 + q[2]) * 0.28, 0.05, 0.012, 0.05, mulc(c.cuL, 1.15), 8); } // 锤痕
+      return { m: R.mesh(gg), c: [q[0], q[1] + 0.32, q[2]], k: k }; });
+  }
   function buildPart(p) {
     var d = p.def, c = S.pc, g = new G.Geo(), ge = new G.Geo(), gw = new G.Geo(), gr = new G.Geo(), gfl = new G.Geo(), mi = 0;
-    var special = p.glaze || p.rough;
+    var special = p.glaze || p.rough, warp = !!p.warp;
     (d.boxes || []).forEach(function (b) {
-      if (special) return;
+      if (special || warp) return;
       var col = colOf(b[6]), hx = (b[3] - b[0] + 1) / 2, hz = (b[5] - b[2] + 1) / 2, cx = (b[0] + b[3]) / 2, cz = (b[2] + b[5]) / 2;
       g.m = MAT[b[6]] || 0;
       if (d.thin) g.box(cx, b[4] + 0.3, cz, hx, 0.2, hz, col);
@@ -323,7 +334,7 @@
         }
         g.m = 0; return;
       }
-      if (n.halo) return;
+      if (n.halo || warp) return;
       if (special) {
         var col = colOf((d.boxes && d.boxes[0] && d.boxes[0][6]) || 'en'), yy = enamelCell(ge, q, col, !d.thin && !p.glaze && !(p.kind === 'slide'), mi++, d.gilt ? 'gilt' : S.def.wireOnly ? 'moon' : d.hold && S.def.feel === 'kiln' ? 'fired' : p.rough ? 'gem' : '', gfl);
         if (p.glaze && d.ring) ringFrame(gw, q, yy[1], d.ring);
@@ -363,6 +374,7 @@
       }
       g.m = 0;
     });
+    if (warp) buildWarp(p);
     return { main: R.mesh(g), en: R.mesh(ge), wire: R.mesh(gw), rough: R.mesh(gr), fl: gfl.d.length ? R.mesh(gfl) : null };
   }
   function goalMark(g, q) { g.m = 2; g.cyl(q[0], q[1] + 0.505, q[2], 0.36, 0.36, 0.012, S.pc.au, 4); g.m = 3; g.e = 0.6; g.cyl(q[0], q[1] + 0.515, q[2], 0.26, 0.26, 0.008, S.pc.en, 4); g.e = 0; g.m = 0; }
@@ -487,7 +499,7 @@
     if (i >= 1 && !save.oreColor) save.oreColor = 'turq';               // 第十七版：没在矿壁上选色 → 默认松石蓝（五供本色）
     if (i >= 3 && !save.glazeStyle) save.glazeStyle = 'multi';          // 没在铜壁上选花地 → 默认「松石地彩莲」（五供本色）
     S.orePickedHere = 0; S.glzPickedHere = 0; craftPal();
-    S.parts.forEach(function (m) { ['main', 'en', 'wire', 'rough'].forEach(function (q) { R.free(m[q]); }); }); S.parts = [];
+    S.parts.forEach(function (m) { ['main', 'en', 'wire', 'rough'].forEach(function (q) { R.free(m[q]); }); if (m.part && m.part.warpCells) m.part.warpCells.forEach(function (w) { R.free(w.m); }); }); S.parts = [];
     S.seq = []; S.doors = []; S.doorPanels = []; S.kiln = null;
     S.world = L.build(def);
     S.world.parts.forEach(function (p) { p.anim = null; p.shake = 0; p.polish = 0; p.fillK = p.filled && !p.def.spread ? 1 : 0; p.spreadDone = 0; var ms = buildPart(p); ms.part = p; S.parts.push(ms); });
@@ -512,7 +524,7 @@
     } else if (S.duo && S.world.start2) { var fo = C[1 - S.lead]; fo.on = true; setNode(fo, S.world.start2); fo.face = fo.faceT = 0.8; }
     if (def.meet) { C[1].faceT = C[1].face = -1.2; }
     S.sel = 0; S.won = false; S.canContinue = false; S.drag = null; S.scrub = null; S.ptr = null; S.pendingTap = null; S.ripples = []; S.pulses = []; S.fills = []; S.spills = [];
-    S.fretDone = 0; S.fret = null; S.hintI = 0; S.hintT = 0; S.did = {}; S.beat = 0; S.flash = 0; S.vase = { st: i, anim: null }; S.orb = null; S.tokenTaken = false; buildToken(i); if (i === 1 && !FORM) shapeLive(); S.drains = []; S.camAnim = null; S.sideOn = 0; S.negVase = null; S.negDone = 0; S.collapsed = 0; S.vz = { flash: 0, band: def.band || i, lit: 0 }; setCam(ISO_YAW, ISO_PITCH); S.kilnLit = def.reunite ? 0.25 : 1;
+    S.fretDone = 0; S.fret = null; S.pendHammer = null; S.warpAnim = null; S.knock = 0; S.hintI = 0; S.hintT = 0; S.did = {}; S.beat = 0; S.flash = 0; S.vase = { st: i, anim: null }; S.orb = null; S.tokenTaken = false; buildToken(i); if (i === 1 && !FORM) shapeLive(); S.drains = []; S.camAnim = null; S.sideOn = 0; S.negVase = null; S.negDone = 0; S.collapsed = 0; S.vz = { flash: 0, band: def.band || i, lit: 0 }; setCam(ISO_YAW, ISO_PITCH); S.kilnLit = def.reunite ? 0.25 : 1;
     S.home = { yaw: ISO_YAW, pitch: ISO_PITCH }; S.orbit = null; S.orbAnim = null; S.seamV = def.seam ? def.seam.at : null; S.seamDrag = null; S.met = 0; S.shellK = 0;
     TRAIL[i] = { walk: [], fill: [], polish: [], crack: 0 };
     initDust(); drawBG();
@@ -695,16 +707,18 @@
   // 签由器种（每台设备一颗）、第几程、和这一程的手迹指纹（每一步落在哪、每一锤隔了多少毫秒、每一次转到哪）一起摇出。
   // 于是同样走得顺的两个人，器也多半不同；而你走得远、锤得密，又会让对应的器形更常出现。tools/qi_sim.js 有分布模拟。
   var FORM_FIXED = null; // 第十七版：三种器形由器缘抽签
-  var QI_BASE = 25, QI_FLOOR = 0.45, QI_BETA = 1.2; // 最短走法里领路的人要走 25 步（求解器实测 15 + 10）
+  var QI_BASE = 25, QI_FLOOR = 0.6, QI_BETA = 1.3; // QI_FLOOR：六成按三种平分、四成看手迹——手迹只把签往一边推，不把人锁死在同一种
+  var QI_TYP = [34, 14, 3, 200]; // 「寻矿 + 制胎」的典型值：步数（求解器最短 28）、锤数（五锤校形 + 点路面）、转动（一次侧看 + 几回机关）、秒数
   function qiFresh() { return { steps: 0, knocks: 0, turns: 0, secs: 0, fp: 2166136261, kt: 0, kn: 0, lastK: 0 }; }
   function qiFeat(q) {
     q = q || save.qi; if (!q || (!q.steps && !q.knocks && !q.turns)) return [0.5, 0.5, 0.5, 0.5];
-    return [clamp(Math.log(Math.max(1, q.steps) / QI_BASE) / Math.log(3), 0, 1), clamp((q.knocks - 6) / 34, 0, 1), clamp((q.turns - 3) / 12, 0, 1), clamp((q.secs / 60 - 1.5) / 6, 0, 1)];
+    // 第十七版：器形在制胎章末就定下，按「寻矿 + 制胎」两章里的典型值居中（典型玩家每一维≈0.5），免得大家都偏向同一种
+    return [clamp(0.5 + (q.steps - QI_TYP[0]) / 30, 0, 1), clamp(0.5 + (q.knocks - QI_TYP[1]) / 22, 0, 1), clamp(0.5 + (q.turns - QI_TYP[2]) / 6, 0, 1), clamp(0.5 + (q.secs - QI_TYP[3]) / 240, 0, 1)];
   }
   function mix32(x) { x = x >>> 0; x ^= x >>> 16; x = Math.imul(x, 0x7feb352d); x ^= x >>> 15; x = Math.imul(x, 0x846ca68b); x ^= x >>> 16; return x >>> 0; }
   function qiProbs(q) { // 次序与 FORMS 相同：香炉 锤密·停久、烛台 转多·走远、花觚 锤轻·快·转少
     var c = qiFeat(q).map(function (x) { return (x - 0.5) * 2; }), w = c[0], k = c[1], t = c[2], m = c[3];
-    var sc = [(k + m) / 2, (t + w) / 2, -(k + m + t + w) / 4 + 0.05], z = 0;
+    var sc = [(k + m) / 2, (t + w) / 2, -(k + m + t + w) / 4], z = 0;
     var e = sc.map(function (v, i) { var x = Math.exp(QI_BETA * v + FORMS[i].b); z += x; return x; });
     return e.map(function (x) { return QI_FLOOR / FORMS.length + (1 - QI_FLOOR) * x / z; });
   }
@@ -1230,7 +1244,8 @@
     if (c === leader()) qiCount('steps', n.stand.map(Math.round).join(',')); // 器缘·步（落在哪一格也记进手迹）
     var tr0 = TRAIL[S.idx]; if (tr0 && n.cell) tr0.walk.push([n.cell[0], n.cell[1], n.cell[2], c.i, n.stair ? 1 : 0]);
     var ci = ctrlIdx(c);
-    if (ci < 0) return; // 跟随中的师傅不触发机关
+    if (ci < 0) { checkWin(); return; } // 跟随中的人不触发机关——但跟上来的那一步落定时也要查一次通关（第十七版：走得快时领路人先到、跟随者还在半步上，原先就漏判了）
+    if (S.pendHammer && c === leader() && !c.path.length) { var ph0 = S.pendHammer; S.pendHammer = null; if (L.canHammer(S.world, ph0)) after(0.15, function () { hammerTap(ph0); }); }
     L.settle(S.world);
     if (n.halo && !n.gilded) { n.gilded = 1; AU.gild(); S.pulses.push({ p: n.stand.slice(), t: 0, dur: 0.9, col: '#ffd98a' }); hintEvent('halo'); }
     if (n.plate && !n.pressed) {
@@ -1598,6 +1613,7 @@
     if (S.def.arrange && window.RITE && RITE.tap(x, y)) return; // 第十六版·陈设：点供器
     if (anyAnim()) { S.pendingTap = [x, y]; return; }
     if (!atHome()) { var g0 = pickGlaze(x, y); if (g0) { tryFill(g0.p, g0.at); return; } goHome(); return; } // 转开的视角里不走路：点空白处回到原来的视角
+    var wp = warpAt(x, y); if (wp && !pickNode(x, y, true)) { hammerTap(wp, x, y); return; } // 第九版·制胎：点翘起的铜片落锤
     if (S.def.feel === 'hammer') { var kn = pickNode(x, y); if (kn && pickChar(x, y) < 0) knockAt(kn, x, y); } // 第十五版·制胎：只有敲在有效路面上才落锤（同一下点按也让领路人走过去）
     var ch = pickChar(x, y); if (ch >= 0 && ch !== S.sel) { select(ch); return; }
     if (facadeTap(x, y)) return;                                         // 第十四版：墙上的矿晶 / 花地色样
@@ -1670,10 +1686,12 @@
   function orbitMove(dx, dy) {
     var o = S.orbit; setCam(o.y0 - dx * 0.0068, clamp(o.p0 + dy * 0.0052, 0.08, TOPP)); fitCamera();
     var top = CAMA.pitch > 1.25; if (hasRing() && top !== !!o.near) { o.near = top; if (top) { AU.orbit(0); HAP('tap'); } }
+    var sd = nearSide(); if (sd !== !!o.nearS) { o.nearS = sd; if (sd) { AU.orbit(0); HAP('tap'); } }
   }
   function endOrbit() {
-    var o = S.orbit; S.orbit = null;
+    var o = S.orbit; S.orbit = null; if (o && !o.hw) qiCount('turns', 'o' + Math.round(CAMA.yaw * 10)); // 第十七版：转一回视角，也记进器缘
     if (hasRing() && CAMA.pitch > 1.05) camTo(ISO_YAW, TOPP, 0.5, true); // 吸附到正顶视图
+    else if (nearSide()) camTo(SIDE_YAW, SIDE_P, 0.5, 'side'); // 吸附到纯侧面
     else camTo(S.home.yaw, S.home.pitch, 0.6, false);
     void o;
   }
@@ -1687,6 +1705,15 @@
         if (S.idx === 2 && !qg().top) qg().top = GD.st >= 3 ? 0.4 : 1; S.world.view = 'top'; AU.orbit(1); HAP('top'); hintEvent('view'); autoClose();
         S.world.parts.forEach(function (p) { if (p.def.ring && !p.filled) p.nodes.forEach(function (n) { S.pulses.push({ p: [n.c[0], n.c[1] + 0.6, n.c[2]], t: -0.1, dur: 1.2, col: '#ffe3a0' }); }); });
         if (!S.did.topTip) { S.did.topTip = 1; gdNote(S.def.wireOnly ? '从正上方看，金丝合成了一圈' : '从正上方看，金丝合成了一圈——轻点它灌釉', 3); }
+      } else if (a.side) { // 纯侧面：错开的那段铜胎一眼看正——“叮”一声定型锁合，随后自动回正到 45°
+        S.world.view = 'side'; HAP('top'); hintEvent('view'); var any = 0;
+        S.world.parts.forEach(function (p) {
+          if (!p.align || p.state === p.align.to || p.align.view !== 'side') return; any = 1;
+          var from = p.val; L.autoAlign(S.world); p.val = from; animPart(p, p.align.to, 0.55, easeOutBack); p.state = p.align.to; p.alignDone = 1;
+          after(0.5, function () { AU.align(); HAP('snap'); vzPulse(0.6); var pc = partCenter(p); S.pulses.push({ p: pc, t: 0, dur: 1.3, col: '#ffe3a0' }); burst([pc[0], pc[1] + 0.2, pc[2]], 22, '#ffe3a0', 1.6, 1.1, 0.2); hintEvent('align'); qiCount('turns', 'side'); });
+          after(1.3, function () { if (S.mode === 'play' && !atHome()) camTo(S.home.yaw, S.home.pitch, 0.7, false); });
+        });
+        if (!any && !S.did.sideTip) { S.did.sideTip = 1; gdNote('这是纯侧面——轻点空白处回到 45°', 2.6); }
       } else { S.world.view = 'iso'; setCam(S.home.yaw, S.home.pitch); fitCamera(); if (S.did.topTip === 1) { S.did.topTip = 2; nextHint(); } }
     }
   }
@@ -2063,7 +2090,8 @@
   // 每次进来随机一件「明」的实物（终局会成的那几件里挑），配几行字讲景泰蓝与明文化；
   // 手指在器身上来回擦，釉色退去、露出同一只器的铜胎；铜胎上掐出「成器」，镜头从器口进去，器里是师徒的小世界。
   var OPEN_MING = ['_lineup']; // 第十七版：开场是一整堂五供（纳尔逊—阿特金斯藏清代掐丝珐琅五供，按馆方标注高度同比例排开）——以终为始
-  var OPEN_TXT = ['雍正七年 · 冬', '曲阜孔庙重修将成，', '内廷传旨：为文庙造一堂珐琅五供，', '一炉、二烛台、二花觚。', '其中一件，由你来成。'];
+  // 问题反馈 2：开篇点明时间、地点（紫禁城 · 内务府养心殿造办处——清宫造器的部门，珐琅作是其中一作）、人物（珐琅作的老匠人与徒弟阿蓝）与差事
+  var OPEN_TXT = ['雍正七年 · 冬', '紫禁城 · 内务府养心殿造办处', '珐琅作的老匠人，带着徒弟阿蓝。', '曲阜孔庙重修将成，内廷传旨：', '为文庙造一堂珐琅五供，', '一炉、二烛台、二花觚。', '其中一件，由你来成。'];
   function opPhotoSrc(id) { var Q = window.QIFORMS || {}; return (Q[id] || Q._lineup || {}).img; }
   function opPrep(o) { // 解码这一件的抠图，做出铜胎版（按明度映到铜色）与擦拭遮罩
     var im = new Image(); o.img = im; o.ok = 0;
@@ -2095,8 +2123,8 @@
   }
   function opLay() { // 实物与文字的位置（横屏左右分，竖屏上下分）；第十七版：一整堂五供是宽幅，横竖屏都上图下文
     var o = S.op, land = W > H * 1.05, ar = o && o.src ? o.src.width / o.src.height : 0.5;
-    if (ar > 1.3) { var pw0 = Math.min(W * (land ? 0.8 : 0.94), H * (land ? 0.5 : 0.36) * ar), ph0 = pw0 / ar, top0 = land ? H * 0.06 : Math.max(H * 0.13, 60), base0 = top0 + ph0, rest = H - base0;
-      return { land: false, wide: 1, ph: ph0, pw: pw0, x: W / 2 - pw0 / 2, y: top0, hintY: land ? H - 20 * UIK : H - 34 * UIK, cx: W / 2, base: base0, tx: W / 2, ty: base0 + rest * 0.2, size: Math.min(W * 0.26, rest * 0.34), fs: Math.round(clamp(Math.min(W * 0.042, rest / (land ? 16.5 : 13.5)), 13, 26)) }; }
+    if (ar > 1.3) { var pw0 = Math.min(W * (land ? 0.8 : 0.94), H * (land ? 0.5 : 0.36) * ar), ph0 = pw0 / ar, top0 = land ? H * 0.06 : Math.max(H * 0.17, 60), base0 = top0 + ph0, rest = H - base0;
+      return { land: false, wide: 1, ph: ph0, pw: pw0, x: W / 2 - pw0 / 2, y: top0, hintY: land ? H - 20 * UIK : H - 34 * UIK, cx: W / 2, base: base0, tx: W / 2, ty: base0 + rest * 0.2, size: Math.min(W * 0.26, rest * 0.34), fs: Math.round(clamp(Math.min(W * (land ? 0.042 : 0.048), rest / (land ? 19.5 : 14)), 13, 26)) }; }
     var ph = land ? H * 0.74 : Math.min(H * 0.46, W * 0.8 / ar), pw = ph * ar, cx = land ? W * 0.33 : W / 2, base = land ? H * 0.88 : H * 0.08 + ph;
     return { land: land, ph: ph, pw: pw, x: cx - pw / 2, y: base - ph, cx: cx, base: base, tx: land ? W * 0.66 : W / 2, ty: land ? H * 0.34 : base + (H - base) * 0.18, size: land ? Math.min(H * 0.2, W * 0.15) : Math.min(W * 0.26, (H - base) * 0.34) };
   }
@@ -2113,7 +2141,7 @@
   function opForm() { return FORMS.filter(function (f) { return f.id === S.op.form; })[0] || FORMS[0]; }
   function opTap() {
     var o = S.op;
-    if (o.ph === 'photo') { if (o.pt < 4.4) o.pt = 4.4; else opGo('wipe'); }
+    if (o.ph === 'photo') { if (o.pt < 5.6) o.pt = 5.6; else opGo('wipe'); }
     else if (o.ph === 'wipe') opWipeAuto(0.18);
     else if (o.ph === 'copper') { if (o.pt < 2.6) o.pt = 2.6; else opGo('enter'); }
   }
@@ -2165,7 +2193,7 @@
     var o = S.op; o.t += dt; o.pt += dt; o.idle += dt;
     if (o.ph !== o.lastPh) { o.lastPh = o.ph; HWE('open', { ph: o.ph }); }
     o.dust = o.dust.filter(function (p) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 30 * dt; return p.t < p.life; });
-    if (o.ph === 'photo' && o.pt > 5.4 && o.ok) opGo('wipe');
+    if (o.ph === 'photo' && o.pt > 6.6 && o.ok) opGo('wipe');
     if (o.ph === 'wipe') {
       if (o.drag) { o.drag.e *= Math.pow(0.02, dt); AU.scrub(o.drag.e, o.wipe); }
       if (o.wipe >= 0.62 && !o.fin) { o.fin = 1; o.fk = 0; AU.polished(); HAP('open'); }
@@ -2207,12 +2235,13 @@
   }
   function opText(c, L2, a) { // 介绍：景泰蓝与「明文化」
     var o = S.op, F = opForm(), opt = o.ph === 'photo' ? o.pt : 99, fs = L2.fs || Math.round(clamp((L2.land ? H * 0.027 : W * 0.04), 13, 30)), lh = fs * 2.05, y0 = L2.land ? H * 0.5 - lh * 2.6 : L2.base + fs * (L2.wide ? 3.3 : 2.2);
+    if (L2.wide && W < H) y0 = Math.max(y0, L2.base + (H - 60 * UIK - L2.base - (OPEN_TXT.length - 1) * lh * 0.86) / 2 - fs); // 竖屏：文字在图与底部提示之间居中
     OPEN_TXT.forEach(function (ln, i) {
-      var k = clamp((opt - 0.7 - i * 0.75) / 0.8, 0, 1) * a; if (k <= 0) return;
+      var k = clamp((opt - 0.6 - i * 0.68) / 0.8, 0, 1) * a; if (k <= 0) return;
       if (i === 0) spaced(c, ln, L2.tx, y0, Math.round(fs * 0.86), Math.round(fs * 0.35), 'rgba(232,196,106,' + k + ')');
       else spaced(c, ln, L2.tx, y0 + lh * 0.35 + i * lh * (L2.land ? 1 : 0.86), fs, Math.round(fs * 0.12), 'rgba(239,232,218,' + 0.92 * k + ')');
     });
-    var kc = clamp((opt - 4.0) / 0.8, 0, 1) * a; if (kc > 0) {
+    var kc = clamp((opt - 1.2) / 0.8, 0, 1) * a; if (kc > 0) {
       spaced(c, o.form === '_lineup' ? '图 · 清代掐丝珐琅五供 · ' + NA + '藏' : '此器 · ' + F.full + ' · ' + F.src, L2.tx, L2.wide ? L2.base + fs * 1.15 : y0 + lh * 0.35 + 5 * lh * (L2.land ? 1 : 0.86) + fs * 0.3, Math.round(fs * 0.68), 2, 'rgba(232,196,106,' + 0.7 * kc + ')');
     }
   }
@@ -2820,6 +2849,8 @@
     if (ty === 'handle') { p = S.world.byId[tg]; return p && p.handles.length && !p.anim ? proj(handlePos(p, p.handles[0])) : null; }
     if (ty === 'cell' || ty === 'rough') { p = S.world.byId[tg]; if (!p || (ty === 'cell' && (p.filled || !L.canFill(S.world, p))) || (ty === 'rough' && p.polished)) return null; return proj(partCenter(p)); }
     if (ty === 'char') { var c = C[tg]; return c.on && S.sel !== tg ? proj([c.pos[0], c.pos[1] + 0.5, c.pos[2]]) : null; }
+    if (ty === 'warp') { p = S.world.byId[tg]; return p && !p.flat ? proj(L.tPoint(p, p.val, [partCenter(p)[0], p.nodes[0].c[1] + 0.45, partCenter(p)[2]])) : null; }
+    if (ty === 'align') { p = S.world.byId[tg]; return p && p.align && p.state !== p.align.to && atHome() ? proj(partCenter(p)) : null; }
     return null;
   }
   // ═════════ 第十五版：引导——只回答眼前这一步 ═════════
@@ -2972,7 +3003,10 @@
 
   // ───────────── 帧 ─────────────
   function update(dt) {
-    S.t += dt; tickVP(dt); qiTick(dt); facadeTick(dt); if (S.vdHit > 0) S.vdHit = Math.max(0, S.vdHit - dt * 3.5); if (S.knockFx) S.knockFx.t += dt;
+    S.t += dt; tickVP(dt); qiTick(dt); facadeTick(dt);
+    if (S.warpAnim) S.warpAnim = S.warpAnim.filter(function (a) { a.t += dt / 0.25; a.p.warpK = a.from + (a.to - a.from) * easeOut(clamp(a.t, 0, 1)); return a.t < 1; });
+    if (S.world) S.world.parts.forEach(function (p) { if (p.hitT > 0) p.hitT = Math.max(0, p.hitT - dt); });
+    if (S.mode === 'play' && !S.won && S.world && !S.def.rite) { S.winChk = (S.winChk || 0) + dt; if (S.winChk > 0.25) { S.winChk = 0; checkWin(); } } // 第十七版：每 0.25 秒兜底查一次通关 if (S.vdHit > 0) S.vdHit = Math.max(0, S.vdHit - dt * 3.5); if (S.knockFx) S.knockFx.t += dt;
     var due = []; S.seq = S.seq.filter(function (s) { if (s.at <= S.t) { due.push(s); return false; } return true; });
     due.forEach(function (s) { s.fn(); });
     stageUpdate(dt); applyCine();
@@ -3236,7 +3270,7 @@
     return (save.orePick ? '于矿壁择' + o.name : '矿料用了常备的' + o.name) + '、' + (save.glazePick ? '于铜壁取' + glzName() : '花地依老样子点了' + glzName()) + '，随步履成' + F2.name;
   }
   function rebuildParts() {
-    S.parts.forEach(function (m) { ['main', 'en', 'wire', 'rough'].forEach(function (q) { R.free(m[q]); }); });
+    S.parts.forEach(function (m) { ['main', 'en', 'wire', 'rough'].forEach(function (q) { R.free(m[q]); }); if (m.part && m.part.warpCells) m.part.warpCells.forEach(function (w) { R.free(w.m); }); });
     var dp = S.doorPanels.length, dr = S.doors.length; S.parts = [];
     S.world.parts.forEach(function (p) { var ms = buildPart(p); ms.part = p; S.parts.push(ms); });
     S.doorPanels.length = dp; S.doors.length = dr; // 门的发光面在 loadLevel 里已经建过，别重复
@@ -3313,6 +3347,7 @@
   // —— 二 · 制胎：天窗斜光里的器影（铜柱 +x 立面） ——
   var SHADOW_FACE = { ax: 'x', at: 6.5, sgn: 1 }, SHADOW_C = [6.0, 0.0], SHADOW_H = 2.7;
   function buildShadow() { // 第十五版：天窗先在铜柱上投一片光（看得见铜的锤纹），器物再遮去一块——影随高度由实到松
+    var sdf = S.def && S.def.shadow; SHADOW_FACE = sdf ? sdf.face : { ax: 'x', at: 6.5, sgn: 1 }; SHADOW_C = sdf ? sdf.c : [6.0, 0.0]; SHADOW_H = sdf && sdf.h || 2.7; // 第十七版：投影墙由关卡指定（制胎换回第九版布局，投在后墙上）
     var f = { kind: 'shadow', meshes: [], v: -1, sil: [], t0: 0, kx: 0, kv: 0 }, sk = 0.22, cu0 = SHADOW_C[0], cv0 = SHADOW_C[1], ww = 2.1, wh = 3.3;
     var hn = function (u, v) { // 锤纹：一格格浅浅的凹面（值噪声 + 圆斑）
       var a = Math.sin(u * 9.1 + Math.sin(v * 3.3) * 1.7) * Math.sin(v * 8.7 + Math.sin(u * 2.9) * 2.1), b = Math.sin((u + 0.7 * v) * 14.3 + Math.sin(v * 5.1)) * Math.sin((u - 0.6 * v) * 12.9);
@@ -3360,11 +3395,38 @@
       if (f.v !== VPV && S.t - f.t0 > 0.1) { f.t0 = S.t; f.rebuild(); }
       list.push({ m: f.light, model: M.id(), o: { alpha: 0.78, add: true, noShadow: true } });
       var bw = wallPt(SHADOW_FACE, f.base[0], f.base[1], 0), sx = 1 + 0.5 * f.kx, sy = 1 - 0.22 * f.kx;
-      var mdl = M.chain(M.tr(bw[0], bw[1], bw[2]), M.sc(1, sy, sx), M.tr(-bw[0], -bw[1], -bw[2]));
+      var mdl = M.chain(M.tr(bw[0], bw[1], bw[2]), SHADOW_FACE.ax === 'x' ? M.sc(1, sy, sx) : M.sc(sx, sy, 1), M.tr(-bw[0], -bw[1], -bw[2]));
       f.sil.forEach(function (m) { list.push({ m: m, model: mdl, o: { alpha: 0.115, noShadow: true } }); });
       void t;
     };
     return f;
+  }
+  // ═════════ 第九版·制胎「手敲校形」（第十七版移回）═════════
+  // 点到翘起的铜片：师傅在旁边就落一锤（不在旁边先走过去），锤够数铜片敲平、成了路。每一锤都记进器缘、器影随锤声撑一下。
+  function warpAt(x, y) {
+    var hit = null, bd = 1e9; if (!S.world) return null;
+    S.world.parts.forEach(function (p) { if (!p.warp || p.flat) return; p.nodes.forEach(function (n) { var q = proj(L.tPoint(p, p.val, [n.c[0], n.c[1] + 0.45, n.c[2]])), d = Math.hypot(x - q[0], y - q[1]); if (d < Math.max(30, S.cam.ppu * 0.62) && d < bd) { bd = d; hit = p; } }); });
+    return hit;
+  }
+  function hammerTap(p, x, y) {
+    var ld = leader();
+    if (!L.canHammer(S.world, p)) { // 师傅不在旁边：先走过去
+      p.hitT = 0.2; AU.deny(); var best = null, bl = 1e9, from = ld.step ? ld.step.to : ld.node;
+      S.world.nodes.forEach(function (n) { if (!n.active || n.stair) return; var ok = p.nodes.some(function (m) { return m.cell[1] === n.cell[1] && Math.abs(m.cell[0] - n.cell[0]) + Math.abs(m.cell[2] - n.cell[2]) === 1; }); if (!ok) return; var pp = L.path(from, n, blockedFor(ld.i)); if (pp && pp.length < bl) { bl = pp.length; best = n; } });
+      if (best) { ld.path = L.path(from, best, blockedFor(ld.i)) || []; S.pendHammer = p; }
+      else gdBad('让师傅先走到铜片旁边', 2.4);
+      return;
+    }
+    p.taps = (p.taps || 0) + 1; p.hitT = 0.32; ld.nod = 0.7; ld.faceT = Math.atan2(p.nodes[0].cell[0] - ld.pos[0], p.nodes[0].cell[2] - ld.pos[2]);
+    AU.hammerTap(p.taps); HAP('copper'); var cc = partCenter(p); burst([cc[0], cc[1] + 0.1, cc[2]], 10, '#ffb060', 1.4, 1.0, 0.6);
+    var qk = qg(); qk.kts.push(qgNow()); if (qk.kts.length > 160) qk.kts.shift();
+    S.knock = (S.knock || 0) + 1; S.vdHit = 1; qiCount('knocks', 'w' + p.id + p.taps + ',' + Math.round((x || 0) / 16) + ',' + Math.round((y || 0) / 16)); HWE('knock', { n: S.knock, part: p.id });
+    S.fac.forEach(function (f) { if (f.knock) f.knock(); });
+    S.warpAnim = S.warpAnim || []; S.warpAnim.push({ p: p, from: p.warpK === undefined ? 1 : p.warpK, to: 1 - p.taps / p.warp, t: 0 });
+    if (p.taps >= p.warp) {
+      after(0.3, function () { p.flat = true; p.warpK = 0; L.settle(S.world); AU.flatten(); HAP('snap'); S.pulses.push({ p: partCenter(p), t: 0, dur: 1, col: '#ffd59a' }); burst(partCenter(p), 18, '#ffe3a0', 1.6, 1.2, 0.2);
+        var ws = S.world.parts.filter(function (q) { return q.warp; }); hintEvent(ws.indexOf(p) === 0 ? 'hammer' : 'hammer2'); checkFollows(); });
+    }
   }
   // 制胎：敲在有效路面上——落点短促一沉一弹，同一拍响铜声，柱上器影随之撑开、收腰
   function knockAt(n, x, y) {
@@ -3505,6 +3567,10 @@
       if (p.glaze) {
         if (p.fillK > 0) { var f = S.fills.filter(function (q) { return q.part === p; })[0] || S.drains.filter(function (q) { return q.part === p; })[0]; list.push({ m: m.en, model: model, o: f ? { dis: { p: f.o, k: f.glz ? clamp(p.fillK * 1.3, 0, 1) * (2 - clamp(p.fillK * 1.3, 0, 1)) * 0.85 + (p.fillK > 0.7 ? (p.fillK - 0.7) : 0) : easeOut(p.fillK) } } : {} }); if (m.fl) { var fk = f && f.glz ? clamp((p.fillK - 0.55) / 0.45, 0, 1) : f ? 0 : 1; if (fk > 0) list.push({ m: m.fl, model: model, o: fk < 1 ? { alpha: ease(fk), noShadow: true } : {} }); } }
         if (!p.filled || p.fillK < 1) list.push({ m: m.wire, model: model, o: { emis: L.canFill(S.world, p) && !S.def.wireOnly ? 0.08 : 0 } });
+      } else if (p.warp && p.warpCells) { // 第九版·制胎：翘起的铜片，锤一下平一分
+        var wk = p.flat ? 0 : (p.warpK === undefined ? 1 : p.warpK), hit = p.hitT > 0 ? Math.sin(p.hitT * 40) * p.hitT * 0.06 : 0;
+        p.warpCells.forEach(function (wc) { var sg = wc.k % 2 ? -1 : 1, cc = wc.c;
+          list.push({ m: wc.m, model: M.chain(model, M.tr(cc[0], cc[1] + 0.16 * wk + hit, cc[2]), M.rot('x', sg * 0.3 * wk), M.rot('z', -sg * 0.22 * wk), M.tr(-cc[0] + 0.12 * wk * sg, -cc[1], -cc[2])), o: { emis: p.flat ? 0 : (L.canHammer(S.world, p) ? 0.12 + 0.08 * Math.sin(t * 4) : 0) } }); });
       } else if (p.rough) {
         list.push({ m: m.en, model: model, o: {} });
         if (!p.polished) { list.push({ m: m.rough, model: model, o: {} }); slagList(list, p, model); }
@@ -3665,7 +3731,7 @@
     fill: function (id) { var p = S.world.byId[id], n = p.nodes[0]; tryFill(p, L.tPoint(p, p.val, [n.c[0], n.c[1] + 0.5, n.c[2]])); return p.fillK > 0 || S.fills.length ? 'ok' : 'spill'; },
     polish: function (id, k) { var p = S.world.byId[id]; S.scrub = { part: p, x: 0, y: 0, e: 0, virtual: 1 }; var d = (k || 0.2) * S.cam.ppu * 9 * Math.max(1, p.nodes.length * 0.6); scrubMove(d, 0); var r = p.polish; S.scrub = null; return r; },
     sel: function (i) { select(i); return S.sel; },
-    view: function (v) { if (v === 'top') camTo(ISO_YAW, TOPP, 0.5, true); else camTo(S.home.yaw, S.home.pitch, 0.5, false); return 'ok'; },
+    view: function (v) { if (v === 'top') camTo(ISO_YAW, TOPP, 0.5, true); else if (v === 'side') camTo(SIDE_YAW, SIDE_P, 0.5, 'side'); else camTo(S.home.yaw, S.home.pitch, 0.5, false); return 'ok'; },
     seam: function (k) { if (!L.canSeam(S.world, k)) return 'locked'; S.seamV = S.seamV === null ? k : S.seamV; var v0 = S.seamV; S.seamDrag = { v0: v0 }; S.seamV = k; endSeam(true); return 'ok'; },
     orbit: function (dx, dy) { S.orbit = { y0: CAMA.yaw, p0: CAMA.pitch }; S.world.view = 'free'; orbitMove(dx, dy); return [CAMA.yaw, CAMA.pitch]; }, endOrbit: function () { endOrbit(); return 'ok'; },
     hap: HAP, trail: TRAIL, proj: proj, handleScr: function (id) { var p = S.world.byId[id]; return proj(handlePos(p, p.handles[0])); }, cellScr: function (id) { return proj(partCenter(S.world.byId[id])); }, seamScr: function () { return [seamX(S.seamV), seamBeadY()]; }, cam: function () { return [CAMA.yaw, CAMA.pitch, S.world.view]; }, savePNG: function () { var f = S.fin; void f; return 'ok'; },
@@ -3679,5 +3745,6 @@
     ore: function (id) { var f = S.fac.filter(function (q) { return q.kind === 'ore'; })[0], it = f && f.items.filter(function (q) { return q.ore.id === id; })[0]; if (it) chooseOre(id, it); else { save.oreColor = id; save.orePick = 1; persist(); } return save.oreColor; },
     glaze: function (id) { var f = S.fac.filter(function (q) { return q.kind === 'glaze'; })[0], it = f && f.items.filter(function (q) { return q.gz.id === id; })[0]; if (it) chooseGlaze(id, it); else { save.glazeStyle = id; save.glazePick = 1; persist(); } return save.glazeStyle; },
     trans: function (i) { startTrans(i); return 'ok'; }, setForm: function (id) { var i = formIdx(id); if (i < 0) return 'no'; lockForm(i, true); FINPAT = null; return FORM.id; }, finale: function () { startFinale(); return 'ok'; }, shareCard: function () { return makeShareCard(); }, form: function (id, now) { var i = formIdx(id); if (i < 0) return 'no form'; lockForm(i, now !== false); if (S.def && S.idx === 6) loadLevel(6); return FORM.id; }, unform: function () { FORM = null; save.form = null; persist(); morphTo(VP0, true); return 'ok'; }, qi: function (q) { if (q) { save.qi = q; shapeLive(); } return { form: FORM && FORM.id, live: QI_LIVE, qi: save.qi, feat: qiFeat(), pick: FORMS[qiPick(save.qi)].id, seed: save.seed, no: qiNo(), why: qiWhy(), vpv: VPV, fit: VFIT }; }, seed: function (n) { save.seed = n >>> 0; return n; }, realVase: function () { return !!(V8.ok & 1); }, win: function () { win(); return 'ok'; }, stageDraw: stageDraw, afterRender: afterRender, cine: function (o) { S.cine = o; applyCine(); return 'ok'; }, snap: snapshot, vasePath: vasePath, CARDC: CARDC, say: say, clText: clText, phaseAt: phaseAt, spaced: spaced, assemble: function () { S.edges = levelEdges(); S.ga = 0; S.cam.intro = 0; beginAssembly(); return S.mode; }, setVase: function (n) { S.vase.st = n; return n; }, LEVELS: LEVELS, mode: function () { return S.mode; },
-    busy: function () { return !!S.camAnim || !!S.orbAnim || !!S.seamAnim || C.some(function (c) { return c.on && (c.step || c.path.length || c.fade); }) || S.world.parts.some(function (p) { return p.anim; }) || S.fills.length > 0 || S.beat > 0; } };
+    tapXY: function (x, y) { tap(x, y); return S.mode; }, hammer: function (id) { var p = S.world.byId[id]; if (!L.canHammer(S.world, p)) return 'far'; for (var k = 0; k < p.warp; k++) hammerTap(p); return 'ok'; }, warpScr: function (id) { var p = S.world.byId[id]; return p ? proj(L.tPoint(p, p.val, [partCenter(p)[0], p.nodes[0].c[1] + 0.45, partCenter(p)[2]])) : null; },
+    busy: function () { return !!S.camAnim || !!S.orbAnim || !!S.seamAnim || (S.world && S.world.parts.some(function (p) { return p.warp && p.taps >= p.warp && !p.flat; })) || C.some(function (c) { return c.on && (c.step || c.path.length || c.fade); }) || S.world.parts.some(function (p) { return p.anim; }) || S.fills.length > 0 || S.beat > 0; } };
 })();
