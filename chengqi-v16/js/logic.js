@@ -59,7 +59,7 @@
         id: pd.id, kind: pd.kind || 'static', axis: pd.axis || 'y', pivot: pd.pivot || [0, 0, 0],
         min: pd.min, max: pd.max, state: pd.state || 0, val: pd.state || 0,
         handles: pd.handles || [], follow: pd.follow || null, hold: pd.hold || null,
-        collapse: pd.collapse || null, glaze: pd.glaze || null, temper: !!pd.temper, steady: pd.steady || null, filled: !!(pd.glaze && pd.glaze.filled), onlyA: !!pd.onlyA, rough: !!pd.rough, polished: false,
+        collapse: pd.collapse || null, glaze: pd.glaze || null, temper: !!pd.temper, steady: pd.steady || null, filled: !!(pd.glaze && pd.glaze.filled), onlyA: !!pd.onlyA, rough: !!pd.rough, polished: false, warp: pd.warp || 0, flat: false, taps: 0, align: pd.align || null, // 第十七版：从第九版移回「手敲校形」与「转坯对缝」
         def: pd, cells: [], nodes: []
       };
       (pd.boxes || []).forEach(function (b) {
@@ -98,7 +98,20 @@
     return W;
   }
 
-  function partOpen(p, W) { return (!p.glaze || p.filled) && (!p.rough || p.polished) && !(W && p.temper && warm(W, p)); }
+  function partOpen(p, W) { return (!p.glaze || p.filled) && (!p.rough || p.polished) && (!p.warp || p.flat) && !(W && p.temper && warm(W, p)); }
+  // 第九版·制胎「手敲校形」（第十七版移回）：翘曲的生铜片不能走；领路的人站在铜片旁边（同层四邻），才敲得到它
+  function canHammer(W, p, ci) {
+    if (!p || !p.warp || p.flat) return false; var a = W.chars[ci || 0]; if (!a || !a.cell) return false;
+    for (var i = 0; i < p.nodes.length; i++) { var c = p.nodes[i].cell; if (c && c[1] === a.cell[1] && Math.abs(c[0] - a.cell[0]) + Math.abs(c[2] - a.cell[2]) === 1) return true; }
+    return false;
+  }
+  // 第九版·制胎「转坯对缝」：错开的那段铜胎，转到对的视角（纯侧面）里看，就和前一段严丝合缝——这一眼看正了，它就定型锁合
+  function autoAlign(W) {
+    var out = [];
+    W.parts.forEach(function (p) { if (p.align && W.view === p.align.view && p.state !== p.align.to) { p.state = p.val = p.align.to; out.push(p); } });
+    if (out.length) settle(W);
+    return out;
+  }
   // 冷暖双时空：金丝裂隙在 u = x - z = W.seam 处；u 小于它的一侧是师傅的火（过去），另一侧是阿蓝的霜夜（现在）
   function uOf(p) { var c = p.def.temperAt || p.pivot; return c[0] - c[2]; }
   function warm(W, p) { return W.seam !== null && uOf(p) < W.seam; }
@@ -285,7 +298,7 @@
     return !!(a && b && a !== b && (a.goal || a.goal2) && (b.goal || b.goal2));
   }
 
-  var api = { partOpen: partOpen, warm: warm, uOf: uOf, canSeam: canSeam, steadyOK: steadyOK, build: build, settle: settle, path: path, edge: edge, locked: locked, anyOn: anyOn, followTarget: followTarget, canFill: canFill, chainWhy: chainWhy, autoWire: autoWire, meetCheck: meetCheck, atGoal: atGoal, drain: drain, needsMet: needsMet,
+  var api = { canHammer: canHammer, autoAlign: autoAlign, partOpen: partOpen, warm: warm, uOf: uOf, canSeam: canSeam, steadyOK: steadyOK, build: build, settle: settle, path: path, edge: edge, locked: locked, anyOn: anyOn, followTarget: followTarget, canFill: canFill, chainWhy: chainWhy, autoWire: autoWire, meetCheck: meetCheck, atGoal: atGoal, drain: drain, needsMet: needsMet,
     occupied: occupied, scr: scr, tPoint: tPoint, tCell: tCell, rot90: rot90, AXV: AXV, key: key };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SY_LOGIC = api;
 })(typeof window !== 'undefined' ? window : this);
