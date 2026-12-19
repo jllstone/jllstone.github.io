@@ -432,7 +432,7 @@
     if (i >= 1 && !save.oreColor) save.oreColor = 'turq';               // 第十七版：没在矿壁上选色 → 默认松石蓝（五供本色）
     if (i >= 3 && !save.glazeStyle) save.glazeStyle = 'multi';          // 没在铜壁上选花地 → 默认「松石地彩莲」（五供本色）
     S.orePickedHere = 0; S.glzPickedHere = 0; craftPal();
-    S.parts.forEach(function (m) { ['main', 'en', 'wire', 'rough'].forEach(function (q) { R.free(m[q]); }); if (m.part && m.part.warpCells) m.part.warpCells.forEach(function (w) { R.free(w.m); }); }); S.parts = [];
+    S.parts.forEach(function (m) { ['main', 'en', 'wire', 'rough', 'fl'].forEach(function (q) { R.free(m[q]); }); if (m.part && m.part.warpCells) m.part.warpCells.forEach(function (w) { R.free(w.m); }); }); S.parts = [];
     S.seq = []; S.doors = []; S.doorPanels = []; S.kiln = null;
     S.world = L.build(def);
     S.world.parts.forEach(function (p) { p.anim = null; p.shake = 0; p.polish = 0; p.fillK = p.filled && !p.def.spread ? 1 : 0; p.spreadDone = 0; var ms = buildPart(p); ms.part = p; S.parts.push(ms); });
@@ -445,12 +445,15 @@
     CM.door = R.mesh(gd);
     buildHalo(); buildFacades(i);
     S.belt = chapterBelt(i);
+    // 18.1 修：再次进入关卡时画面被放大——终章（rite.js）会改相机朝向并写入 S.cine 的推近量，之前载入关卡时两者都没复位，
+    //   终章之后再进任何一章都沿用终章最后的镜头（偏到正面、推近）。刷新页面才清掉。现在每次载入都复位到等距视角、取消推近。
+    S.cine = null; S.camAnim = null; setCam(ISO_YAW, ISO_PITCH);
     fitCamera();
     S.duo = def.duo || null;
     C.forEach(function (c) {
       c.on = false; c.path = []; c.step = null; c.fade = null; c.vis = 1; c.hidden = false;
       c.cheer = c.wave = c.hop = c.idle = c.tremble = c.stride = c.offering = c.liftTime = 0;
-      c.raised = false; c.lanP = c.lanG = c.foot = c.action = null;
+      c.raised = false; c.offerDur = 1.2; c.lanP = c.lanG = c.foot = c.action = null;
       c.prev = null; c.face = c.faceT = 0.8; c.stay = 0; c.pull = 0;
     });
     S.lead = def.lead === 'm' && S.duo === 'follow' ? 1 : 0; // 第六版：烧蓝之前由师傅领路，阿蓝跟着学
@@ -493,6 +496,7 @@
   }
   function veil(on, cb) { var v = $('veil'); v.classList.toggle('on', on); if (cb) { if (CAP) cb(); else setTimeout(cb, on ? 750 : 60); } }
   function start(i, withCard) {
+    if (LVS.covered) lvResume();
     S.mode = 'load'; document.body.classList.remove('opening');
     veil(true, function () {
       ['title', 'levels', 'finale'].forEach(function (id) { $(id).classList.remove('on'); });
@@ -829,9 +833,19 @@
   var BANDC = ['#3fb6a8', '#b5794b', '#5a9cf0', '#ff8a3c', '#2b7cf0', '#f0c860', '#ffe0a0', '#ffe0a0'];
   function inkBox() { var h = Math.min(H * 0.9, W * 1.7) * VFIT; return { cx: W / 2, h: h, cy: H * 0.965 - h / 2 }; }
   function bandPoint(k) { var b = inkBox(), r = BANDS[Math.min(k, 6)]; return [b.cx, b.cy + b.h / 2 - (r[0] + r[1]) / 2 * b.h]; }
+  // 器影独占 #vz 画布。器形、釉层和闪光都未变化时，沿用上次的完整像素。
+  var inkStamp = null;
   function drawInkVase(c, t) {
-    c.clearRect(0, 0, W, H);
-    if (!S.pal || S.mode === 'stack' || S.mode === 'final' || S.mode === 'dive' || S.mode === 'open' || S.mode === 'fin') return; // 方案三：终章也画天上那只淡淡的器影（与各章一致）
+    var blank = !S.pal || S.mode === 'stack' || S.mode === 'final' || S.mode === 'dive' || S.mode === 'open' || S.mode === 'fin';
+    if (blank) {
+      if (inkStamp) { c.clearRect(0, 0, W, H); inkStamp = null; }
+      return;
+    }
+    if (inkStamp && inkStamp.v === VPV && inkStamp.form === FORM && inkStamp.tween === !!VPT &&
+        inkStamp.dark === S.pal.dark && inkStamp.st === S.vase.st && inkStamp.flash === S.vz.flash &&
+        inkStamp.band === S.vz.band) return;
+    inkStamp = { v: VPV, form: FORM, tween: !!VPT, dark: S.pal.dark, st: S.vase.st, flash: S.vz.flash, band: S.vz.band };
+    c.clearRect(0, 0, W, H); // 方案三：终章也画天上那只淡淡的器影（与各章一致）
     var b = inkBox(), cx = b.cx, h = b.h, cy = b.cy, y0 = cy + h / 2, dark = !!S.pal.dark, ink = dark ? [0.92, 0.88, 0.8] : [0.25, 0.2, 0.3], k, i;
     var Y = function (y) { return y0 - y * h; };
     c.save(); vasePath(c, cx, cy, h);
@@ -1117,6 +1131,16 @@
     if (i === 1) S.world.nodes.forEach(function (n) { if (n.part.onlyA) b.push(n); });
     return b;
   }
+  // 18.2 · 每格一步。师傅先落杖、再移重心，连走时保留前一步的余速。
+  // 跟走时阿蓝略短一拍，独自行走和双人解谜时保持原来的操控速度。
+  var PACE = { master: [0.52, 0.60], behind: [0.46, 0.54], alan: [0.28, 0.32] };
+  function stepProgress(c, st) {
+    var t = st.t;
+    if (c.i !== 1) return t;
+    // 三次 Hermite 曲线。杖尖先点地，身子随即前移，落脚时收势。
+    var enter = st.moving ? 0.68 : 0.08, leave = st.continues ? 0.76 : 0.04;
+    return t + t * (1 - t) * ((enter - 1) * (1 - t) + (1 - leave) * t);
+  }
   function beginStep(c, nx) {
     var e = L.edge(c.node, nx);
     if (!e) { c.path = []; return; }
@@ -1128,10 +1152,14 @@
     } else dir = [t[0] - f[0], 0, t[2] - f[2]];
     c.faceT = Math.atan2(dir[0], dir[2]);
     var stair = !!(nx.stair || c.node.stair);
-    c.step = { from: c.node, to: nx, p0: p0, p1: p1, t: 0, dur: (stair ? 0.32 : 0.28) * (c.i ? 1.12 : 1), stair: stair };
+    var pace = c.i ? PACE.master : S.duo === 'follow' && S.lead === 1 && !c.path.length ? PACE.behind : PACE.alan;
+    c.step = { from: c.node, to: nx, p0: p0, p1: p1, t: 0, dur: pace[+stair], stair: stair, moving: c.idle === 0, continues: c.path.length > 0 };
     // 单格窄路相向换位时各自向右侧过半步，路网和机关占位不变。
     var other = C[1 - c.i].step;
-    if (other && other.from === nx && other.to === c.node) c.step.pass = other.pass = true;
+    if (other && other.from === nx && other.to === c.node) {
+      c.step.pass = other.pass = true;
+      c.step.dur = other.dur = Math.max(other.dur, c.step.dur);
+    }
     if (c.i === S.lead) c.prev = c.node;
     if (c.i === S.lead && S.duo === 'follow' && C[1 - S.lead].on && !C[1 - S.lead].step && !C[1 - S.lead].fade && C[1 - S.lead].node === nx) { // 让路：跟着的人侧身让开，实在没地方就换位
       var m = C[1 - S.lead], side = m.node.adj.map(function (e) { return e.to; }).filter(function (n) { return n.active && n !== c.node && c.path.indexOf(n) < 0; })[0];
@@ -1170,9 +1198,9 @@
       var st = c.step; st.t += dt / st.dur; c.idle = 0;
       if (st.t >= 1) { c.stride = 1 - c.stride; c.step = null; setNode(c, st.to); arrive(c, st.to); }
       else {
-        var k = c.i === 1 && !st.stair ? ease(clamp((st.t - 0.16) / 0.84, 0, 1)) : st.t, a = st.p0, b = st.p1; // 第十五版：师傅杖尖先落，身子再跟
+        var k = stepProgress(c, st), a = st.p0, b = st.p1;
         c.pos = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-        c.hop = Math.sin(Math.PI * k) * (st.stair ? 0.05 : c.i === 1 ? 0.045 : 0.08);
+        c.hop = Math.sin(Math.PI * k) * (c.i ? (st.stair ? 0.024 : 0.016) : st.stair ? 0.05 : 0.08);
       }
     } else if (c.path.length && canWalk()) {
       beginStep(c, c.path.shift());
@@ -1181,7 +1209,7 @@
       if (c.idle > 1.6 && S.mode === 'play' && !c.path.length && !c.nod && !c.reach && S.beat <= 0 && !steadyHold()) c.faceT = 0.8;
       if (c.cheer > 0) { c.cheer -= dt; c.hop = Math.abs(Math.sin(c.cheer * 6)) * 0.14 * clamp(c.cheer, 0, 1); }
     }
-    var df = c.faceT - c.face; while (df > Math.PI) df -= 6.2832; while (df < -Math.PI) df += 6.2832; c.face += df * Math.min(1, dt * 10);
+    var df = c.faceT - c.face; while (df > Math.PI) df -= 6.2832; while (df < -Math.PI) df += 6.2832; c.face += df * Math.min(1, dt * (c.i && c.step ? 7.5 : 10));
   }
   function follower(dt) { // 跟随模式：跟着的人走在领路人身后一步（第六版：烧蓝之前是阿蓝跟着师傅）
     var m = C[1 - S.lead], a = C[S.lead]; if (!m.on || S.duo !== 'follow' || m.step || m.fade || S.mode !== 'play' && S.mode !== 'end') return;
@@ -1189,10 +1217,11 @@
     var freeNear = function () { return a.node.adj.map(function (e) { return e.to; }).filter(function (n) { return n.active && !n.stair && n !== a.node && a.path.indexOf(n) < 0; })[0] || null; };
     if (m.hidden) { var nr = freeNear(); if (nr && !a.step) { m.hidden = false; m.fade = { t: 0.4, to: nr }; } return; }
     if (!m.node.active && !a.step) { m.path = []; var nr2 = freeNear(); if (nr2) m.fade = { t: 0, to: nr2 }; else { m.fade = { t: 0, to: null }; } return; }
-    if (!target || target === m.node || target === a.node || !target.active) return;
+    // 师傅已让出脚下位置时，阿蓝可动身跟上，不必逐格等到师傅走停。
+    if (!target || target === m.node || !target.active || (a.step ? a.step.t < 0.34 : target === a.node)) return;
     if (!canWalk() && !(S.mode === 'end')) return;
     if (m.path.length) return;
-    if (m.node.active) { var p = L.path(m.node, target, [a.node]); if (p && p.length <= 6) { m.path = p; return; } }
+    if (m.node.active) { var p = L.path(m.node, target, [a.step ? a.step.to : a.node]); if (p && p.length <= 6) { m.path = p; return; } }
     if (!a.step && a.idle > 0.25) m.fade = { t: 0, to: target };
     void dt;
   }
@@ -1857,7 +1886,7 @@
         c.fillStyle = 'rgba(232,196,106,' + 0.06 * ra + ')'; c.fillRect(x0 - mw / 2, bt, mw, bh);
         c.strokeStyle = 'rgba(232,196,106,' + 0.55 * ra + ')'; c.lineWidth = 1;
         c.beginPath(); c.moveTo(x0 - 34, bt); c.lineTo(x0 - mw / 2, bt); c.lineTo(x0 - mw / 2, bt + bh); c.lineTo(x0 + mw / 2, bt + bh); c.lineTo(x0 + mw / 2, bt); c.lineTo(x0 + 34, bt); c.stroke();
-        spaced(c, '工 艺', x0, bt, Math.round(fsK * 0.8), 6, 'rgba(232,196,106,' + ra + ')');
+        spaced(c, S.def && S.def.rite ? '礼 制' : '工 艺', x0, bt, Math.round(fsK * 0.8), 6, 'rgba(232,196,106,' + ra + ')');
         y += 12;
       }
       lines.forEach(function (ln) {
@@ -2309,10 +2338,14 @@
     // 朱印：压在签条右下角
     var sa = ta * clamp((t - 2.2) / 0.35, 0, 1);
     if (sa > 0) {
-      var ss = Math.round(size * 0.3), sx = x0 + pw - ss * 0.55, sy = b0 - ss * 0.45, pop = 1 + 0.25 * (1 - clamp((t - 2.2) / 0.25, 0, 1));
+      // 18.1：朱印不再是章序数字，统一为「器以藏礼」四字印——右行「器以」、左行「藏礼」，自上而下、自右而左读
+      var ss = Math.round(size * 0.44), sx = x0 + pw - ss * 0.42, sy = b0 - ss * 0.32, pop = 1 + 0.25 * (1 - clamp((t - 2.2) / 0.25, 0, 1)), rr = ss * 0.12, hs = ss / 2;
       c.save(); c.globalAlpha = sa; c.translate(sx, sy); c.rotate(-0.06); c.scale(pop, pop);
-      c.fillStyle = '#b8322a'; c.fillRect(-ss / 2, -ss / 2, ss, ss); c.strokeStyle = 'rgba(255,230,210,0.85)'; c.lineWidth = 1; c.strokeRect(-ss / 2 + 2.5, -ss / 2 + 2.5, ss - 5, ss - 5);
-      c.fillStyle = '#fff2e4'; c.font = '700 ' + Math.round(ss * 0.56) + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(d.no === '终' ? '终' : d.no, 0, ss * 0.03);
+      var rrect = function (h, r) { c.beginPath(); c.moveTo(-h + r, -h); c.lineTo(h - r, -h); c.quadraticCurveTo(h, -h, h, -h + r); c.lineTo(h, h - r); c.quadraticCurveTo(h, h, h - r, h); c.lineTo(-h + r, h); c.quadraticCurveTo(-h, h, -h, h - r); c.lineTo(-h, -h + r); c.quadraticCurveTo(-h, -h, -h + r, -h); c.closePath(); };
+      c.fillStyle = '#b8322a'; rrect(hs, rr); c.fill();
+      c.strokeStyle = 'rgba(255,214,196,0.8)'; c.lineWidth = Math.max(1.2, ss * 0.035); rrect(hs - ss * 0.07, rr * 0.6); c.stroke();
+      c.fillStyle = '#fff2e4'; c.font = '700 ' + Math.round(ss * 0.33) + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+      var q = ss * 0.2; [['器', q, -q], ['以', q, q], ['藏', -q, -q], ['礼', -q, q]].forEach(function (g) { c.fillText(g[0], g[1], g[2] + ss * 0.015); });
       c.restore();
     }
     var pa = ta * clamp((t - 1.4) / 0.6, 0, 1), ps = Math.max(13, Math.min(17, Math.round(size * 0.15)));
@@ -2512,13 +2545,16 @@
     var F2 = FORM || FORMS[0], cp = document.querySelector('#finale .f-cap'), cr = document.querySelector('#finale .f-cred'); if (!cp) return;
     cp.innerHTML = ''; var b = document.createElement('b'), sp = document.createElement('span'), em = document.createElement('em');
     b.textContent = F2.full; sp.textContent = F2.meta; em.textContent = qiWhy().replace(/。$/, '') + ' · 器谱第 ' + qiNo() + ' 号'; cp.appendChild(b); cp.appendChild(sp); cp.appendChild(em); var cl = document.createElement('i'); cl.className = 'f-craft'; cl.textContent = craftLine(); cp.appendChild(cl);
-    var pr = document.createElement('i'); pr.className = 'f-craft'; pr.textContent = F2.pair ? '五供里它摆在' + F2.pos + '，成对——师傅照着你这只，再做一只一模一样的' : '一堂五供只有这一只炉，摆在正中'; cp.appendChild(pr); // 第十七版：在五供里的位置 · 成对彩蛋
+    var pr = document.createElement('i'); pr.className = 'f-craft f-pos'; pr.textContent = F2.pair ? (W > H * 1.1 ? '五供里它摆在' + F2.pos + '，成对——师傅照着你这只，再做一只一模一样的' : '五供里它摆在' + F2.pos + '，成对') : '一堂五供只有这一只炉，摆在正中'; cp.appendChild(pr); // 第十七版：在五供里的位置 · 成对彩蛋
     if (cr) cr.textContent = '实物图：' + F2.src + ' · 清代掐丝珐琅五供之一';
   }
   function finLayout() {
     var land = W > H * 1.1;
     if (land) { var h = H * 0.8; return { land: 1, F: vaseFrame(W * 0.36, H * 0.48, h * VFIT), tx: W * 0.7, ty: H * 0.36, ts: Math.min(H * 0.17, W * 0.1), row: H * 0.93, rowX: W * 0.36 }; }
-    var hv = Math.min(H * 0.5, W * 1.35, H - 390), cy = 34 + hv / 2 + H * 0.025, ts = Math.min(W * 0.2, H * 0.085); // 第八版：给下方文字留足位置
+    // 18.1：器的高度按下方文字实际占的位置算（量「器，成了」那一行的版面位置），器足不再压到字上
+    var fsub = document.querySelector('#finale .f-sub'), tTop = fsub && fsub.offsetTop > 0 ? fsub.offsetTop : H - 390;
+    var P8a = V8.img ? PH() : null, arv = P8a ? P8a.w / P8a.h : 0.5; // 宽身的炉（带双耳）别顶到屏幕两边
+    var hv = Math.min(H * 0.56, W * 1.35, W * 0.84 / (VFIT * 1.02 * arv), tTop - 34 - H * 0.025 - 26), cy = 34 + hv / 2 + H * 0.025, ts = Math.min(W * 0.2, H * 0.085);
     return { land: 0, F: vaseFrame(W / 2, cy + hv * (1 - VFIT) / 2, hv * VFIT), tx: W / 2, ty: cy + hv / 2 + 46 + ts / 2, ts: ts, row: cy + hv / 2 + 20, rowX: W / 2 };
   }
   // ── 终章（第四版）：「走过的路，印成瓶纹」——一路走过、灌过、磨过的格子依次亮起，顺着瓶身弯过去，印在铜胎上 ──
@@ -2670,12 +2706,11 @@
     return [r.x + r.w * (a[1] + (b[1] - a[1]) * k), r.x + r.w * (a[2] + (b[2] - a[2]) * k)];
   }
   function silPath(c, r, k) { // k<1 时从足底中线向上、两侧同时描到 k
-    var P = PH().prof, n = P.length, m = Math.max(1, Math.round((n - 1) * k)), i, q;
-    c.beginPath(); c.moveTo(r.x + r.w * (P[n - 1][1] + P[n - 1][2]) / 2, r.y + r.h * P[n - 1][0]);
-    for (i = 0; i <= m; i++) { q = P[n - 1 - i]; c.lineTo(r.x + r.w * q[1], r.y + r.h * q[0]); }
-    if (k >= 1) { for (i = 0; i < n; i++) { q = P[i]; c.lineTo(r.x + r.w * q[2], r.y + r.h * q[0]); } c.closePath(); return; }
-    c.moveTo(r.x + r.w * (P[n - 1][1] + P[n - 1][2]) / 2, r.y + r.h * P[n - 1][0]);
-    for (i = 0; i <= m; i++) { q = P[n - 1 - i]; c.lineTo(r.x + r.w * q[2], r.y + r.h * q[0]); }
+    // 18.1 修：剪影是逐行的最左、最右边；炉的双耳、三足处左右边会从器身一下跳到耳尖 / 另一条腿，连线就成了横贯器身的「金线」。
+    //   现在相邻两行横向跳得太远就断开重起，只描真正的轮廓；k ≥ 1 时也不再把左右两边首尾相连。
+    var P = PH().prof, n = P.length, m = Math.max(1, Math.min(n - 1, Math.round((n - 1) * k))), i, q, pv, JMP = 0.05;
+    var side = function (col) { pv = null; for (i = 0; i <= m; i++) { q = P[n - 1 - i]; var x = r.x + r.w * q[col], y = r.y + r.h * q[0]; if (!pv || Math.abs(q[col] - pv) > JMP) c.moveTo(x, y); else c.lineTo(x, y); pv = q[col]; } };
+    c.beginPath(); side(1); side(2);
   }
   // 把实拍瓶画进 r；sweep∈[-0.4,1.4] 时一道斜光扫过（只落在瓶身上）
   function paintVase(c, r, sweep, sAmt, dpr) {
@@ -2715,7 +2750,7 @@
       paintVase(c, r, sw, sAmt, DPR); c.restore();
       if (wipe < 1) { var ed = silAt(r, 1 - wipe); c.save(); c.strokeStyle = 'rgba(255,226,150,0.95)'; c.shadowColor = 'rgba(255,210,120,0.9)'; c.shadowBlur = 12; c.lineWidth = 2; c.beginPath(); c.moveTo(ed[0], top + 2); c.lineTo(ed[1], top + 2); c.stroke(); c.restore(); }
     }
-    var oa = k * (1 - 0.85 * clamp((u - 1.7) / 1.0, 0, 1));
+    var oa = k * (1 - clamp((u - 1.7) / 1.0, 0, 1)); /* 18.1：描完剪影就淡出，不再残留一道细金线 */
     if (oa > 0.01) { c.save(); silPath(c, r, k); c.strokeStyle = 'rgba(236,200,120,' + oa + ')'; c.lineWidth = 1.4; c.shadowColor = 'rgba(255,210,130,0.8)'; c.shadowBlur = 6; c.stroke(); c.restore(); }
     if (u > 1.4 && u < 2.6) { var fl = Math.sin(Math.PI * (u - 1.4) / 1.2), bl = c.createRadialGradient(r.x + r.w / 2, r.y + r.h * 0.45, 0, r.x + r.w / 2, r.y + r.h * 0.45, r.h * 0.7); bl.addColorStop(0, 'rgba(255,246,220,' + 0.28 * fl + ')'); bl.addColorStop(1, 'rgba(255,246,220,0)'); c.fillStyle = bl; c.fillRect(0, 0, W, H); }
   }
@@ -2797,7 +2832,10 @@
     else if (S.mode === 'fin' || (S.mode === 'final' && S.fin)) updFinale(dt);
     if (S.mode === 'end') updCeremony(dt);
   }
+  var stageEmpty = false;
   function stageDraw() {
+    if (stageEmpty && S.mode === 'play') return;
+    stageEmpty = S.mode === 'play';
     tr.setTransform(DPR, 0, 0, DPR, 0, 0); tr.clearRect(0, 0, W, H);
     if (S.mode === 'open') drawOpen(tr);
     else if (S.mode === 'card') drawCard(tr);
@@ -3072,7 +3110,7 @@
     var walk = c.ovr ? c.ovr.walk : c.step || c.path.length && canWalk();
     if (!c.i) {
       if (c.raised) { opt.phase = Math.min(0.999, c.liftTime / 1.15); return 'raise'; }
-      if (c.offering > 0) { opt.phase = 1 - c.offering / 1.2; return 'offer'; }
+      if (c.offering > 0) { opt.phase = 1 - c.offering / c.offerDur; return 'offer'; }
       if (S.hatOff && S.hatOff.t < 6.5) {
         opt.phase = Math.min(0.999, S.hatOff.t / 1.4); return 'hatOff';
       }
@@ -3083,8 +3121,8 @@
     }
     var hat = !c.i && S.hat && !S.hatOff;
     if (walk) {
-      if (!c.ovr) opt.phase = fract((c.stride + (c.step ? c.step.t : 0)) / 2);
-      else opt.phase = fract(c.ovr.stride * 1.12);
+      if (!c.ovr) opt.phase = fract((c.stride + (c.step ? c.step.t : 0) + (c.i ? 0.14 : 0)) / 2);
+      else opt.phase = fract(c.ovr.stride);
       return hat ? 'hatWalk' : (c.ovr || (c.step && c.step.stair)) ? 'climb' : 'walk';
     }
     if (hat) return 'hatIdle';
@@ -3201,7 +3239,7 @@
     return (save.orePick ? '于矿壁择' + o.name : '矿料用了常备的' + o.name) + '、' + (save.glazePick ? '于铜壁取' + glzName() : '花地依老样子点了' + glzName()) + '，随步履成' + F2.name;
   }
   function rebuildParts() {
-    S.parts.forEach(function (m) { ['main', 'en', 'wire', 'rough'].forEach(function (q) { R.free(m[q]); }); if (m.part && m.part.warpCells) m.part.warpCells.forEach(function (w) { R.free(w.m); }); });
+    S.parts.forEach(function (m) { ['main', 'en', 'wire', 'rough', 'fl'].forEach(function (q) { R.free(m[q]); }); if (m.part && m.part.warpCells) m.part.warpCells.forEach(function (w) { R.free(w.m); }); });
     var dp = S.doorPanels.length, dr = S.doors.length; S.parts = [];
     S.world.parts.forEach(function (p) { var ms = buildPart(p); ms.part = p; S.parts.push(ms); });
     S.doorPanels.length = dp; S.doors.length = dr; // 门的发光面在 loadLevel 里已经建过，别重复
@@ -3542,10 +3580,15 @@
   var last = 0;
   function frame(ts) {
     var dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
-    update(dt); render(); drawFX(dt); afterRender(); stageDraw();
+    // 目录完全不透明后暂停其下的场景和剧情，淡入淡出时仍逐帧绘制。
+    // 时间戳一直推进，关闭时无需补跑整段后台时间。
+    if (!LVS.covered || !$('levels').classList.contains('on') || S.snapReq) {
+      update(dt); render(); drawFX(dt); afterRender(); stageDraw();
+    }
     requestAnimationFrame(frame);
   }
   function resize() {
+    inkStamp = null; stageEmpty = false; LVS.lay = null;
     DPR = CAP ? 1 : Math.min(window.devicePixelRatio || 1, 2); W = Math.max(1, window.innerWidth); H = Math.max(1, window.innerHeight);
     // 第十一版：界面字号系数——按屏幕短边：手机（≤430）1，iPad 约 1.3，电脑约 1.4–1.55；字重在大屏上再提一级
     UIK = clamp(1 + (Math.min(W, H) - 430) * 0.0009, 1, 1.55); document.documentElement.style.setProperty('--k', UIK.toFixed(3)); document.documentElement.classList.toggle('roomy', UIK > 1.15);
@@ -3555,20 +3598,172 @@
   }
 
   // ───────────── 界面 ─────────────
+  // ── 18.1：关卡目录「瓶形九章」（参考团队给的效果图）──
+  //   一只缠枝珐琅瓶立在墨青烟云里：瓶身自下而上分九段，每段是那一章的缩略（js/lvthumbs.js）；
+  //   每段正中一颗金菱（已成 = 亮金、下一章 = 呼吸的光、未解锁 = 空心暗金），章名在瓶两侧交替排开，引线指到金菱。
+  var LVS = { raf: 0, t: 0, last: 0, img: [], hov: -1, lay: null, bands: [], covered: false, checkAt: 0 };
+  var LV_TB = [0.03, 0.14, 0.25, 0.36, 0.47, 0.58, 0.68, 0.77, 0.86, 0.965];
+  var LV_PROF = [[0, 0.44], [0.03, 0.46], [0.07, 0.4], [0.13, 0.54], [0.24, 0.8], [0.36, 0.97], [0.46, 1.0], [0.57, 0.9], [0.67, 0.66], [0.75, 0.42], [0.82, 0.3], [0.88, 0.3], [0.93, 0.38], [0.975, 0.54], [1.0, 0.6]];
+  function lvR(t) { // 瓶在高度 t（0 底 1 口）处的半宽（相对最宽处），Catmull-Rom 插值
+    var P = LV_PROF, i = 0; t = clamp(t, 0, 1); while (i < P.length - 2 && P[i + 1][0] < t) i++;
+    var p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)], u = (t - p1[0]) / Math.max(1e-4, p2[0] - p1[0]), u2 = u * u, u3 = u2 * u;
+    return 0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * u + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * u2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * u3);
+  }
+  function lvLayout() {
+    var land = W > H * 1.05, vh = land ? H * 0.7 : Math.min(H * 0.66, W * 1.9), y1 = land ? H * 0.86 : H * 0.84, y0 = y1 - vh;
+    var rm = Math.min(land ? H * 0.2 : W * 0.21, vh * 0.24), cx = W / 2;
+    return { land: land, cx: cx, y0: y0, y1: y1, vh: vh, rm: rm, Y: function (t) { return y1 - t * vh; }, X: function (t) { return lvR(t) * rm; }, ty: land ? H * 0.07 : Math.max(42, y0 - H * 0.075), bty: H - 42 };
+  }
+  function lvVasePath(c, L2) { // 整只瓶的外轮廓
+    var n = 80, i, t; c.beginPath();
+    for (i = 0; i <= n; i++) { t = i / n; c[i ? 'lineTo' : 'moveTo'](L2.cx - L2.X(t), L2.Y(t)); }
+    for (i = n; i >= 0; i--) { t = i / n; c.lineTo(L2.cx + L2.X(t), L2.Y(t)); }
+    c.closePath();
+  }
+  function lvArc(c, L2, t, move, rev) { // 一道纹带分界：瓶身一圈的前半，略向下弯（像从上往下看一点）
+    var y = L2.Y(t), r = L2.X(t), b = r * 0.14;
+    if (!rev) { c[move ? 'moveTo' : 'lineTo'](L2.cx - r, y); c.quadraticCurveTo(L2.cx, y + b * 2, L2.cx + r, y); }
+    else { c[move ? 'moveTo' : 'lineTo'](L2.cx + r, y); c.quadraticCurveTo(L2.cx, y + b * 2, L2.cx - r, y); }
+  }
+  function lvBandPath(c, L2, k) { // 第 k 段：上下两道弧之间
+    var ta = LV_TB[k], tb = LV_TB[k + 1], n = 12, i, t; lvArc(c, L2, tb, 1, 0);
+    for (i = 1; i <= n; i++) { t = tb + (ta - tb) * i / n; c.lineTo(L2.cx + L2.X(t), L2.Y(t)); }
+    lvArc(c, L2, ta, 0, 1);
+    for (i = 1; i <= n; i++) { t = ta + (tb - ta) * i / n; c.lineTo(L2.cx - L2.X(t), L2.Y(t)); }
+    c.closePath();
+  }
+  function lvMark(L2, k) { var tm = (LV_TB[k] + LV_TB[k + 1]) / 2, r = L2.X(tm); return [L2.cx + (k % 2 ? 0.16 : -0.16) * r, L2.Y(tm) + r * 0.11, tm]; }
+  function lvDraw() {
+    var cv = $('lvcv'), c = cv.getContext('2d'), w = Math.round(W * DPR), h = Math.round(H * DPR); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    c.setTransform(DPR, 0, 0, DPR, 0, 0); var L2 = LVS.lay, t = LVS.t, k, i;
+    // 底：墨青，瓶后一团暗金的光
+    var g = c.createRadialGradient(W / 2, (L2.y0 + L2.y1) / 2, 0, W / 2, (L2.y0 + L2.y1) / 2, Math.max(W, H) * 0.8); g.addColorStop(0, '#16353a'); g.addColorStop(0.5, '#0c2328'); g.addColorStop(1, '#050d10'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    var gl = c.createRadialGradient(W / 2, L2.Y(0.5), 0, W / 2, L2.Y(0.5), L2.rm * 2.6); gl.addColorStop(0, 'rgba(255,206,130,0.16)'); gl.addColorStop(1, 'rgba(255,206,130,0)'); c.fillStyle = gl; c.fillRect(0, 0, W, H);
+    // 烟云：几缕青白的烟绕着瓶缓缓走（只画模糊的影子——把线挪到画外、用投影偏回来，得到柔边的烟）
+    c.save(); c.lineCap = 'round'; var OFF = 4000;
+    for (i = 0; i < 6; i++) {
+      var ph = t * (0.05 + 0.02 * hash(i)) + hash(i + 3) * 6.28, yy = L2.Y(0.14 + 0.15 * i) + Math.sin(ph) * 14, side = i % 2 ? 1 : -1, ex = L2.rm * (1.5 + 0.8 * hash(i + 7));
+      c.shadowOffsetX = OFF * DPR; c.shadowBlur = 18 * DPR; c.shadowColor = 'rgba(176,220,212,' + (0.16 + 0.1 * Math.sin(ph * 1.3) ** 2) + ')';
+      c.strokeStyle = '#000'; c.lineWidth = 10 + 16 * hash(i + 1);
+      c.beginPath(); c.moveTo(L2.cx + side * ex - OFF, yy + 20); c.bezierCurveTo(L2.cx + side * ex * 0.6 - OFF, yy - 40 - 30 * Math.sin(ph), L2.cx - side * ex * 0.2 - OFF, yy + 10, L2.cx - side * ex * 0.95 - OFF, yy - 30 + 20 * Math.cos(ph)); c.stroke();
+      c.shadowBlur = 6 * DPR; c.shadowColor = 'rgba(214,240,232,' + (0.12 + 0.08 * Math.sin(ph) ** 2) + ')'; c.lineWidth = 2.5; c.stroke();
+    }
+    c.restore();
+    // 九段缩略
+    for (k = 0; k < 9; k++) {
+      var open = k <= save.done || CAP, im = LVS.img[k], ta = LV_TB[k], tb = LV_TB[k + 1], yA = L2.Y(tb), yB = L2.Y(ta), rr = Math.max(L2.X(ta), L2.X(tb), L2.X((ta + tb) / 2));
+      c.save(); c.clip(LVS.bands[k]);
+      c.fillStyle = '#20383c'; c.fillRect(L2.cx - rr - 2, yA - 4, rr * 2 + 4, yB - yA + rr * 0.4 + 8);
+      if (im && im.complete && im.naturalWidth) { var bw = rr * 2, bh = yB - yA + rr * 0.3, sc = Math.max(bw / im.naturalWidth, bh / im.naturalHeight) * 1.08, dw = im.naturalWidth * sc, dh = im.naturalHeight * sc, drift = Math.sin(t * 0.15 + k) * Math.max(0, dw - bw) * 0.3;
+        c.globalAlpha = open ? 1 : 0.75; c.drawImage(im, L2.cx - dw / 2 + drift, (yA + yB) / 2 - dh / 2, dw, dh); c.globalAlpha = 1;
+        if (!open) { c.globalCompositeOperation = 'saturation'; c.fillStyle = '#808080'; c.fillRect(L2.cx - rr, yA - 4, rr * 2, yB - yA + rr * 0.4 + 8); c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(8,18,22,0.32)'; c.fillRect(L2.cx - rr, yA - 4, rr * 2, yB - yA + rr * 0.4 + 8); } }
+      if (LVS.hov === k && open) { c.fillStyle = 'rgba(255,230,170,0.14)'; c.fillRect(L2.cx - rr, yA - 4, rr * 2, yB - yA + rr * 0.4 + 8); }
+      c.restore();
+    }
+    // 瓶的体积：左侧一道柔光、右侧压暗、口沿下一层釉亮
+    c.save(); lvVasePath(c, L2); c.clip();
+    var sh = c.createLinearGradient(L2.cx - L2.rm, 0, L2.cx + L2.rm, 0); sh.addColorStop(0, 'rgba(0,0,0,0.42)'); sh.addColorStop(0.22, 'rgba(255,255,255,0.12)'); sh.addColorStop(0.34, 'rgba(255,255,255,0.02)'); sh.addColorStop(0.72, 'rgba(0,0,0,0.08)'); sh.addColorStop(1, 'rgba(0,0,0,0.55)'); c.fillStyle = sh; c.fillRect(L2.cx - L2.rm, L2.y0, L2.rm * 2, L2.vh);
+    c.restore();
+    // 金：分段的金丝、瓶身外轮廓、口沿与足沿
+    c.save(); c.strokeStyle = '#e6c06c'; c.shadowColor = 'rgba(255,214,140,0.7)'; c.shadowBlur = 6;
+    c.lineWidth = 2.2; for (k = 0; k < LV_TB.length; k++) { c.beginPath(); lvArc(c, L2, LV_TB[k], 1, 0); c.stroke(); }
+    c.lineWidth = 1.6; lvVasePath(c, L2); c.stroke();
+    c.lineWidth = 2; c.beginPath(); c.ellipse(L2.cx, L2.Y(1), L2.X(1), L2.X(1) * 0.16, 0, 0, 6.2832); c.stroke();
+    c.fillStyle = 'rgba(20,40,44,0.9)'; c.beginPath(); c.ellipse(L2.cx, L2.Y(1), L2.X(1) * 0.86, L2.X(1) * 0.12, 0, 0, 6.2832); c.fill();
+    c.restore();
+    // 足下的影
+    var fg = c.createRadialGradient(L2.cx, L2.y1, 0, L2.cx, L2.y1, L2.rm * 1.3); fg.addColorStop(0, 'rgba(0,0,0,0.55)'); fg.addColorStop(1, 'rgba(0,0,0,0)'); c.save(); c.translate(L2.cx, L2.y1); c.scale(1, 0.14); c.translate(-L2.cx, -L2.y1); c.fillStyle = fg; c.fillRect(L2.cx - L2.rm * 1.4, L2.y1 - L2.rm * 1.4, L2.rm * 2.8, L2.rm * 2.8); c.restore();
+    // 金菱 + 引线（章名是 HTML 按钮，见 lvPlace）
+    for (k = 0; k < 9; k++) {
+      var mk = lvMark(L2, k), open2 = k <= save.done || CAP, done = k < save.done, cur = k === save.done && !CAP, ds = 7 + (LVS.hov === k ? 2 : 0), lb = LVS.lab && LVS.lab[k];
+      if (lb) { c.save(); c.strokeStyle = open2 ? 'rgba(230,192,108,0.75)' : 'rgba(230,192,108,0.28)'; c.lineWidth = 1; c.beginPath(); c.moveTo(lb[0], lb[1]); c.lineTo(mk[0] + (lb[0] < mk[0] ? -ds - 3 : ds + 3), mk[1]); c.stroke(); c.fillStyle = c.strokeStyle; c.beginPath(); c.arc(lb[0], lb[1], 1.8, 0, 6.2832); c.fill(); c.restore(); }
+      c.save(); c.translate(mk[0], mk[1]);
+      if (done || cur || CAP) { var pu = cur ? 0.55 + 0.45 * Math.sin(t * 3) : 1, gg = c.createRadialGradient(0, 0, 0, 0, 0, ds * 3.2); gg.addColorStop(0, 'rgba(255,236,180,' + 0.75 * pu + ')'); gg.addColorStop(1, 'rgba(255,220,150,0)'); c.fillStyle = gg; c.fillRect(-ds * 3.2, -ds * 3.2, ds * 6.4, ds * 6.4); }
+      c.beginPath(); c.moveTo(0, -ds); c.lineTo(ds * 0.72, 0); c.lineTo(0, ds); c.lineTo(-ds * 0.72, 0); c.closePath();
+      if (open2) { var dg = c.createLinearGradient(0, -ds, 0, ds); dg.addColorStop(0, '#fff4cf'); dg.addColorStop(0.5, '#f0cf7a'); dg.addColorStop(1, '#b98a3a'); c.fillStyle = dg; c.fill(); c.strokeStyle = '#fff1c4'; c.lineWidth = 1; c.stroke(); }
+      else { c.strokeStyle = 'rgba(230,192,108,0.45)'; c.lineWidth = 1.2; c.stroke(); }
+      c.restore();
+    }
+    // 金屑
+    for (i = 0; i < 46; i++) { var px = hash(i * 1.7) * W, py = H - fract(hash(i + 9.1) + t * 0.01 * (0.5 + hash(i + 4))) * H * 1.1, tw = 0.3 + 0.7 * Math.max(0, Math.sin(t * (0.7 + hash(i)) + i)); c.fillStyle = 'rgba(240,206,130,' + 0.6 * tw + ')'; var rs = 0.7 + 1.5 * hash(i + 2); c.fillRect(px, py, rs, rs); }
+    // 题头：成器九章 / 成器 · 九道工序
+    var fs = Math.round(clamp(Math.min(W * 0.085, H * 0.05), 22, 40)), ty = L2.ty;
+    c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 ' + fs + 'px ' + FONT; var tg = c.createLinearGradient(0, ty - fs / 2, 0, ty + fs / 2); tg.addColorStop(0, '#fff0c6'); tg.addColorStop(1, '#d6a95a'); c.fillStyle = tg; c.shadowColor = 'rgba(255,210,130,0.45)'; c.shadowBlur = 12;
+    var tw2 = fs * 4 + fs * 0.6 * 3; spaced(c, '成器九章', W / 2, ty, fs, Math.round(fs * 0.3), tg); c.shadowBlur = 0;
+    c.strokeStyle = 'rgba(230,192,108,0.8)'; c.lineWidth = 1; [-1, 1].forEach(function (sg) { var x0 = W / 2 + sg * (tw2 / 2 + 12), x1 = x0 + sg * Math.min(70, W * 0.12); c.beginPath(); c.moveTo(x0, ty); c.lineTo(x1, ty); c.stroke(); c.beginPath(); c.moveTo(x1 + sg * 7, ty); c.lineTo(x1, ty - 4); c.lineTo(x1 - sg * 7, ty); c.lineTo(x1, ty + 4); c.closePath(); c.stroke(); });
+    spaced(c, '成器 · 九道工序', W / 2, ty + fs * 0.95, Math.round(fs * 0.36), Math.round(fs * 0.12), 'rgba(232,206,150,0.78)');
+    c.restore();
+    // 返回：金框签条（两端尖角，内外两道金线，与章节题签同一语言）
+    var bx = W / 2, by = L2.bty, bw2 = 132, bh2 = 40, hk = LVS.hovClose;
+    c.save(); c.translate(bx, by);
+    var tag = function (m) { c.beginPath(); c.moveTo(-bw2 / 2 + m + 12, -bh2 / 2 + m); c.lineTo(bw2 / 2 - m - 12, -bh2 / 2 + m); c.lineTo(bw2 / 2 - m, 0); c.lineTo(bw2 / 2 - m - 12, bh2 / 2 - m); c.lineTo(-bw2 / 2 + m + 12, bh2 / 2 - m); c.lineTo(-bw2 / 2 + m, 0); c.closePath(); };
+    tag(0); var bg2 = c.createLinearGradient(0, -bh2 / 2, 0, bh2 / 2); bg2.addColorStop(0, hk ? '#1d4a50' : '#143338'); bg2.addColorStop(1, '#0a1c20'); c.fillStyle = bg2; c.fill(); c.strokeStyle = 'rgba(232,196,106,0.9)'; c.lineWidth = 1.4; c.stroke();
+    tag(4); c.strokeStyle = 'rgba(232,196,106,0.45)'; c.lineWidth = 1; c.stroke();
+    [-1, 1].forEach(function (sg) { c.save(); c.translate(sg * (bw2 / 2 + 12), 0); c.beginPath(); c.moveTo(0, -4); c.lineTo(4, 0); c.lineTo(0, 4); c.lineTo(-4, 0); c.closePath(); c.fillStyle = '#e6c06c'; c.fill(); c.restore(); });
+    spaced(c, '返回', 0, 1, 15, 10, hk ? '#fff3cf' : '#f0d9a0'); c.restore();
+  }
+  function lvPlace() { // 章名按钮挨着瓶身两侧放好，记下引线起点
+    var L2 = LVS.lay = lvLayout(), box = $('lvlist'), btns = box.children; LVS.lab = []; LVS.bands = [];
+    // 每次重建目录或调整窗口时排版一次。裁剪和选章共享弧形边界。
+    for (var j = 0; j < 9; j++) {
+      var path = new Path2D(); lvBandPath(path, L2, j); LVS.bands.push(path);
+    }
+    for (var k = 0; k < btns.length; k++) {
+      var mk = lvMark(L2, k), left = k % 2 === 0, gap = L2.land ? 36 : 14, xr = L2.cx + (left ? -1 : 1) * (L2.rm * 1.02 + gap), b = btns[k];
+      b.style.left = xr + 'px'; b.style.top = mk[1] + 'px'; b.className = b.className.replace(/ ?\b[lr]\b/g, '') + (left ? ' l' : ' r');
+      LVS.lab.push([xr + (left ? 4 : -4), mk[1]]);
+    }
+    var cl = $('lvclose'); cl.style.bottom = 'auto'; cl.style.top = (L2.bty - 22) + 'px';
+  }
+  function lvResume() {
+    // 在关闭目录的手势内恢复，保证移动端也能唤醒音频时钟。
+    LVS.checkAt = Infinity;
+    if (LVS.covered) { LVS.covered = false; AU.pause(document.hidden); }
+  }
+  function lvClose() {
+    $('levels').classList.remove('on');
+    lvResume();
+  }
+  function lvLoop(ts) {
+    if (!$('levels').classList.contains('on')) { LVS.raf = 0; lvResume(); return; }
+    if (!LVS.covered && ts >= LVS.checkAt) {
+      LVS.covered = getComputedStyle($('levels')).opacity === '1';
+      if (LVS.covered) AU.pause(true);
+      LVS.checkAt = ts + 100;
+    }
+    var dt = LVS.last ? Math.min(0.05, (ts - LVS.last) / 1000) : 0.016; LVS.last = ts; LVS.t += dt;
+    if (!LVS.lay) lvPlace();
+    lvDraw(); LVS.raf = requestAnimationFrame(lvLoop);
+  }
   function buildLevelList() {
     var box = $('lvlist'); box.innerHTML = '';
+    if (!LVS.img.length && window.LVTHUMBS) LVS.img = LVTHUMBS.map(function (src) { var im = new Image(); im.src = src; return im; });
     LEVELS.forEach(function (lv, i) {
       var b = document.createElement('button'), open = i <= save.done || CAP;
-      b.className = 'lv' + (open ? '' : ' locked') + (i < save.done ? ' done' : ''); b.disabled = !open;
-      b.innerHTML = '<span class="lv-no">' + lv.no + '</span><span class="lv-name">' + lv.name + '</span>';
-      b.setAttribute('aria-label', lv.no + ' ' + lv.name + (open ? '' : '（未解锁）'));
+      b.className = 'lv2' + (open ? '' : ' locked') + (i < save.done ? ' done' : ''); b.disabled = !open;
+      b.innerHTML = '<b>' + lv.no + '</b>' + lv.name;
+      b.setAttribute('aria-label', (lv.no === '终' ? '终章' : '第' + lv.no + '章') + ' ' + lv.name + (open ? '' : '（未解锁）'));
       b.addEventListener('click', function () { AU.init(); AU.ui(); start(i, true); });
+      b.addEventListener('pointerenter', function () { LVS.hov = i; }); b.addEventListener('pointerleave', function () { if (LVS.hov === i) LVS.hov = -1; });
       box.appendChild(b);
     });
+    LVS.lay = null; LVS.covered = false; LVS.checkAt = performance.now() + 800;
+    LVS.last = 0; if (!LVS.raf) LVS.raf = requestAnimationFrame(lvLoop);
   }
+  (function () { // 点瓶身某一段也能进那一章
+    var cv = $('lvcv'); if (!cv) return;
+    var bandAt = function (e) {
+      if (!LVS.lay) return -1;
+      var c = cv.getContext('2d');
+      for (var k = 8; k >= 0; k--) if (c.isPointInPath(LVS.bands[k], e.clientX * DPR, e.clientY * DPR)) return k;
+      return -1;
+    };
+    cv.addEventListener('pointermove', function (e) { var k = bandAt(e); LVS.hov = k; var L2 = LVS.lay; LVS.hovClose = L2 && Math.abs(e.clientX - W / 2) < 70 && Math.abs(e.clientY - L2.bty) < 22; cv.style.cursor = k >= 0 && (k <= save.done || CAP) ? 'pointer' : 'default'; });
+    cv.addEventListener('click', function (e) { var k = bandAt(e); if (k >= 0 && (k <= save.done || CAP)) { AU.init(); AU.ui(); start(k, true); } });
+  })();
   function setMuteUI() { $('bmu').classList.toggle('off', save.mute); $('bmu').setAttribute('aria-pressed', save.mute ? 'true' : 'false'); }
   $('blv').addEventListener('click', function () { AU.ui(); buildLevelList(); $('levels').classList.add('on'); });
-  $('lvclose').addEventListener('click', function () { AU.ui(); $('levels').classList.remove('on'); });
+  $('lvclose').addEventListener('click', function () { lvClose(); AU.ui(); });
   $('bre').addEventListener('click', function () { if (S.mode === 'play' || S.mode === 'end') { AU.ui(); start(S.idx, false); } });
   $('bhint').addEventListener('click', function () { gdAsk(); });
   $('bmu').addEventListener('click', function () { save.mute = !save.mute; AU.setMute(save.mute); persist(); setMuteUI(); AU.ui(); });
@@ -3588,21 +3783,14 @@
     if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') { e.preventDefault(); $('nmok').click(); } return; } // 起名时打字不触发快捷键
     if (e.key === 'r' || e.key === 'R') $('bre').click(); else if (e.key === 'm' || e.key === 'M') $('bmu').click();
     else if (e.key === 'Tab' && canSel() && S.mode === 'play') { e.preventDefault(); select(1 - S.sel); }
-    else if (e.key === 'Escape') $('levels').classList.remove('on');
+    else if (e.key === 'Escape') lvClose();
   });
   window.addEventListener('resize', resize);
-  document.addEventListener('visibilitychange', function () { AU.pause(document.hidden); last = performance.now(); });
+  document.addEventListener('visibilitychange', function () { AU.pause(document.hidden || LVS.covered); last = performance.now(); });
   // 切回前台：pageshow / focus 也尝试唤醒；iOS 只认用户手势里的 resume，所以任何一次触摸都再补一次
-  window.addEventListener('pageshow', function () { if (!document.hidden) AU.pause(false); });
-  window.addEventListener('focus', function () { if (!document.hidden) AU.pause(false); });
+  window.addEventListener('pageshow', function () { if (!document.hidden && !LVS.covered) AU.pause(false); });
+  window.addEventListener('focus', function () { if (!document.hidden && !LVS.covered) AU.pause(false); });
   ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { if (!document.hidden) AU.wake && AU.wake(); }, true); });
-
-  setMuteUI();
-  S.pal = LEVELS[0].pal; S.def = LEVELS[0]; resize();
-  var qs = /[?&]lv=(\d)/.exec(location.search);
-  if (qs) enterChapter(clamp(+qs[1], 0, LEVELS.length - 1), false); else openScene();
-  if (CAP) document.body.classList.add('cap');
-  if (!CAP) requestAnimationFrame(frame);
 
   // 调试 / 自动化 / 录制入口（不影响游玩）
   function findNode(x, y, z) { return S.world.nodes.filter(function (n) { return n.active && n.cell[0] === x && n.cell[1] === y && n.cell[2] === z; })[0]; }
@@ -3667,6 +3855,15 @@
     say: say, setHint: setHint, gdBad: gdBad, gdNote: gdNote, gdOk: gdOk, hintEvent: hintEvent, HWE: HWE, HAP: HAP, after: after, win: win, burst: burst, glowDot: glowDot, spaced: spaced, FONT: FONT, NAME: NAME, NM: NM,
     form: function () { return FORM; }, vp: function () { return FORM ? FORM.vp : VP; }, profAt: profAt, craft: craft, select: select, leader: leader, $: $,
     setCam: setCam, fitCamera: fitCamera, basis: function () { return [RX, UY, VZ]; }, FORMS: FORMS, extras3D: formExtras3D, decoOf: decoOf, WG: WG }); // 第十七版：终章的正面纵深镜头、五供供器
+
+  // 先让终章拿到场景接口，再响应从地址栏直接进入的关卡。
+  setMuteUI();
+  S.pal = LEVELS[0].pal; S.def = LEVELS[0]; resize();
+  var qs = /[?&]lv=(\d)/.exec(location.search);
+  if (qs) enterChapter(clamp(+qs[1], 0, LEVELS.length - 1), false); else openScene();
+  if (CAP) document.body.classList.add('cap');
+  if (!CAP) requestAnimationFrame(frame);
+
   window.__sy = { focus: function (p, z) { var b = S.cam0, d = [p[0] - b.c[0], p[1] - b.c[1], p[2] - b.c[2]]; S.cine = { z: z, x: d[0] * RX[0] + d[1] * RX[1] + d[2] * RX[2], y: d[0] * UY[0] + d[1] * UY[1] + d[2] * UY[2] }; applyCine(); return S.cine; }, S: S, C: C, L: L, start: start, load: function (i) { ['title', 'levels', 'finale', 'card'].forEach(function (id) { $(id).classList.remove('on'); }); document.body.classList.remove('opening'); $('hud').classList.add('on'); $('chapter').classList.add('on'); loadLevel(i); S.mode = 'play'; S.ga = 1; S.cam.intro = 0; return 'ok'; }, proj: proj,
     tick: function (sec, step, noRender) { step = step || 1 / 60; var n = Math.max(1, Math.round(sec / step)); for (var i = 0; i < n; i++) { update(step); if (!noRender) drawFX(step); } if (!noRender) { render(); afterRender(); stageDraw(); } return S.mode; },
     draw: function () { render(); },

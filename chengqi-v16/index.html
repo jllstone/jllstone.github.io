@@ -77,7 +77,18 @@ body.opening #chapter,body.opening #bre,body.opening #bhint,body.opening #who,bo
 #card .c-rule{width:9px;height:9px;border:1px solid var(--gold);transform:rotate(45deg);margin-bottom:30px}
 #card .c-poem{font-size:calc(17px*var(--k));font-weight:500;letter-spacing:.28em;padding-left:.28em;opacity:.9;text-align:center;max-width:22em;line-height:2;text-shadow:var(--ts)}
 
-#levels{z-index:5}
+#levels{z-index:5;background:#08161b}
+/* 18.1：关卡目录「瓶形九章」——瓶身九段是九章的缩略，章名在瓶的两侧，引线指到瓶上的金菱；返回键做成金框签条 */
+#lvcv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#lvlist{position:absolute;inset:0;display:block;pointer-events:none}
+#lvlist .lv2{pointer-events:auto}
+.lv2{position:absolute;transform:translate(0,-50%);font-size:calc(15px*var(--k));letter-spacing:.22em;color:#f0d9a0;padding:8px 4px;white-space:nowrap;text-shadow:0 0 10px rgba(255,214,140,.35);cursor:pointer;background:none;border:0}
+.lv2.l{transform:translate(-100%,-50%)}
+.lv2 b{font-weight:700;margin-right:.35em;color:#f6e6b8}
+.lv2.locked{color:rgba(220,206,170,.34);text-shadow:none;cursor:default}.lv2.locked b{color:rgba(220,206,170,.34)}
+.lv2:not(.locked):hover,.lv2.hov{color:#fff3cf;text-shadow:0 0 14px rgba(255,220,150,.8)}
+#lvclose{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;width:150px;height:44px;padding:0;opacity:0;font-size:1px;color:transparent;background:none;border:0}
 #levels h2{font-size:calc(13px*var(--k));font-weight:700;letter-spacing:.6em;padding-left:.6em;color:var(--gold);margin-bottom:52px}
 #lvlist{display:flex;gap:clamp(10px,3vw,34px);flex-direction:row-reverse;flex-wrap:wrap;justify-content:center}
 .lv{display:flex;flex-direction:column;align-items:center;gap:16px;padding:10px 6px;transition:opacity .2s}
@@ -86,7 +97,7 @@ body.opening #chapter,body.opening #bre,body.opening #bhint,body.opening #who,bo
 .lv-name{writing-mode:vertical-rl;font-size:clamp(calc(22px*var(--k)),4.2vmin,calc(30px*var(--k)));font-weight:400;letter-spacing:.3em}
 .lv.locked{opacity:.26;cursor:default}
 .lv:not(.locked):hover .lv-name{color:var(--gold)}
-#lvclose{margin-top:60px;font-size:calc(13px*var(--k));font-weight:700;letter-spacing:.5em;padding:10px 18px 10px calc(18px + .5em);opacity:.7}
+
 
 /* 终章：文字落在叠合成形的大器下方，史实退为角标 */
 #finale{justify-content:flex-end;padding:0 24px max(18px,env(safe-area-inset-bottom));color:#efe8da;pointer-events:none}
@@ -118,6 +129,8 @@ body.opening #chapter,body.opening #bre,body.opening #bhint,body.opening #who,bo
 .sh-btns{margin-top:10px;display:flex;gap:12px}
 .sh-btns button{font-size:calc(13px*var(--k));font-weight:700;letter-spacing:.4em;padding:10px 16px 10px calc(16px + .4em);border:1px solid rgba(232,196,106,.45);color:#efe8da}
 @media (min-aspect-ratio:11/10){#finale{justify-content:center;align-items:center;padding-left:42vw;padding-bottom:max(36px,env(safe-area-inset-bottom))}.f-sub{font-size:clamp(calc(28px*var(--k)),3.2vw,calc(44px*var(--k)))}.f-tip{font-size:calc(13px*var(--k))}.f-cap b{font-size:calc(17px*var(--k))}}
+/* 18.1：竖屏通关页精简——只留「器，成了」、一句手势提示、器名与一行出处、它在五供里的位置；其余几行只在横屏显示 */
+@media (max-aspect-ratio:11/10){.f-tip .f-long,.f-cap em,.f-cap i.f-craft:not(.f-pos){display:none}.f-tip{margin-top:6px}.f-cap{margin-top:10px}.f-cred{margin-top:10px;letter-spacing:.04em}}
 @media (max-width:400px){.f-btns{gap:8px}.f-btns button{letter-spacing:.24em;padding:9px 11px 9px calc(11px + .24em)}}
 @media (max-height:700px) and (max-aspect-ratio:11/10){.f-tip{margin-top:6px;line-height:1.65}.f-cap{margin-top:8px}.f-btns{margin-top:12px}.f-cred{margin-top:10px}}
 
@@ -197,7 +210,7 @@ body.cap #hud,body.cap #who,body.cap #hint,body.cap #endline{display:none}
 
   <section id="finale" class="screen">
     <p class="f-sub">器，成了。</p>
-    <p class="f-tip">你一路掐的丝、点的蓝、烧的火，<br>最后都落进了这样一只器里。<br><i>指尖拂过瓶身，看金丝映光。</i></p>
+    <p class="f-tip"><span class="f-long">你一路掐的丝、点的蓝、烧的火，<br>最后都落进了这样一只器里。<br></span><i>指尖拂过瓶身，看金丝映光。</i></p>
     <p class="f-cap"><b>掐丝珐琅缠枝莲纹花觚</b><span>铜胎掐丝珐琅 · 清 · 高 38.4 cm</span></p>
     <div class="f-btns"><button id="savev">存下这只器</button><button id="again">再走一遍</button><button id="pick">选章</button></div>
     <p class="f-cred">实物图：Galerie Zacke 拍卖图录 Lot 392（断代据拍卖方）</p>
@@ -220,9 +233,10 @@ body.cap #hud,body.cap #who,body.cap #hint,body.cap #endline{display:none}
   </section>
 
   <section id="levels" class="screen solid">
-    <h2>九章 · 八道工序与释奠</h2>
+    <canvas id="lvcv" aria-hidden="true"></canvas>
+    <h2 class="sr">成器九章 · 九道工序</h2>
     <div id="lvlist"></div>
-    <button id="lvclose">返回</button>
+    <button id="lvclose" aria-label="返回">返回</button>
   </section>
 
   <div id="veil"></div>
@@ -239,6 +253,7 @@ body.cap #hud,body.cap #who,body.cap #hint,body.cap #endline{display:none}
 <script src="js/audio.js"></script>
 <script src="js/forms.js"></script>
 <script src="js/opbg.js"></script>
+<script src="js/lvthumbs.js"></script>
 <script src="js/printglyphs.js"></script>
 <script src="js/qige.js"></script>
 <script src="js/qrcode.js"></script>

@@ -1,4 +1,4 @@
-/* 成器 · rite.js — 终章「释奠」（18.0 · 三屏长卷 · 整身人物图）
+/* 成器 · rite.js — 终章「释奠」（18.2 · 三屏长卷 · 整身人物图）
  * 「陈设」不再单独成章，压成开头的「献器」：礼生走下长阶，从阿蓝手里接过她做的那件器，捧着一路上殿，放进五供的空位。
  * 镜头改成正面纵深（yaw 0）：中轴自屏幕下方伸向上方——屏一 阶下微光 · 屏二 乐舞中庭 · 屏三 殿堂穹顶。
  * 师徒始终留在阶下；必须操作只有两下（献器、举灯目送），其余是看，以及可点可不点的知识说明。
@@ -25,10 +25,10 @@
   var SLOT_X = [-1.6, -0.8, 0, 0.8, 1.6], SLOT_K = ['gu', 'zhutai', 'lu', 'zhutai', 'gu'];
   var VH = { lu: 0.78, zhutai: 0.96, gu: 0.6 };   // 供器高（世界单位），按馆方标注 50.2 / 62.2 / 38.4 cm 同比例
   var LIAO = [4.6, G2, -6.3], SHRINE = [0, G2, -11.6]; // 方案三：燎炉挪到殿台右前角（屏三右下角）
-  // 第十七版·二：开场的曲折长阶——山脚广场（y -5.5）→ 一折 → 二折 → 三折，上到阶下（G0）。三段梯各自探出在下一层台面的前沿
-  // 17.2.2：长阶缩成两折（约 14 格，每秒 2 格 ≈ 7 秒）——山脚广场（y -3.5）→ 一折上台（-1.5）→ 二折上到阶下（G0）
+  // 山脚广场（y -3.5）→ 一折上台（-1.5）→ 二折上到阶下（G0）。
   var T_TOP = [-1.5, -3.5], T_EDGE = [13.5, 17.5];
   var FLIGHTS = [{ x: -2, z0: 16.0, z1: 13.5, y0: -1.5, y1: G0, hw: 0.95 }, { x: 2, z0: 20.5, z1: 17.5, y0: -3.5, y1: -1.5, hw: 0.95 }];
+  var STAIRS = [STAIR1, STAIR2].concat(FLIGHTS);
   var CLIMB = [[2, -3.5, 21.6], [2, -3.5, 20.5], [2, -1.5, 17.5], [2, -1.5, 17.0], [1.3, -1.5, 16.3], [-1.7, -1.5, 16.3], [-2, -1.5, 16.0], [-2, G0, 13.5], [-2, G0, 12]];
   // 方案三：浮空的台子（与前八章同一语法：铜身、顶面地砖描金边；下面的三块是匠人的铜台，上面两块是礼的白玉台）
   var ISL = [{ x: 5.5, z0: 5.5, z1: 13.5, y: G0, jade: 0 }, { x: 6.5, z0: -3.5, z1: 3.5, y: G1, jade: 1 }, { x: 7.5, z0: -13.5, z1: -5.5, y: G2, jade: 1 }, { x: 4.5, z0: 13.5, z1: 17.5, y: -1.5, jade: 0 }, { x: 4.5, z0: 17.5, z1: 23.5, y: -3.5, jade: 0 }];
@@ -143,10 +143,10 @@
 
   // ═════════ 二、动态网格：供器、陈设与光效 ═════════
   // 供器从 game.js 的器形剖面（FORMS[].vp）车出来；纹带位置用 decoOf()（与 2D 器影同一套）。
-  // mine：玩家这一程做的那件，釉色按她在矿壁、铜壁上挑的；另外四件按五供本色（松石地彩莲）。
+  // 18.1：一堂五供是同一系列——五件都按玩家这一程在矿壁、铜壁上挑的釉色烧（地色、花色一致），只是器形不同。mine 仍是她做的那件。
   function buildVessel(id, mine) {
     var Gm = A.G, g = new Gm.Geo(), F = A.FORMS.filter(function (f) { return f.id === id; })[0], P = F.vp, hh = VH[id], au = A.GOLD, WG = A.WG, i, k;
-    var kc = mine ? A.craft() : { ground: WG.tq, heads: [WG.co, WG.ye, WG.wh, WG.pk], leaf: WG.bl }, gnd = H(kc.ground), heads = (kc.heads || [kc.flower]).map(H);
+    var kc = A.craft() || { ground: WG.tq, heads: [WG.co, WG.ye, WG.wh, WG.pk], leaf: WG.bl }, gnd = H(kc.ground), heads = (kc.heads || [kc.flower]).map(H);
     var r = function (y) { return Math.max(0.004, A.profAt(P, y) * hh * 0.5); }, prof = [], N = 60;
     for (i = 0; i <= N; i++) prof.push([r(i / N), i / N * hh]);
     g.m = 3; g.e = 0.06; g.lathe(0, 0, 0, prof, gnd, 22); g.e = 0;
@@ -197,9 +197,8 @@
   }
   // 楼梯几何的每一级高 0.25。先抬脚再踏实，避免沿斜线插进台阶。
   function stairFoot(p) {
-    var all = [STAIR1, STAIR2].concat(FLIGHTS);
-    for (var j = 0; j < all.length; j++) {
-      var f = all[j], count = Math.round(4 * (f.y1 - f.y0));
+    for (var j = 0; j < STAIRS.length; j++) {
+      var f = STAIRS[j], count = Math.round(4 * (f.y1 - f.y0));
       if (Math.abs(p[0] - (f.x || 0)) > f.hw) continue;
       var t = (f.z0 - p[2]) / (f.z0 - f.z1) * count;
       if (t < -0.55 || t > count) continue;
@@ -314,7 +313,37 @@
     RS.dancers.forEach(function (p) { root.CQActors.add(list, 'wu', action, p, PI, HEIGHT.wu, opts); });
   }
 
-  // —— 长阶：按弧长取折线上的点 ——
+  // 长阶按师傅的拍子走。平地每步约半格，登阶每级一步，起步和收步各渐变 0.4 秒。
+  var PACE = { flat: 0.60, stair: 0.66, ramp: 0.40, delay: 0.25 };
+  function ascent(path) {
+    var legs = [], t = 0, steps = 0;
+    for (var i = 1; i < path.length; i++) {
+      var a = path[i - 1], b = path[i], dx = b[0] - a[0], dz = b[2] - a[2];
+      var rise = Math.round(Math.abs(b[1] - a[1]) / 0.25);
+      var n = rise || Math.max(1, Math.round(Math.hypot(dx, dz) / 0.55));
+      var d = n * (rise ? PACE.stair : PACE.flat);
+      legs.push({ a: a, b: b, face: Math.atan2(dx, dz), t: t, d: d, steps: steps, n: n });
+      steps += n; t += d;
+    }
+    return { legs: legs, duration: t + PACE.ramp };
+  }
+  function ascend(plan, elapsed, o, master) {
+    var t = cl(elapsed, 0, plan.duration), left = plan.duration - t, r = PACE.ramp;
+    // 匀速段两端各接一小段线性加减速。两人用同一时钟，师傅从后方出发，不额外追赶。
+    var clock = t < r ? t * t / (2 * r) : left < r ? plan.duration - r - left * left / (2 * r) : t - r / 2;
+    var legs = plan.legs, i = 0;
+    while (i + 1 < legs.length && clock >= legs[i + 1].t) i++;
+    var leg = legs[i], u = cl((clock - leg.t) / leg.d, 0, 1), step = leg.steps + u * leg.n;
+    // 杖尖先着地，身体再跟上。往前的重心和整身动作按同一步相位取得。
+    var weight = u - (master ? 0.09 : 0.045) * Math.sin(2 * PI * step) / (2 * PI * leg.n);
+    for (var j = 0; j < 3; j++) o.p[j] = lerp(leg.a[j], leg.b[j], weight);
+    o.f = leg.face; o.stair = stairFoot(o.p); o.walk = t > 0 && left > 0;
+    o.stride = step / 2;
+    o.hop = o.walk ? (master ? 0.010 : 0.015) * (o.stair ? 0.35 : 1) * (0.5 - 0.5 * Math.cos(2 * PI * step)) : 0;
+    // 阿蓝先站定，等师傅走稳。两人各自停步后再转向礼生。
+    if (left === 0) o.f = lerp(leg.face, master ? 1.9 - 2 * PI : 2.1, ez(cl((elapsed - t) / 1.05, 0, 1)));
+  }
+  // 目送的灯光仍按弧长取折线上的点。
   function plen(P) { var L = 0; for (var i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][2] - P[i - 1][2], (P[i][1] - P[i - 1][1]) * 0.5); return L; }
   function pat(P, d) { // → { p, f（朝向） }
     d = Math.max(0, d); for (var i = 1; i < P.length; i++) { var a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[2] - a[2], (b[1] - a[1]) * 0.5); if (d <= l || i === P.length - 1) { var u = l > 0 ? cl(d / l, 0, 1) : 1, dx = b[0] - a[0], dz = b[2] - a[2]; return { p: lerp3(a, b, u), f: Math.hypot(dx, dz) > 0.01 ? Math.atan2(dx, dz) : PI }; } d -= l; }
@@ -387,7 +416,8 @@
     RS.st = { step: -1, t: 0, wait: null, done: false, card: null };
     // 师傅从阿蓝身后出发，起步时也有自己的路段，到阶下再向左分开。
     var CM = [[2, -3.5, 23.0]].concat(CLIMB.slice(0, -1), [[-3.05, G0, 12.45]]);
-    RS.climb = { s: 0, go: 0, done: 0, A: CLIMB, M: CM, la: plen(CLIMB), lm: plen(CM), liGo: 0 };
+    var a = ascent(CLIMB), m = ascent(CM);
+    RS.climb = { t: 0, go: 0, done: 0, A: a, M: m, duration: Math.max(a.duration, m.duration + PACE.delay), liGo: 0 };
     RS.walker = { p: CLIMB[0].slice() }; RS.lk = 0; RS.tr = 0; applyLight(0);
     A.C[0].ovr = { p: CLIMB[0].slice(), f: PI, hop: 0, walk: false };
     A.C[1].ovr = { p: CM[0].slice(), f: PI, hop: 0, walk: false };
@@ -434,31 +464,35 @@
     if (o.ph === 2 && o.t >= 5.0) { o.ph = 3; RS.climb.go = 1; camFollow(RS.walker, [0, 1.0, -1.4], SHOT.climb, 1.8); }
   }
   function climbTick(dt) {
-    var cb = RS.climb; if (!cb || !cb.go || cb.done) return;
-    var sp = 2.0; cb.s += dt * sp; // 每秒 2 格（与前八章点地面走路的速度一致）
-    var a = pat(cb.A, cb.s), m, bob = function (d) { return Math.abs(Math.sin(d * PI * 2.2)) * 0.035; };
-    // 师傅在第一折稍稍放慢，斜视时两人的头与脚在转角也能错开。
-    var sm = Math.min(cb.lm, cb.s - 0.28 * cl(cb.s / 5, 0, 1)); m = pat(cb.M, sm);
-    A.C[0].ovr = { p: a.p, f: a.f, stair: stairFoot(a.p), stride: cb.s, walk: cb.s < cb.la, hop: cb.s < cb.la ? bob(cb.s) : 0 };
-    A.C[1].ovr = { p: m.p, f: m.f, stair: stairFoot(m.p), stride: sm, walk: sm < cb.lm, hop: sm < cb.lm ? bob(sm + 0.3) * 0.8 : 0 };
-    RS.walker.p = lerp3(a.p, m.p, 0.4);
-    if (!cb.liGo && cb.la - cb.s < 14) { cb.liGo = 1; var li = RS.npc.li; walkPath(li, [[0, G1, 3.5], [0, G0, STAIR1.z0], [-1.05, G0, 11.4]], 1.6, function () { /* 礼生与师徒差不多同时到 */ li.ft = -PI / 2 + 0.35; RS.liReady = 1; giveReady(); }); }
-    if (cb.s >= cb.la && sm >= cb.lm) { cb.done = 1; A.C[0].ovr.f = A.C[1].ovr.f = PI - 0.5; shot('s1b', 2.1, 0, PITCH); A.AU.zhong && A.AU.zhong(1); giveReady(); } // 方案三：到了阶下，镜头转到正面中轴（约 2 秒）——礼的路是正的
+    var cb = RS.climb; if (!cb || !cb.go || cb.t >= cb.duration + 1.05) return;
+    cb.t += dt;
+    var a = A.C[0].ovr, m = A.C[1].ovr;
+    ascend(cb.A, cb.t, a, false); ascend(cb.M, cb.t - PACE.delay, m, true);
+    if (cb.done) return;
+    for (var j = 0; j < 3; j++) RS.walker.p[j] = lerp(a.p[j], m.p[j], 0.4);
+    // 礼生稍提前站定。两边都就位才显示献器提示。
+    if (!cb.liGo && cb.duration - cb.t <= 12) {
+      cb.liGo = 1; var li = RS.npc.li;
+      walkPath(li, [[0, G1, 3.5], [0, G0, STAIR1.z0], [-1.05, G0, 11.4]], 0.82, function () {
+        li.ft = -PI / 2 + 0.35; RS.liReady = 1; giveReady();
+      });
+    }
+    if (cb.t >= cb.duration) { cb.done = 1; shot('s1b', 2.1, 0, PITCH); A.AU.zhong && A.AU.zhong(1); giveReady(); }
   }
   function giveReady() {
-    if (!RS.climb.done || !RS.liReady || RS.giveAsked) return; RS.giveAsked = 1; A.C[0].ovr.f = 2.1; A.C[1].ovr.f = 1.9; // 转向礼生
+    if (!RS.climb.done || !RS.liReady || RS.giveAsked) return; RS.giveAsked = 1;
     A.say(['师傅', '就送到这儿。上头，是礼的事。']);
-    after(0.5, function () { waitTap('give', '轻点，把你做的那件器交给礼生'); });
+    after(1.9, function () { waitTap('give', '轻点，把你做的那件器交给礼生'); });
   }
   function doGive() {
     var li = RS.npc.li; RS.st.wait = null; A.setHint(''); A.say(null); RS.giveT = RS.t;
-    A.C[0].offering = 1.2; A.AU.plate && A.AU.plate(); A.HAP('fill');
+    A.C[0].offering = A.C[0].offerDur = 1.55; A.AU.plate && A.AU.plate(); A.HAP('fill');
     // 从阿蓝伸出的手移到红漆托盘，再向她点头。
     var start = A.C[0].ovr.p;
-    RS.carry = { on: 'li', t: 0, from: [start[0] + 0.28, start[1] + 0.59, start[2] - 0.17] };
-    after(0.68, function () { li.nod = 0.7; });
+    RS.carry = { on: 'li', t: 0, duration: 0.92, from: [start[0] + 0.28, start[1] + 0.59, start[2] - 0.17] };
+    after(RS.carry.duration, function () { li.nod = 0.7; });
     A.gdNote('一' + (mineId() === 'lu' ? '只香炉' : mineId() === 'zhutai' ? '座烛台' : '只花觚') + '，交到了礼生手里', 2.6);
-    after(1.6, next);
+    after(2.0, next);
   }
   function stepYing() {
     var li = RS.npc.li; A.AU.chu && A.AU.chu(); RS.dancing = 1;
@@ -555,7 +589,7 @@
   ];
   RITE.down = function (x, y, id) {
     var st = RS.st; if (!st || st.done) return;
-    if (RS.climb && RS.climb.go && !RS.climb.done) return; // 长阶上不接受点按（只有几秒）
+    if (RS.climb && RS.climb.go && !RS.climb.done) return; // 长阶上保持礼步，连点也不加速
     if (st.wait) {
       if (st.wait.t <= 0.25) return;
       if (st.wait.kind === 'give') doGive(); else if (st.wait.kind === 'lamp') doLamp();
@@ -590,8 +624,8 @@
     if (!A || RS.idx !== A.S.idx || !isRite() || !RS.st) return;
     RS.t += dt; if (!RS.started && (RS.t > 0.2 || A.S.mode === 'play')) { RS.started = 1; start(); } openTick(dt); climbTick(dt); camTick(dt);
     if (RS.cap) { RS.cap.t += dt; if (RS.cap.t > 6.4) RS.cap = null; }
-    // 天光：长阶只占一成（几秒），之后随仪程慢慢冷下去（到目送时是薄暮）
-    var cbk = RS.climb ? cl(RS.climb.s / RS.climb.la, 0, 1) : 1; if (RS.giveT !== undefined) RS.tr += dt;
+    // 天光：长阶只占一成，之后随仪程慢慢冷下去（到目送时是薄暮）
+    var cbk = RS.climb ? cl(RS.climb.t / RS.climb.duration, 0, 1) : 1; if (RS.giveT !== undefined) RS.tr += dt;
     var lt = 0.1 * cbk + 0.9 * cl(RS.tr / 92, 0, 1); RS.lk += (lt - RS.lk) * (1 - Math.exp(-dt * 0.8)); applyLight(RS.lk);
     if (RS.send) { var sd = RS.send; sd.t += dt / sd.d; var su = ez(cl(sd.t, 0, 1)), sp2 = pat(sd.P, su * sd.L).p; sd.F.p = sp2; sd.trail.unshift(sp2); if (sd.trail.length > 22) sd.trail.pop(); }
     if (RS.vglow) RS.vglow.t += dt;
@@ -599,7 +633,7 @@
     var S2 = STEPS[st.step]; if (S2 && S2.dur && st.t >= S2.dur && !st.wait) next();
     scoreTick();
     Object.keys(RS.npc).forEach(function (k) { figTick(RS.npc[k], dt); });
-    if (RS.carry && RS.carry.on === 'li') RS.carry.t = Math.min(1, RS.carry.t + dt / 0.68);
+    if (RS.carry && RS.carry.on === 'li') RS.carry.t = Math.min(1, RS.carry.t + dt / RS.carry.duration);
     if (RS.carry && RS.carry.on === 'arc') {
       RS.carry.t += dt / 1.3;
       if (RS.carry.t >= 1) {
@@ -721,9 +755,9 @@
   }
 
   // 测试与录制用
-  RITE.state = function () { var st = RS.st; return { idx: RS.idx, step: st ? st.step : -1, name: st && STEPS[st.step] ? STEPS[st.step].name : null, wait: st && st.wait ? st.wait.kind : null, done: st ? st.done : false, climb: RS.climb ? +cl(RS.climb.s / RS.climb.la, 0, 1).toFixed(2) : 1, light: +(RS.lk || 0).toFixed(2), slots: RS.slots ? RS.slots.map(function (s) { return s.has ? (s.mine ? 'mine' : s.k) : '-'; }) : null, eff: RS.eff, mine: mineId() }; };
+  RITE.state = function () { var st = RS.st; return { idx: RS.idx, step: st ? st.step : -1, name: st && STEPS[st.step] ? STEPS[st.step].name : null, wait: st && st.wait ? st.wait.kind : null, done: st ? st.done : false, climb: RS.climb ? +cl(RS.climb.t / RS.climb.duration, 0, 1).toFixed(2) : 1, light: +(RS.lk || 0).toFixed(2), slots: RS.slots ? RS.slots.map(function (s) { return s.has ? (s.mine ? 'mine' : s.k) : '-'; }) : null, eff: RS.eff, mine: mineId() }; };
   RITE.target = function (k) { if (k === 'alan') { var c0 = A.C[0]; return A.proj([c0.pos[0], c0.pos[1] + 0.7, c0.pos[2]]); } var tp = TIPS.filter(function (q) { return q.k === k; })[0]; return tp ? A.proj(tp.at()) : null; };
   RITE.autoAct = function () { var st = RS.st; if (!st || !st.wait) return 'no'; st.wait.t = 1; RITE.down(0, 0, 1); return 'ok'; };
-  RITE.skip = function () { if (RS.open && RS.open.ph < 3) { RS.open.ph = 3; RS.climb.go = 1; camFollow(RS.walker, [0, 1.0, -1.4], SHOT.climb, 0.8); } if (RS.climb && !RS.climb.done) { RS.climb.go = 1; RS.climb.s = Math.max(RS.climb.s, RS.climb.la - 0.05); } var st = RS.st; if (st && !st.wait && STEPS[st.step] && STEPS[st.step].dur) st.t = STEPS[st.step].dur; return st && st.step; };
+  RITE.skip = function () { if (RS.open && RS.open.ph < 3) { RS.open.ph = 3; RS.climb.go = 1; camFollow(RS.walker, [0, 1.0, -1.4], SHOT.climb, 0.8); } if (RS.climb && !RS.climb.done) { RS.climb.go = 1; RS.climb.t = Math.max(RS.climb.t, RS.climb.duration - 0.05); } var st = RS.st; if (st && !st.wait && STEPS[st.step] && STEPS[st.step].dur) st.t = STEPS[st.step].dur; return st && st.step; };
   RITE.SHOT = SHOT;
 })(typeof window !== 'undefined' ? window : this);
