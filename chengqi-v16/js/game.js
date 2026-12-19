@@ -82,7 +82,7 @@
     rimRun: [], wrip: [], gRun: [], hintI: 0, hintT: 0, did: {}, beat: 0, vase: { st: 0, anim: null }, orb: null, tokenTaken: false, drains: [], camAnim: null, negVase: null, vz: { flash: 0, band: 0 }, sel: 0, duo: null, won: false, canContinue: false, flash: 0, fire: 0, kilnLit: 1, stepN: 0 };
   function mkChar(i) { return { i: i, node: null, pos: [0, 0, 0], path: [], step: null, face: 0.8, faceT: 0.8, ref: 0, idle: 0, hop: 0, cheer: 0, vis: 1, fade: null, on: false, prev: null, wave: 0 }; }
   var C = [mkChar(0), mkChar(1)];
-  var CM = [{}, {}];
+  var CM = {}; // 场景道具缓存，人物图像由 CQActors 管理
 
   // ───────────── 投影 ─────────────
   function proj(p) {
@@ -390,62 +390,10 @@
       S.halos.push({ n: n, ghost: R.mesh(g), solid: R.mesh(s), v: 0 });
     });
   }
-  function buildChars() {
-    // 第十六版：按《成器》人物立绘图集重做——低多边形的切面感、大头身、清代平民装束
-    var g, k, skin = hex('#f2c9a6'), skinD = hex('#e3ad86'), hair = hex('#1c1a1e'), dark = [0.1, 0.09, 0.1], cream = hex('#efe3c8'), creamD = hex('#ddcdaa'), shoe = hex('#1e1b1c');
-    var au = GOLD, straw = hex('#d9c08a');
-    // ── 阿蓝：青蓝头巾（脑后打结、两条巾尾）、齐刘海；青蓝长褂配盘扣、米白大袖口；米白阔腿裤、黑布鞋；右手提一盏方灯 ──
-    var robeA = hex('#4d6f9c'), robeA2 = hex('#3d5c86'), wrap = hex('#3f6393');
-    var band = function (filled) { // 腰间米白腰带上的七格丝格：随章节一格格点上釉色
-      var b = new G.Geo(), n = 7;
-      b.m = 5; b.cyl(0, 0.252, 0, 0.168, 0.164, 0.05, cream, 14);
-      b.m = 2; b.cyl(0, 0.25, 0, 0.17, 0.17, 0.006, au, 14); b.cyl(0, 0.298, 0, 0.166, 0.166, 0.006, au, 14);
-      for (k = 0; k < n; k++) {
-        var a0 = k / n * 6.2832, a1 = (k + 1) / n * 6.2832;
-        if (k >= filled) continue;
-        b.m = 3; b.e = 0.25;
-        var col = hex(['#3fb6a8', '#e0786a', '#f0c24b', '#3a6fc4', '#6fae7e', '#f2a7a0', '#f3efe6'][k]);
-        for (var s2i = 0; s2i < 2; s2i++) { var aa = a0 + (a1 - a0) * (s2i + 0.5) / 2; b.box(Math.cos(aa) * 0.168, 0.275, Math.sin(aa) * 0.168, 0.028, 0.02, 0.028, col); }
-        b.e = 0;
-      }
-      return R.mesh(b);
-    };
-    // 第十七版·二：师徒造型整体化——一整只钟形长衫 + 圆头 + 一块头饰，去掉碎件（盘扣、襟线、耳、两鬓、发髻……），
-    //   两人同一套语汇（圆、顺、少分件），与终章里方头、黑袍、暖帽的官员和红衣舞生拉开
-    g = new G.Geo();
-    g.m = 0; [-0.052, 0.052].forEach(function (x) { g.sphere(x, 0.024, 0.05, 0.042, 0.024, 0.06, shoe, 8); });                // 鞋尖（露在衫下）
-    g.m = 5; g.latheS(0, 0.03, 0, [[0.176, 0], [0.178, 0.03], [0.168, 0.14], [0.16, 0.24], [0.15, 0.33], [0.122, 0.4], [0.08, 0.44], [0.06, 0.47], [0, 0.48]], robeA, 20); // 青蓝长衫：一整只钟形
-    g.m = 0; g.sphere(0, 0.638, 0.004, 0.118, 0.122, 0.114, skin, 14);                                                     // 圆脸
-    g.sphere(0, 0.674, -0.012, 0.123, 0.092, 0.12, hair, 14);                                                              // 头发（齐刘海压在眉上）
-    g.m = 5; g.sphere(0, 0.708, -0.03, 0.13, 0.08, 0.126, wrap, 14); g.sphere(-0.03, 0.7, -0.128, 0.032, 0.03, 0.026, wrap, 8); // 青蓝头巾 + 脑后巾结
-    g.m = 0; g.sphere(-0.04, 0.64, 0.112, 0.011, 0.015, 0.006, dark, 6); g.sphere(0.04, 0.64, 0.112, 0.011, 0.015, 0.006, dark, 6); // 眼
-    CM[0].body = R.mesh(g); CM[0].bandFn = band;
-    // 斗笠单独成件：师徒分别后才戴上，终章相认时摘下（盖在头巾上）
-    g = new G.Geo();
-    g.m = 0; g.cyl(0, 0.742, 0.006, 0.24, 0.02, 0.095, straw, 12); g.cyl(0, 0.739, 0.006, 0.24, 0.24, 0.004, mulc(straw, 0.6), 12);
-    g.m = 0; g.sphere(0, 0.84, 0.006, 0.018, mulc(straw, 0.8), 6);
-    CM[0].hat = R.mesh(g);
-    var arm = function (col, cuff, wide) { var a = new G.Geo(), w = wide || 1; a.m = 5; a.cyl(0, -0.2, 0, 0.05 * w, 0.036, 0.2, col, 10); a.m = 5; a.cyl(0, -0.236, 0, 0.058 * w, 0.056 * w, 0.04, cuff || col, 10); a.m = 0; a.sphere(0, -0.256, 0, 0.026, skin, 8); return R.mesh(a); };
-    CM[0].arm = arm(robeA2, cream, 1.05);
-    // 头巾的两条巾尾（走动时飘）：挂在脑后巾结处
-    g = new G.Geo(); g.m = 5; g.box(-0.012, -0.05, 0, 0.026, 0.05, 0.004, wrap); g.box(0.022, -0.04, 0.01, 0.02, 0.042, 0.004, mulc(wrap, 0.86)); CM[0].sash = R.mesh(g);
-    g = new G.Geo(); g.m = 2; g.bar([0, 0, 0], [0, -0.12, 0], 0.007, au); g.cyl(0, -0.13, 0, 0.034, 0.034, 0.012, au, 10); g.m = 3; g.e = 0.9; g.sphere(0, -0.18, 0, 0.048, 0.054, 0.048, [0.72, 0.86, 1], 12); g.e = 0; g.m = 2; g.cyl(0, -0.23, 0, 0.03, 0.02, 0.015, au, 10);
-    CM[0].lamp = R.mesh(g);
-    // ── 师傅：深褐瓜皮帽、方脸、花白鬓发与辫子、白八字胡和一撮山羊须；赭红短褂配盘扣、米白大袖口与腰带（腰间别一把小锤）；深褐裤、白袜、黑布鞋；拄曲柄杖 ──
-    var coat = hex('#d0734c'), coat2 = hex('#b85f3d'), pants = hex('#5b4637'), cap = hex('#4a3329'), grey = hex('#b9b4ae'), white = hex('#f4f1ea'), wd = hex('#8a5a3c'), ham = hex('#c86e4a');
-    g = new G.Geo();
-    g.m = 0; [-0.055, 0.055].forEach(function (x) { g.sphere(x, 0.024, 0.05, 0.044, 0.024, 0.062, shoe, 8); });               // 鞋尖
-    g.m = 5; g.latheS(0, 0.03, 0, [[0.172, 0], [0.174, 0.03], [0.168, 0.13], [0.16, 0.24], [0.15, 0.33], [0.12, 0.39], [0.075, 0.43], [0.055, 0.45], [0, 0.46]], coat, 20); // 赭红长衫：一整只钟形
-    g.m = 5; g.cyl(0, 0.24, 0, 0.174, 0.168, 0.05, cream, 20);                                                              // 米白腰带（与阿蓝腰间那道同一位置）
-    g.m = 0; g.sphere(0, 0.588, 0.004, 0.112, 0.112, 0.106, skin, 14);                                                     // 圆脸（与阿蓝同一语汇）
-    g.sphere(0, 0.588, -0.03, 0.116, 0.088, 0.096, grey, 12);                                                              // 花白鬓发（只露在两侧与脑后）
-    g.m = 5; g.sphere(0, 0.636, -0.006, 0.12, 0.074, 0.116, cap, 14); g.m = 0; g.sphere(0, 0.712, -0.006, 0.018, cap, 6); // 瓜皮帽 + 帽顶
-    g.m = 0; g.rod([0, 0.56, -0.096], [0, 0.4, -0.14], 0.02, grey, 6); g.rod([0, 0.4, -0.14], [0, 0.3, -0.155], 0.013, grey, 6); // 辫子：一根顺下来
-    g.sphere(-0.04, 0.6, 0.104, 0.011, 0.012, 0.005, dark, 6); g.sphere(0.04, 0.6, 0.104, 0.011, 0.012, 0.005, dark, 6); // 眼
-    g.cyl(0, 0.44, 0.086, 0.006, 0.038, 0.11, white, 8);                                                                 // 白山羊须（一块，垂过下巴）
-    void wd; void ham; void pants; void coat2;
-    CM[1].body = R.mesh(g); CM[1].arm = arm(coat, cream, 1.1);
-    g = new G.Geo(); g.e = 1; g.m = 6; g.cyl(0, 0, 0, 0.24, 0.24, 0.004, [0.03, 0.04, 0.09], 18); CM.blob = R.mesh(g);
+  // 第十八版 · 七格腰带沿用原有釉色，点亮进度随人物图像提交。
+  var bandColors = ['#3fb6a8', '#e0786a', '#f0c24b', '#3a6fc4', '#6fae7e', '#f2a7a0', '#f3efe6'].map(hex);
+  function chapterBelt(filled) {
+    return bandColors.map(function (col, i) { return i < filled ? col : hex('#efe3c8'); });
   }
   function miniVP(hh, P) { var h2 = hh * fitOf(P || VP); return (P || VP).map(function (q) { return [Math.max(0.004, q[1] * h2 * 0.5 * 1.15), q[0] * h2]; }); } // 手中小器的车削剖面
   function vdecoMesh() { // 制胎台上那只半成的铜胎：器形一变就重车一遍（最多每 0.12 秒一次）
@@ -489,17 +437,22 @@
     S.world = L.build(def);
     S.world.parts.forEach(function (p) { p.anim = null; p.shake = 0; p.polish = 0; p.fillK = p.filled && !p.def.spread ? 1 : 0; p.spreadDone = 0; var ms = buildPart(p); ms.part = p; S.parts.push(ms); });
     if (CM.rail) R.free(CM.rail); var grl = new G.Geo(); grl.m = 2;
-    S.world.parts.forEach(function (p) { var lv = p.def.lever; if (!lv) return; grl.bar(lv.from, lv.to, 0.026, S.pc.au); [lv.from, lv.to].forEach(function (e) { grl.box(e[0], e[1] - 0.24, e[2], 0.03, 0.24, 0.03, S.pc.au); grl.sphere(e[0], e[1], e[2], 0.05, S.pc.auL, 8); }); });
+    S.world.parts.forEach(function (p) { var lv = p.def.lever; if (!lv) return; grl.rod(lv.from, lv.to, 0.032, S.pc.au, 8); [lv.from, lv.to].forEach(function (e) { grl.box(e[0], (e[1] + 1.48) / 2, e[2], 0.03, (e[1] - 1.48) / 2, 0.03, S.pc.au); grl.sphere(e[0], e[1], e[2], 0.05, S.pc.auL, 8); }); });
     S.world.parts.forEach(function (p) { var rl = p.def.rail; if (!rl) return; var y = rl.from[1] + 0.515, z = rl.from[2] + 0.13; grl.bar([rl.from[0], y, z], [rl.to[0], y, z], 0.01, S.pc.au); for (var x = Math.ceil(rl.from[0]); x <= rl.to[0]; x += 2) grl.box(x, y, z, 0.02, 0.025, 0.04, S.pc.au); });
     CM.rail = R.mesh(grl);
     if (CM.door) R.free(CM.door); var gd = new G.Geo(); gd.m = 6; gd.e = 1;
     S.doorPanels.forEach(function (d) { if (d[5]) { gd.box(d[0], d[1] + d[4] / 2, d[2], 0.006, d[4] / 2 - 0.02, d[3] - 0.03, [1, 0.86, 0.6]); gd.box(d[0] + 0.005, d[1] + d[4] * 0.4, d[2], 0.006, d[4] * 0.36, d[3] * 0.6, [1, 0.97, 0.88]); } else { gd.box(d[0], d[1] + d[4] / 2, d[2], d[3] - 0.03, d[4] / 2 - 0.02, 0.006, [1, 0.86, 0.6]); gd.box(d[0], d[1] + d[4] * 0.4, d[2] + 0.005, d[3] * 0.6, d[4] * 0.36, 0.006, [1, 0.97, 0.88]); } });
     CM.door = R.mesh(gd);
     buildHalo(); buildFacades(i);
-    if (CM[0].band) R.free(CM[0].band); CM[0].band = CM[0].bandFn(i);
+    S.belt = chapterBelt(i);
     fitCamera();
     S.duo = def.duo || null;
-    C.forEach(function (c) { c.on = false; c.path = []; c.step = null; c.fade = null; c.vis = 1; c.hidden = false; c.cheer = 0; c.wave = 0; c.prev = null; c.face = c.faceT = 0.8; c.stay = 0; c.pull = 0; });
+    C.forEach(function (c) {
+      c.on = false; c.path = []; c.step = null; c.fade = null; c.vis = 1; c.hidden = false;
+      c.cheer = c.wave = c.hop = c.idle = c.tremble = c.stride = c.offering = c.liftTime = 0;
+      c.raised = false; c.lanP = c.lanG = c.foot = c.action = null;
+      c.prev = null; c.face = c.faceT = 0.8; c.stay = 0; c.pull = 0;
+    });
     S.lead = def.lead === 'm' && S.duo === 'follow' ? 1 : 0; // 第六版：烧蓝之前由师傅领路，阿蓝跟着学
     S.hat = !!def.hat; S.hatK = S.hat ? 1 : 0; S.hatOff = null;
     C[S.lead].on = true; setNode(C[S.lead], S.world.start);
@@ -564,7 +517,7 @@
   function drawBG() {
     if (S.def && S.def.rite && S.def.pal.dusk && !drawBG.inner) { // 第十七版·二：终章的天光由暖渐冷——两张天，逐帧按进度叠
       var mk2 = function (pl) { var cv = document.createElement('canvas'); cv.width = bgc.width; cv.height = bgc.height; var cx = cv.getContext('2d'); cx.setTransform(DPR, 0, 0, DPR, 0, 0); var sv = bg, sp = S.pal; bg = cx; S.pal = pl; drawBG.inner = 1; drawBG(); drawBG.inner = 0; bg = sv; S.pal = sp; return cv; };
-      var pd = {}, k1; for (k1 in S.def.pal) pd[k1] = S.def.pal[k1]; for (k1 in S.def.pal.dusk) pd[k1] = S.def.pal.dusk[k1]; pd.stars = 0.35;
+      var pd = {}, k1; for (k1 in S.def.pal) pd[k1] = S.def.pal[k1]; for (k1 in S.def.pal.dusk) pd[k1] = S.def.pal.dusk[k1]; pd.stars = 0.7;
       RITEBG = { a: mk2(S.def.pal), b: mk2(pd) }; riteBG(); return;
     }
     if (!drawBG.inner) RITEBG = null;
@@ -878,7 +831,7 @@
   function bandPoint(k) { var b = inkBox(), r = BANDS[Math.min(k, 6)]; return [b.cx, b.cy + b.h / 2 - (r[0] + r[1]) / 2 * b.h]; }
   function drawInkVase(c, t) {
     c.clearRect(0, 0, W, H);
-    if (!S.pal || S.mode === 'stack' || S.mode === 'final' || S.mode === 'dive' || S.mode === 'open' || S.mode === 'fin' || S.def && S.def.rite) return; // 终章不画天上的器影
+    if (!S.pal || S.mode === 'stack' || S.mode === 'final' || S.mode === 'dive' || S.mode === 'open' || S.mode === 'fin') return; // 方案三：终章也画天上那只淡淡的器影（与各章一致）
     var b = inkBox(), cx = b.cx, h = b.h, cy = b.cy, y0 = cy + h / 2, dark = !!S.pal.dark, ink = dark ? [0.92, 0.88, 0.8] : [0.25, 0.2, 0.3], k, i;
     var Y = function (y) { return y0 - y * h; };
     c.save(); vasePath(c, cx, cy, h);
@@ -993,8 +946,9 @@
   function burst(p, n, col, sp, life, grav) { for (var i = 0; i < n; i++) parts.push({ p: p.slice(), v: [(Math.random() - 0.5) * sp, Math.random() * sp * 0.8, (Math.random() - 0.5) * sp], t: 0, life: life * (0.6 + Math.random() * 0.6), col: col, g: grav || 0, r: 1 + Math.random() * 2 }); }
   function lampPos(c) {
     if (c.lanP) return c.lanP;
-    var f = faceOf(c), cs = Math.cos(f), sn = Math.sin(f), x = 0.17, z = 0.22, y = 0.13 + c.hop, off = charOffset(c);
-    return [c.pos[0] + off[0] + x * cs + z * sn, c.pos[1] + y, c.pos[2] + off[2] - x * sn + z * cs];
+    // 首次载入前的估值，后续用整张图内的灯芯位置。
+    var p = c.foot || c.pos, f = c.node ? faceOf(c) : c.face;
+    return [p[0] - Math.cos(f) * 0.23 + Math.sin(f) * 0.12, p[1] + (c.raised ? 0.96 : 0.22), p[2] + Math.sin(f) * 0.23 + Math.cos(f) * 0.12];
   }
   function riteBG() {
     if (!RITEBG) return; var k = clamp(S.riteK || 0, 0, 1); bg.save(); bg.setTransform(1, 0, 0, 1, 0, 0);
@@ -1061,7 +1015,7 @@
     fx.globalCompositeOperation = 'lighter';
     // 双晕
     if (S.def.haloR && C[1].on) C.forEach(function (c, k) {
-      s = proj([c.pos[0], c.pos[1] + 0.4, c.pos[2]]); var rr = S.def.haloR * ppu * 1.02;
+      s = heroPoint(c, 0.4); var rr = S.def.haloR * ppu * 1.02;
       var g = fx.createRadialGradient(s[0], s[1], rr * 0.2, s[0], s[1], rr); g.addColorStop(0, 'rgba(255,214,130,0.0)'); g.addColorStop(0.8, 'rgba(255,214,130,' + (k === S.sel ? 0.06 : 0.04) + ')'); g.addColorStop(0.97, 'rgba(255,224,150,0.13)'); g.addColorStop(1, 'rgba(255,224,150,0)');
       fx.fillStyle = g; fx.beginPath(); fx.arc(s[0], s[1], rr, 0, 6.2832); fx.fill();
     });
@@ -1086,7 +1040,7 @@
       if (!p.hold || p.state !== p.hold.on) return;
       var holder = null; S.world.nodes.forEach(function (n) { if (n.holdOf === p.id && L.occupied(S.world, n)) holder = n; });
       if (!holder) return;
-      var c = C[S.world.chars.indexOf(holder)] || C[1], hs = proj([c.pos[0], c.pos[1] + 0.42, c.pos[2]]);
+      var c = C[S.world.chars.indexOf(holder)] || C[1], hs = heroPoint(c, 0.42);
       p.nodes.forEach(function (n, j) { if (j % 2) return; var e = proj(L.tPoint(p, p.val, [n.c[0], n.c[1] + 0.5, n.c[2]])); fx.strokeStyle = 'rgba(255,220,140,' + (0.35 + 0.15 * Math.sin(t * 5 + j)) + ')'; fx.lineWidth = 1; fx.beginPath(); fx.moveTo(hs[0], hs[1]); fx.quadraticCurveTo((hs[0] + e[0]) / 2, Math.min(hs[1], e[1]) - ppu * 0.3, e[0], e[1]); fx.stroke(); });
     });
     // 把手呼吸环（金）
@@ -1099,7 +1053,7 @@
       });
     });
     // 选中人物的标记
-    if (canSel() && S.mode === 'play' && C[1].on) { var cc = C[S.sel]; s = proj([cc.pos[0], cc.pos[1] + 1.05 + 0.04 * Math.sin(t * 3), cc.pos[2]]); fx.fillStyle = S.pal.dark ? 'rgba(255,226,150,0.95)' : 'rgba(176,128,40,0.95)'; fx.beginPath(); fx.moveTo(s[0], s[1] + 6); fx.lineTo(s[0] - 4.5, s[1] - 1); fx.lineTo(s[0] + 4.5, s[1] - 1); fx.closePath(); fx.fill(); }
+    if (canSel() && !S.def.rite && S.mode === 'play' && C[1].on) { var cc = C[S.sel]; s = heroPoint(cc, 1.16 + 0.04 * Math.sin(t * 3)); s[1] -= 7; fx.fillStyle = S.pal.dark ? 'rgba(255,226,150,0.95)' : 'rgba(176,128,40,0.95)'; fx.beginPath(); fx.moveTo(s[0], s[1] + 6); fx.lineTo(s[0] - 4.5, s[1] - 1); fx.lineTo(s[0] + 4.5, s[1] - 1); fx.closePath(); fx.fill(); }
     // 未灌釉丝格的提示：金丝闪烁表示可灌
     S.world.parts.forEach(function (p) {
       if (!p.glaze || p.filled || p.fillK > 0) return;
@@ -1175,6 +1129,9 @@
     c.faceT = Math.atan2(dir[0], dir[2]);
     var stair = !!(nx.stair || c.node.stair);
     c.step = { from: c.node, to: nx, p0: p0, p1: p1, t: 0, dur: (stair ? 0.32 : 0.28) * (c.i ? 1.12 : 1), stair: stair };
+    // 单格窄路相向换位时各自向右侧过半步，路网和机关占位不变。
+    var other = C[1 - c.i].step;
+    if (other && other.from === nx && other.to === c.node) c.step.pass = other.pass = true;
     if (c.i === S.lead) c.prev = c.node;
     if (c.i === S.lead && S.duo === 'follow' && C[1 - S.lead].on && !C[1 - S.lead].step && !C[1 - S.lead].fade && C[1 - S.lead].node === nx) { // 让路：跟着的人侧身让开，实在没地方就换位
       var m = C[1 - S.lead], side = m.node.adj.map(function (e) { return e.to; }).filter(function (n) { return n.active && n !== c.node && c.path.indexOf(n) < 0; })[0];
@@ -1196,11 +1153,12 @@
       c.pull += ((ph ? 1 : 0) - c.pull) * Math.min(1, dt * 6);
       if (ph) { var hp = handlePos(S.drag.part, S.drag.part.handles[0]); c.faceT = Math.atan2(hp[0] - md.pos[0], hp[2] - md.pos[2]); } else c.faceT = md.face || 0;
       c.pos = [md.pos[0], md.pos[1], md.pos[2]]; c.hop = 0.02 * c.pull * Math.abs(Math.sin(S.t * 9));
-      if (md.ghost) c.vis = clamp((S.seamV - (md.pos[0] - md.pos[2])) / 1.2, 0, 1) * 0.92; // 只在“那年的火”里看得见他
+      if (md.ghost) c.vis = clamp((S.seamV - (md.pos[0] - md.pos[2])) / 1.2, 0, 1) * 0.65; // 只在“那年的火”里看得见他
       var df0 = c.faceT - c.face; while (df0 > Math.PI) df0 -= 6.2832; while (df0 < -Math.PI) df0 += 6.2832; c.face += df0 * Math.min(1, dt * 6);
       return;
     }
     if (c.fade) { // 师傅跟不上时化作金屑，在阿蓝身后重新聚形
+      if (c.fade.t === 0) burst([c.pos[0], c.pos[1] + 0.45, c.pos[2]], 12, '#ffd98a', 1.15, 0.55, -0.7);
       c.fade.t += dt;
       if (!c.fade.to) { c.vis = Math.max(0, 1 - c.fade.t / 0.4); if (c.fade.t >= 0.4) { c.fade = null; c.hidden = true; c.vis = 0; } return; }
       if (c.fade.t < 0.4) c.vis = 1 - c.fade.t / 0.4;
@@ -1210,7 +1168,7 @@
     }
     if (c.step) {
       var st = c.step; st.t += dt / st.dur; c.idle = 0;
-      if (st.t >= 1) { c.step = null; setNode(c, st.to); arrive(c, st.to); }
+      if (st.t >= 1) { c.stride = 1 - c.stride; c.step = null; setNode(c, st.to); arrive(c, st.to); }
       else {
         var k = c.i === 1 && !st.stair ? ease(clamp((st.t - 0.16) / 0.84, 0, 1)) : st.t, a = st.p0, b = st.p1; // 第十五版：师傅杖尖先落，身子再跟
         c.pos = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -1220,7 +1178,7 @@
       beginStep(c, c.path.shift());
     } else {
       c.pos = standNow(c.node); c.idle += dt;
-      if (c.idle > 1.6 && S.mode === 'play' && !c.path.length) c.faceT = 0.8;
+      if (c.idle > 1.6 && S.mode === 'play' && !c.path.length && !c.nod && !c.reach && S.beat <= 0 && !steadyHold()) c.faceT = 0.8;
       if (c.cheer > 0) { c.cheer -= dt; c.hop = Math.abs(Math.sin(c.cheer * 6)) * 0.14 * clamp(c.cheer, 0, 1); }
     }
     var df = c.faceT - c.face; while (df > Math.PI) df -= 6.2832; while (df < -Math.PI) df += 6.2832; c.face += df * Math.min(1, dt * 10);
@@ -1271,6 +1229,7 @@
     C[0].off2 = { v: [px * 0.24 - dx / dl * 0.05, pz * 0.24 - dz / dl * 0.05], k: 0, t: 0, d: 0.1 }; C[1].off2 = { v: [-dx / dl * 0.2 + px * 0.06, -dz / dl * 0.2 + pz * 0.06], k: 0, t: 0, d: 0.9 };
     S.poolBothT = 1.1;
     after(0.25, function () { AU.select(0); });
+    after(1.5, function () { C[1].nod = 0.7; });
     var ln = S.def.meet, t = 1.5;
     ln.forEach(function (l) { after(t, function () { say(l); }); t += 2.5; });
     after(t, function () { say(null); S.fire = 0.8; if (S.def.reunite) autoLever(); else { $('who').classList.add('on'); updWho(); nextHint(); } });
@@ -1630,7 +1589,7 @@
   function pickChar(x, y) {
     if (!canSel()) return -1;
     var best = -1, bd = Math.max(26, S.cam.ppu * 0.5);
-    C.forEach(function (c, i) { if (!c.on || c.hidden) return; var s = proj([c.pos[0], c.pos[1] + 0.45, c.pos[2]]), d = Math.hypot(x - s[0], (y - s[1]) * 0.8); if (d < bd) { bd = d; best = i; } });
+    C.forEach(function (c, i) { if (!c.on || c.hidden || c.vis < 0.1) return; var s = heroPoint(c, 0.45), d = Math.hypot(x - s[0], (y - s[1]) * 0.8); if (d < bd) { bd = d; best = i; } });
     return best;
   }
   function select(i) { if (S.sel === i) return; if (S.idx === 7) qg().sw++; S.sel = i; updWho(); AU.select(i); hintEvent('select'); HWE('select', { i: i }); }
@@ -2047,8 +2006,8 @@
     steps.forEach(function (q, i) { var k = clamp(op * 1.6 - i * 0.05, 0, 1); if (k <= 0) return; c.globalAlpha = k; spots.push(tile(q[0], q[1], q[2], i % 3 === 1 ? '#3fb6a8' : '#2f5fb0', '#8a5a38')); });
     c.globalAlpha = 1;
     if (spots.length > 6) { // 两个小人
-      var fig = function (p, robe, hat) { var x = p[0], y = p[1] - u * 0.1; c.fillStyle = robe; c.beginPath(); c.moveTo(x - u * 0.28, y); c.lineTo(x + u * 0.28, y); c.lineTo(x + u * 0.12, y - u * 0.9); c.lineTo(x - u * 0.12, y - u * 0.9); c.closePath(); c.fill(); c.fillStyle = '#f2e2cc'; c.beginPath(); c.arc(x, y - u * 1.05, u * 0.16, 0, 6.2832); c.fill(); if (hat) { c.fillStyle = hat; c.beginPath(); c.ellipse(x, y - u * 1.17, u * 0.34, u * 0.08, 0, 0, 6.2832); c.fill(); } };
-      fig(spots[2], '#d0734c', '#4a3329'); fig(spots[6], '#4d6f9c', '#c9a060'); // 第十六版：按立绘图集换色（师傅赭红短褂+瓜皮帽、阿蓝蓝长褂）
+      window.CQActors.icon(c, 'master', 'idle', spots[2][0], spots[2][1], u * 1.24, 'diag');
+      window.CQActors.icon(c, 'alan', 'idle', spots[6][0], spots[6][1], u * 1.36, 'diag');
       glowDotOn(c, spots[6][0] + u * 0.3, spots[6][1] - u * 0.45, u * 0.7, '#ffd39a', 0.55 + 0.08 * Math.sin(t * 3)); glowDotOn(c, spots[6][0] + u * 0.3, spots[6][1] + u * 0.1, u * 1.1, '#ffb070', 0.18); // 第十五版：阿蓝手里是一盏暖光提灯
     }
     for (var i = 0; i < 18; i++) { var a = hash(i) * 6.28 + t * 0.3, rr = vh * (0.08 + 0.18 * hash(i + 2)); glowDotOn(c, cx + Math.cos(a) * rr * 0.8, cy + Math.sin(a) * rr * 1.3, 3, '#ffd98a', 0.5 * op); }
@@ -2391,7 +2350,7 @@
   }
   function updCeremony(dt) {
     var c = S.cer; if (!c) return; c.t += dt;
-    if (!c.landed && c.t > 4.0) { c.landed = true; S.vase.anim = { from: S.vase.st, to: S.idx + 1, t: 0 }; vzPulse(1); AU.vase(); HWE('landed', { i: S.idx }); }
+    if (!c.landed && c.t > 4.0) { c.landed = true; S.belt = chapterBelt(S.idx + 1); S.vase.anim = { from: S.vase.st, to: S.idx + 1, t: 0 }; vzPulse(1); AU.vase(); HWE('landed', { i: S.idx }); }
     if (c.t > 4.2 && !c.text) { c.text = 1; $('endvase').textContent = S.def.vase; $('endtext').textContent = S.idx === 1 && FORM ? '是一只' + FORM.name + '的骨。' : S.def.end; $('endwhy').textContent = S.idx === 1 && FORM ? qiWhy() : ''; $('endline').classList.add('on'); save.done = Math.max(save.done, S.idx + 1); persist(); }
     if (c.t > 5.2 && !S.canContinue) { S.canContinue = true; $('endgo').classList.add('on'); }
   }
@@ -2852,7 +2811,8 @@
   // —— 引导环（纪念碑谷式）与对白 ——
   function say(line) {
     var el = $('say'); if (!line) { el.classList.remove('on'); return; }
-    var who = typeof line[0] === 'string' ? line[0] : line[0] ? '师傅' : NAME(); $('saywho').textContent = who; $('saytext').textContent = NM(line[1]); HWE('say', { who: who, text: NM(line[1]) }); // 第十六版：line[0] 可直接写说话人（百户官、典仪……） el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    var who = typeof line[0] === 'string' ? line[0] : line[0] ? '师傅' : NAME(); $('saywho').textContent = who; $('saytext').textContent = NM(line[1]); HWE('say', { who: who, text: NM(line[1]) }); // 第十六版：line[0] 可直接写说话人（百户官、典仪……）
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   }
   function startTalk() {
     var lines = (S.def.talk || []).slice(), t = 0.4;
@@ -2866,7 +2826,7 @@
     if (ty === 'node') { n = S.world.nodes.filter(function (q) { return q.cell[0] === tg[0] && q.cell[1] === tg[1] && q.cell[2] === tg[2]; })[0]; return n && n.active ? proj(n.stand) : null; }
     if (ty === 'handle') { p = S.world.byId[tg]; return p && p.handles.length && !p.anim ? proj(handlePos(p, p.handles[0])) : null; }
     if (ty === 'cell' || ty === 'rough') { p = S.world.byId[tg]; if (!p || (ty === 'cell' && (p.filled || !L.canFill(S.world, p))) || (ty === 'rough' && p.polished)) return null; return proj(partCenter(p)); }
-    if (ty === 'char') { var c = C[tg]; return c.on && S.sel !== tg ? proj([c.pos[0], c.pos[1] + 0.5, c.pos[2]]) : null; }
+    if (ty === 'char') { var c = C[tg]; return c.on && S.sel !== tg ? heroPoint(c, 0.5) : null; }
     if (ty === 'warp') { p = S.world.byId[tg]; return p && !p.flat ? proj(L.tPoint(p, p.val, [partCenter(p)[0], p.nodes[0].c[1] + 0.45, partCenter(p)[2]])) : null; }
     if (ty === 'align') { p = S.world.byId[tg]; return p && p.align && p.state !== p.align.to && atHome() ? proj(partCenter(p)) : null; }
     return null;
@@ -3024,7 +2984,8 @@
     S.t += dt; tickVP(dt); qiTick(dt); facadeTick(dt);
     if (S.warpAnim) S.warpAnim = S.warpAnim.filter(function (a) { a.t += dt / 0.25; a.p.warpK = a.from + (a.to - a.from) * easeOut(clamp(a.t, 0, 1)); return a.t < 1; });
     if (S.world) S.world.parts.forEach(function (p) { if (p.hitT > 0) p.hitT = Math.max(0, p.hitT - dt); });
-    if (S.mode === 'play' && !S.won && S.world && !S.def.rite) { S.winChk = (S.winChk || 0) + dt; if (S.winChk > 0.25) { S.winChk = 0; checkWin(); } } // 第十七版：每 0.25 秒兜底查一次通关 if (S.vdHit > 0) S.vdHit = Math.max(0, S.vdHit - dt * 3.5); if (S.knockFx) S.knockFx.t += dt;
+    if (S.mode === 'play' && !S.won && S.world && !S.def.rite) { S.winChk = (S.winChk || 0) + dt; if (S.winChk > 0.25) { S.winChk = 0; checkWin(); } } // 第十七版：每 0.25 秒兜底查一次通关
+    if (S.vdHit > 0) S.vdHit = Math.max(0, S.vdHit - dt * 3.5); if (S.knockFx) S.knockFx.t += dt;
     var due = []; S.seq = S.seq.filter(function (s) { if (s.at <= S.t) { due.push(s); return false; } return true; });
     due.forEach(function (s) { s.fn(); });
     stageUpdate(dt); applyCine();
@@ -3079,70 +3040,76 @@
     S.pulses.forEach(function (pu) { if (ls.length < 6 && pu.t > 0) ls.push({ p: pu.p, c: mulc(hex(pu.col), 0.9 * (1 - pu.t)), r: 3.5 }); });
     return ls;
   }
-  function charOffset(c) { // 两人恰好同格时，左右错开站，不叠在一起
-    if (!C[0].on || !C[1].on || C[0].step || C[1].step || C[0].node !== C[1].node || C[1].fade) return [0, 0, 0];
-    var k = c.i ? 0.2 : -0.2; return [RX[0] * k, 0, RX[2] * k];
+  // 第十八版 · 角色是一个带透明边缘的完整画面。移动、碰撞、灯光仍跟随原来的世界坐标。
+  function heroPoint(c, h) {
+    var p = c.foot || c.pos;
+    return proj([p[0], p[1] + h, p[2]]);
+  }
+  function placeHeroes() {
+    C.forEach(function (c) {
+      if (!c.on || c.hidden) { c.foot = null; return; }
+      var p = c.pos.slice(), st = c.step, jitter = c.tremble * 0.03;
+      if (c.off2) { var u = ease(c.off2.k); p[0] += c.off2.v[0] * u; p[2] += c.off2.v[1] * u; }
+      if (st && st.pass) {
+        var dx = st.p1[0] - st.p0[0], dz = st.p1[2] - st.p0[2];
+        var bend = 0.35 * Math.sin(Math.PI * st.t) / (Math.hypot(dx, dz) || 1);
+        p[0] += dz * bend; p[2] -= dx * bend;
+      }
+      p[0] += Math.sin(S.t * 53) * jitter; p[2] += Math.cos(S.t * 47) * jitter;
+      if (steadyHold()) p[2] += Math.min(0.25, Math.max(0, S.world.byId.lv.def.lever.from[2] - p[2] - 0.25));
+      c.foot = p;
+    });
+    // 兼顾机关移动、同格重聚和脚步先后。只修正实际落脚点，不改解谜路径。
+    var a = C[0].foot, b = C[1].foot;
+    if (!a || !b || !C[0].vis || !C[1].vis || Math.abs(b[1] - a[1]) > 0.55) return;
+    var x = b[0] - a[0], z = b[2] - a[2], d = Math.hypot(x, z);
+    if (d >= 0.65) return;
+    var push = (0.65 - d) / 2, ux = d > 0.001 ? x / d : RX[0], uz = d > 0.001 ? z / d : RX[2];
+    a[0] -= push * ux; a[2] -= push * uz; b[0] += push * ux; b[2] += push * uz;
+  }
+  function heroAction(c, opt) {
+    // 连续步之间保留交替落脚的相位，避免到每个格心时闪回站姿。
+    var walk = c.ovr ? c.ovr.walk : c.step || c.path.length && canWalk();
+    if (!c.i) {
+      if (c.raised) { opt.phase = Math.min(0.999, c.liftTime / 1.15); return 'raise'; }
+      if (c.offering > 0) { opt.phase = 1 - c.offering / 1.2; return 'offer'; }
+      if (S.hatOff && S.hatOff.t < 6.5) {
+        opt.phase = Math.min(0.999, S.hatOff.t / 1.4); return 'hatOff';
+      }
+      if (steadyHold()) { opt.phase = 0.62; return 'lever'; }
+    } else {
+      if (c.wave > 0) { opt.phase = fract((1 - c.wave) * 2); return 'wave'; }
+      if (!walk && (masterBusy(c) || c.tremble > 0)) { if (steadyHold()) opt.phase = 0.22 + 0.55 * S.world.byId.lv.val; return 'lever'; }
+    }
+    var hat = !c.i && S.hat && !S.hatOff;
+    if (walk) {
+      if (!c.ovr) opt.phase = fract((c.stride + (c.step ? c.step.t : 0)) / 2);
+      else opt.phase = fract(c.ovr.stride * 1.12);
+      return hat ? 'hatWalk' : (c.ovr || (c.step && c.step.stair)) ? 'climb' : 'walk';
+    }
+    if (hat) return 'hatIdle';
+    if (!c.i && c.cheer > 0 && !S.def.rite) { opt.phase = 1 - c.cheer / 1.2; return 'cheer'; }
+    if (c.i && c.reach > 0) { opt.phase = 1 - c.reach / 0.9; return S.idx === 0 ? 'ore' : 'reach'; }
+    if (c.nod > 0) { opt.phase = 1 - c.nod / 0.7; return S.def.feel === 'hammer' ? 'hammer' : 'nod'; }
+    var delta = Math.abs(Math.atan2(Math.sin(c.faceT-c.face), Math.cos(c.faceT-c.face)));
+    if (delta > 0.12) { opt.phase = clamp(0.89 - delta / Math.PI * 0.75, 0.2, 0.87); return 'turn'; }
+    return 'idle';
   }
   function charList(list, c) {
-    if (!c.on || c.vis <= 0.01 || c.hidden) return;
-    var f = faceOf(c), hop = c.hop || 0, br = 1 + 0.02 * Math.sin(S.t * 2.2 + c.i), sq = c.step ? 1 + 0.05 * Math.sin(Math.PI * c.step.t) : br;
-    var a = c.vis, off = charOffset(c), tj = (c.tremble || 0) * 0.03, o2 = c.off2 ? ease(c.off2.k) : 0, P = [c.pos[0] + off[0] + Math.sin(S.t * 53) * tj + (c.off2 ? c.off2.v[0] * o2 : 0), c.pos[1], c.pos[2] + off[2] + Math.cos(S.t * 47) * tj + (c.off2 ? c.off2.v[1] * o2 : 0)];
-    var cs = S.def && S.def.wireOnly && c.node && c.node.part && c.node.part.glaze ? 1 : 0; // 第十五版：走在月色格上，鞋底压出一小片接触阴影
-    list.push({ m: CM.blob, model: M.chain(M.tr(P[0], P[1] + 0.012, P[2]), M.sc((1.3 - 0.45 * cs) - hop * 1.6, 1, (1.3 - 0.45 * cs) - hop * 1.6)), o: { alpha: (0.28 + 0.3 * cs) * a, noDepth: true, noShadow: true } });
-    var lean = (c.i === 1 ? 0.09 : startLean(c)) + 0.12 * nodK(c), ph = c.step ? Math.sin(Math.PI * 2 * c.step.t) : 0, sway = c.step ? 0.05 * ph : 0.015 * Math.sin(S.t * 1.6 + c.i);
-    var base = M.chain(M.tr(P[0], P[1] + hop, P[2]), M.sc(1.32, 1.32, 1.32), M.rot('y', f), M.rot('z', sway), M.rot('x', lean), M.sc(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)));
-    var o = { alpha: a, noShadow: a < 0.99 };
-    list.push({ m: CM[c.i].body, model: base, o: o });
-    var idle = 0.05 * Math.sin(S.t * 1.5 + c.i * 2);
-    if (c.i === 0) {
-      list.push({ m: CM[0].band, model: base, o: o });
-      var hk = S.hatOff ? clamp(S.hatOff.t / 1.4, 0, 1) : 0, hold = 0;
-      if (S.hat) {
-        var k1 = ease(clamp(hk / 0.3, 0, 1)), k2 = ease(clamp((hk - 0.3) / 0.7, 0, 1)); hold = k2;
-        var hm = M.chain(base, M.tr(0.02 * k2, 0.13 * k1 - 0.46 * k2, 0.2 * k2), M.tr(0, 0.75, 0), M.rot('x', -1.25 * k2), M.rot('z', 0.25 * k2), M.tr(0, -0.75, 0));
-        list.push({ m: CM[0].hat, model: hm, o: o });
-      }
-      var sw = 0.25 + (c.step ? 0.35 : 0.08 * Math.sin(S.t * 2));
-      list.push({ m: CM[0].sash, model: M.chain(base, M.tr(-0.04, 0.705, -0.14), M.rot('z', 0.3), M.rot('x', -0.35 - sw * 0.7)), o: o }); // 第十六版：头巾的巾尾
-      charList15(list, c, base, o, P, f);
-    } else charList15(list, c, base, o, P, f);
+    if (!c.foot || c.vis <= 0.01) return;
+    var p = c.foot.slice(), opt = { alpha: c.vis, groundY: p[1], time: S.t, cam: [RX, UY, VZ] };
+    opt.stair = !!(c.ovr && c.ovr.stair || c.step && c.step.stair);
+    if (!c.i) opt.belt = S.belt;
+    p[1] += c.hop || 0;
+    c.action = heroAction(c, opt);
+    var h = c.i ? 0.97 : c.action === 'hatIdle' || c.action === 'hatWalk' ? 1.13 : 1.06;
+    var info = window.CQActors.add(list, c.i ? 'master' : 'alan', c.action, p, faceOf(c), h, opt);
+    if (!c.i) {
+      c.lanP = info && info.lamp || null;
+      c.lanP = lampPos(c);
+      c.lanG = [c.lanP[0], c.foot[1] + 0.025, c.lanP[2]];
+    }
   }
-  // ═════════ 第十五版：人物——中式提灯、拄杖的师傅、背包的阿蓝 ═════════
-  // 提灯：旧铜提梁、细骨灯框、米白半透灯罩；光心偏暖、落到脚边约一格。不设开关、不指路、不解谜。
-  // 师傅：一手拄杖，杖尖先落、身子再跟；操作机关时把杖收在身侧。阿蓝：贴身工具包，起步略前倾、停步包袱轻落。
-  function xfPt(m, p) { return [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]]; }
-  function buildChars15() {
-    var g, k, cu = hex('#8a5a32'), cuD = hex('#5e3c22'), bone = hex('#6b4a2c'), shade = hex('#f3e7cf'), red = hex('#b8362a');
-    // 提灯（以手握处为原点向下垂）。第十六版：按立绘换成方灯——深色木框、四面米白灯纸、顶上一道提梁
-    g = new G.Geo(); var fr = hex('#5a4030');
-    g.m = 0; g.bar([0, 0.01, 0], [0, -0.028, 0], 0.005, fr); g.bar([-0.04, -0.05, 0], [0, -0.028, 0], 0.004, fr); g.bar([0.04, -0.05, 0], [0, -0.028, 0], 0.004, fr); // 提梁
-    g.m = 0; g.box(0, -0.056, 0, 0.056, 0.008, 0.056, fr); g.box(0, -0.192, 0, 0.058, 0.009, 0.058, fr);                       // 顶框、底框
-    g.m = 0; g.e = 0.8; g.box(0, -0.124, 0, 0.048, 0.062, 0.048, shade); g.e = 0;                                              // 灯纸（自身透光）
-    g.m = 0; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { g.box(q[0] * 0.05, -0.124, q[1] * 0.05, 0.006, 0.066, 0.006, fr); }); // 四根立柱
-    g.m = 0; [-1, 1].forEach(function (q) { g.box(0, -0.124, q * 0.0495, 0.002, 0.062, 0.002, bone); g.box(q * 0.0495, -0.124, 0, 0.002, 0.062, 0.002, bone); }); // 中间细骨
-    g.m = 0; g.bar([0, -0.2, 0], [0, -0.228, 0], 0.005, red); g.sphere(0, -0.232, 0, 0.01, red, 6);                            // 穗
-    CM[0].lantern = R.mesh(g);
-    // 阿蓝的工具包（背在 -z 一侧）：皮包 + 两条肩带 + 露出的锤柄、镊子、刷柄
-    g = new G.Geo(); var lea = hex('#5a3b26'), leaL = hex('#7a5436'), wd = hex('#9a7652');
-    g.m = 5; g.box(0, 0.31, -0.168, 0.092, 0.085, 0.04, lea); g.box(0, 0.37, -0.15, 0.094, 0.03, 0.046, leaL); // 包身 + 翻盖
-    g.m = 1; g.box(0, 0.345, -0.108, 0.018, 0.012, 0.004, cu);                                     // 铜扣
-    g.m = 5; [-0.058, 0.058].forEach(function (x) { g.bar([x, 0.4, -0.15], [x * 1.05, 0.475, -0.06], 0.011, lea); g.bar([x * 1.05, 0.475, -0.06], [x * 1.25, 0.46, 0.03], 0.011, lea); }); // 第十六版：肩带只搭到肩头，正面露出长褂盘扣（对照立绘）
-    g.m = 0; g.bar([0.05, 0.38, -0.19], [0.075, 0.5, -0.205], 0.008, wd); g.m = 1; g.box(0.077, 0.507, -0.205, 0.026, 0.012, 0.012, cuD); // 锤
-    g.m = 2; g.bar([-0.04, 0.38, -0.2], [-0.055, 0.49, -0.21], 0.004, GOLD); g.bar([-0.032, 0.38, -0.2], [-0.04, 0.49, -0.215], 0.004, GOLD); // 镊子
-    g.m = 0; g.bar([-0.005, 0.38, -0.205], [0.004, 0.46, -0.212], 0.006, hex('#2a2420')); g.sphere(0.004, 0.465, -0.212, 0.01, hex('#d8c8a8'), 6); // 刷
-    CM[0].pack = R.mesh(g);
-    // 制胎时阿蓝手里的小锤
-    g = new G.Geo(); g.m = 0; g.bar([0, 0, 0], [0, -0.12, 0.02], 0.008, wd); g.m = 1; g.box(0, -0.125, 0.02, 0.032, 0.016, 0.016, cu); CM[0].hammer = R.mesh(g);
-    // 师傅的手杖（杖尖在原点，沿 +y；长 1，按需缩放）。第十六版：按立绘换成深褐曲柄杖
-    g = new G.Geo(); var cane = hex('#5a3626');
-    g.m = 0; g.cyl(0, 0, 0, 0.012, 0.012, 0.03, hex('#2a1c16'), 8);
-    g.m = 0; g.bar([0, 0.03, 0], [0, 0.9, 0], 0.011, cane);
-    for (k = 0; k < 8; k++) { var c0 = Math.PI * k / 8, c1 = Math.PI * (k + 1) / 8; g.bar([0, 0.9 + Math.sin(c0) * 0.06, 0.06 - Math.cos(c0) * 0.06], [0, 0.9 + Math.sin(c1) * 0.06, 0.06 - Math.cos(c1) * 0.06], 0.011, cane); } // 曲柄
-    g.bar([0, 0.9, 0.12], [0, 0.87, 0.122], 0.011, cane);
-    CM[1].cane = R.mesh(g);
-  }
-  // 每帧的姿态弹簧（只影响样子，不改速度、不加机制）
-
   function groundEll(cx, y, cz, r) { // 地面上半径 r 的圆 → 屏幕上的仿射（正交相机下圆投成椭圆）
     var o = proj([cx, y, cz]), ax = proj([cx + r, y, cz]), az = proj([cx, y, cz + r]);
     return [ax[0] - o[0], ax[1] - o[1], az[0] - o[0], az[1] - o[1], o[0], o[1]];
@@ -3154,91 +3121,36 @@
   }
   function lanternGlow(c, t, ppu) { // 灯罩的暖光 + 落到脚边的一小片光
     var lp = lampPos(c), s = proj(lp), fl = 0.94 + 0.06 * Math.sin(t * 2.1) * Math.sin(t * 3.7), both = S.poolBoth || 0;
-    glowDot(s[0], s[1], ppu * 0.42 * fl, '#ffd9a0', 0.34);
-    var gy = c.lanG ? c.lanG[1] : c.pos[1] + 0.52, gx = lp[0], gz = lp[2];
+    glowDot(s[0], s[1], ppu * 0.34 * fl, '#ffd9a0', 0.26);
+    var gy = c.lanG ? c.lanG[1] : c.pos[1] + 0.025, gx = lp[0], gz = lp[2];
     if (both > 0 && C[1].on) { gx += (C[1].pos[0] - gx) * 0.5 * both; gz += (C[1].pos[2] - gz) * 0.5 * both; }
     var m = groundEll(gx, gy, gz, 0.95 + 0.35 * both);
     ellFill(m, [[0, 'rgba(255,196,120,0.32)'], [0.45, 'rgba(255,170,90,0.12)'], [1, 'rgba(255,150,70,0)']], fl * (0.85 + 0.15 * both) * S.ga);
   }
   function charAnim(c, dt) {
     if (!c.on) return;
-    var mv = !!c.step; c.an = c.an || { mv: false, st: 9, sp: 9, la: 0, lv: 0, lb: 0, lbv: 0, pk: 0, pkv: 0, f0: c.face };
-    var A = c.an;
-    if (mv && !A.mv) A.st = 0; if (!mv && A.mv) { A.sp = 0; A.pkv -= 0.5; A.lv += 1.6; }
-    A.mv = mv; A.st += dt; A.sp += dt;
-    var ph = c.step ? Math.sin(Math.PI * 2 * c.step.t) : 0;
-    var tgt = mv ? -0.08 + 0.16 * ph : 0;                                    // 走时灯身前后轻晃，停步慢慢收住
-    A.lv += (-(A.la - tgt) * 38 - A.lv * 3.2) * dt; A.la += A.lv * dt;
-    var dF = c.face - A.f0; while (dF > Math.PI) dF -= 6.2832; while (dF < -Math.PI) dF += 6.2832; A.f0 = c.face;
-    A.lbv += (-A.lb * 40 - A.lbv * 3.6) * dt - dF * 9; A.lb += A.lbv * dt;    // 转身时灯向外甩一下
-    A.pkv += (-A.pk * 120 - A.pkv * 7) * dt; A.pk += A.pkv * dt;               // 包袱回落
-    if (c.off2) { if (c.step) c.off2 = null; else { c.off2.t += dt; if (c.off2.t > c.off2.d) c.off2.k = Math.min(1, c.off2.k + dt / 0.7); } }
+    if (c.wave > 0) c.wave = Math.max(0, c.wave - dt / 2.4);
+    if (c.offering > 0) c.offering = Math.max(0, c.offering - dt);
+    if (c.raised) c.liftTime += dt;
+    if (c.off2) {
+      if (c.step) { c.off2.k -= dt / 0.2; if (c.off2.k <= 0) c.off2 = null; }
+      else { c.off2.t += dt; if (c.off2.t > c.off2.d) c.off2.k = Math.min(1, c.off2.k + dt / 0.7); }
+    }
     if (c.i === 0) { if (S.poolBothT > 0) { S.poolBothT -= dt; if (S.poolBothT <= 0) S.poolBothT = -1; } var pbT = S.poolBothT === -1 && !c.step && C[1].on && Math.hypot(C[1].pos[0] - c.pos[0], C[1].pos[2] - c.pos[2]) < 1.6 ? 1 : 0; S.poolBoth = (S.poolBoth || 0) + (pbT - (S.poolBoth || 0)) * Math.min(1, dt * 1.5); }
     if (c.i === 1 && S.duo === 'follow' && S.lead === 1 && !c.step && !c.path.length && C[0].on && !C[0].hidden && (C[0].step || C[0].path.length || C[0].fade) && Math.hypot(C[0].pos[0] - c.pos[0], C[0].pos[2] - c.pos[2]) > 0.9) c.faceT = Math.atan2(C[0].pos[0] - c.pos[0], C[0].pos[2] - c.pos[2]); // 师傅走在前头，停半步回身等阿蓝
-    if (steadyHold()) { var lvd = S.world.byId.lv.def.lever, lx2 = (lvd.from[0] + lvd.to[0]) / 2, lz2 = lvd.from[2]; c.faceT = Math.atan2(lx2 - c.pos[0], lz2 - c.pos[2]); }
+    if (steadyHold()) { var lvd = S.world.byId.lv.def.lever, lx2 = clamp(c.pos[0], lvd.from[0], lvd.to[0]), lz2 = lvd.from[2]; c.faceT = Math.atan2(lx2 - c.pos[0], lz2 - c.pos[2]); }
     if (c.nod > 0) c.nod = Math.max(0, c.nod - dt); if (c.reach > 0) c.reach = Math.max(0, c.reach - dt);
   }
   function steadyHold() { // 终章：两人都在杆边扶住
     if (!S.def || !S.def.reunite || !S.met || !S.world) return false; var lv = S.world.byId.lv; if (!lv || !lv.steady) return false;
     return L.steadyOK(S.world, lv) && !C[0].step && !C[1].step && C[1].node && C[1].node.cell && C[1].node.cell.join() === lv.steady.m.join();
   }
-  function startLean(c) { var A = c.an; return A ? 0.14 * Math.exp(-A.st * 5) * (1 - Math.exp(-A.st * 30)) : 0; }
-  function nodK(c) { var n = c.nod || 0; return n > 0 ? Math.sin((1 - n / 0.7) * Math.PI * 2) * Math.sin((1 - n / 0.7) * Math.PI) : 0; }
-  // 师傅：杖尖与握杖的手（身体局部坐标，未乘 1.32）
-  function caneRig(c) {
-    var aside = masterBusy(c), st = c.step, tipZ = 0.07, H = [0.255, 0.27, 0.07];
-    if (st) { var u = st.t; tipZ = u < 0.2 ? 0.07 + 0.16 * Math.sin(u / 0.2 * Math.PI / 2) : 0.23 - 0.3 * clamp((u - 0.2) / 0.8, 0, 1); H = [0.255, 0.27 + 0.015 * Math.sin(u * Math.PI), 0.08 + 0.04 * Math.sin(Math.min(1, u / 0.2) * Math.PI / 2)]; }
-    var T = [0.275, 0, tipZ];
-    if (aside) { T = [0.33, 0, -0.12]; H = null; }
-    return { T: T, H: H, aside: aside };
-  }
   function masterBusy(c) {
     if (c.i !== 1) return false;
     if (c.pull > 0.2) return true;
     var d = S.drag; if (d && d.on && d.part && (d.part.def.master || (c.node && c.node.part === d.part))) return true;
-    if (S.def && S.def.reunite && S.world) { var lv = S.world.byId.lv; if (lv && (lv.anim || lv.state > 0 || steadyHold())) return true; }
+    if (S.def && S.def.reunite && S.world) { var lv = S.world.byId.lv; if (lv && (lv.anim || steadyHold())) return true; }
     return false;
-  }
-  function armTo(base, sh, tgt) { // 手臂从肩 sh 指向 tgt（局部坐标）→ [rz, rx]
-    var d = [tgt[0] - sh[0], tgt[1] - sh[1], tgt[2] - sh[2]], l = Math.hypot(d[0], d[1], d[2]) || 1; d = [d[0] / l, d[1] / l, d[2] / l];
-    var rx = -Math.asin(clamp(d[2], -1, 1)), rz = Math.atan2(d[0], -d[1]); void base; return [rz, rx];
-  }
-  function charList15(list, c, base, o, P, f) {
-    var a = c.vis, A = c.an || { la: 0, lb: 0, pk: 0 };
-    if (c.i === 0) {
-      list.push({ m: CM[0].pack, model: M.chain(base, M.tr(0, A.pk * 0.06, 0)), o: o });
-      var hk = S.hatOff ? clamp(S.hatOff.t / 1.4, 0, 1) : 0, hold = S.hat ? ease(clamp((hk - 0.3) / 0.7, 0, 1)) : 0, idle = 0.05 * Math.sin(S.t * 1.5);
-      var ph = c.step ? Math.sin(Math.PI * 2 * c.step.t) : 0, nk = nodK(c), ham = S.def && S.def.feel === 'hammer' && (c.nod || 0) > 0;
-      // 左臂：摘帽 / 制胎时举小锤点头
-      var sh2 = steadyHold() ? 1 : 0, lx = sh2 ? -1.15 : (c.step ? 0.55 * ph : idle) * (1 - hold) - 0.95 * hold - (ham ? 1.1 * Math.sin(Math.min(1, (0.7 - c.nod) / 0.25) * Math.PI / 2) * (c.nod > 0.15 ? 1 : c.nod / 0.15) : 0);
-      var la = M.chain(base, M.tr(-0.118, 0.465, 0), M.rot('z', -0.14 + 0.3 * hold), M.rot('x', lx));
-      list.push({ m: CM[0].arm, model: la, o: o });
-      if (ham) list.push({ m: CM[0].hammer, model: M.chain(la, M.tr(0, -0.25, 0.02)), o: o });
-      // 右臂提灯：手略向前、向下
-      var ra = M.chain(base, M.tr(0.118, 0.465, 0), M.rot('z', 0.2), M.rot('x', -0.55 - (c.step ? 0.08 * ph : 0)));
-      list.push({ m: CM[0].arm, model: ra, o: o });
-      var hp = xfPt(ra, [0, -0.262, 0]);
-      var lm = M.chain(M.tr(hp[0], hp[1], hp[2]), M.rot('y', f), M.rot('x', A.la), M.rot('z', A.lb * 0.6), M.sc(1.32, 1.32, 1.32));
-      c.lanP = xfPt(lm, [0, -0.125, 0]); c.lanG = [c.lanP[0], P[1] + 0.52, c.lanP[2]];
-      list.push({ m: CM[0].lantern, model: lm, o: { alpha: a, noShadow: true } });
-      void nk;
-    } else {
-      var rg = caneRig(c), sk = 0.27;
-      var bk = 0.55 + (c.step ? 0.08 * Math.sin(Math.PI * 2 * c.step.t) : 0);
-      var busy = rg.aside, rch = c.reach > 0 ? Math.sin((1 - c.reach / 0.9) * Math.PI) : 0;
-      // 左臂：平时背在身后；掐丝时伸出去又收回；操作机关时向前
-      var lax = busy ? -0.55 : bk - 1.25 * rch, laz = busy ? 0.12 : 0.32 - 0.2 * rch;
-      list.push({ m: CM[1].arm, model: M.chain(base, M.tr(-0.13, 0.43, -0.01), M.rot('z', laz), M.rot('x', lax)), o: o });
-      if (rg.H) {
-        var an = armTo(base, [0.13, 0.43, -0.01], rg.H);
-        list.push({ m: CM[1].arm, model: M.chain(base, M.tr(0.13, 0.43, -0.01), M.rot('z', an[0]), M.rot('x', an[1])), o: o });
-        var dz = rg.H[2] - rg.T[2], dy = rg.H[1] - rg.T[1], dx = rg.H[0] - rg.T[0], ln = Math.hypot(dx, dy, dz);
-        list.push({ m: CM[1].cane, model: M.chain(base, M.tr(rg.T[0], rg.T[1] + 0.005, rg.T[2]), M.rot('x', Math.atan2(dz, dy)), M.rot('z', -Math.atan2(dx, dy)), M.sc(1, ln, 1)), o: o });
-      } else {
-        list.push({ m: CM[1].arm, model: M.chain(base, M.tr(0.13, 0.43, -0.01), M.rot('z', -0.12), M.rot('x', -0.55)), o: o });
-        list.push({ m: CM[1].cane, model: M.chain(base, M.tr(rg.T[0], 0.005, rg.T[2]), M.rot('z', -0.1), M.rot('x', 0.12), M.sc(1, sk, 1)), o: o });
-      }
-    }
   }
   function renderStack() {
     var pal = S.pal, st = S.stackT || 0, ppu = Math.min(H * 0.72 / (SH + 1.2), W * 0.86 / 6.4) * (1.25 - 0.25 * ease(clamp(st / 8, 0, 1)));
@@ -3358,6 +3270,11 @@
     var o = oreOf(id), first = !save.orePick;
     save.oreColor = o.id; save.orePick = 1; S.orePickedHere = 1; persist(); FINPAT = null;
     craftPal(); rebuildParts();
+    if (C[1].on && !C[1].step) {
+      C[1].reach = 0.9;
+      C[1].faceT = Math.atan2(C[0].pos[0] - C[1].pos[0], C[0].pos[2] - C[1].pos[2]);
+      after(0.48, function () { if (!C[0].step) C[0].nod = 0.7; });
+    }
     AU.pick(ORES.indexOf(o)); HAP('fill'); burst(it.at, 26, o.c, 1.6, 1.1, -0.4); S.pulses.push({ p: it.at.slice(), t: -0.05, dur: 1.2, col: o.c });
     gdNote('收了一块「' + o.name + '」作色样' + (first ? '——这一程的釉地，就从这个颜色起' : ''), 2.8);
     HWE('pick', { kind: 'ore', id: o.id, name: o.name, col: o.c });
@@ -3444,6 +3361,7 @@
       return;
     }
     p.taps = (p.taps || 0) + 1; p.hitT = 0.32; ld.nod = 0.7; ld.faceT = Math.atan2(p.nodes[0].cell[0] - ld.pos[0], p.nodes[0].cell[2] - ld.pos[2]);
+    if (C[0].on && !C[0].step) C[0].nod = 0.7; // 阿蓝跟着师傅举起小锤
     AU.hammerTap(p.taps); HAP('copper'); var cc = partCenter(p); burst([cc[0], cc[1] + 0.1, cc[2]], 10, '#ffb060', 1.4, 1.0, 0.6);
     var qk = qg(); qk.kts.push(qgNow()); if (qk.kts.length > 160) qk.kts.shift();
     S.knock = (S.knock || 0) + 1; S.vdHit = 1; qiCount('knocks', 'w' + p.id + p.taps + ',' + Math.round((x || 0) / 16) + ',' + Math.round((y || 0) / 16)); HWE('knock', { n: S.knock, part: p.id });
@@ -3613,7 +3531,7 @@
     if (CM.door) list.push({ m: CM.door, model: M.id(), o: { alpha: 0.42 + 0.06 * Math.sin(t * 1.7) + (S.won ? 0.3 : 0), noShadow: true, late: true, noDepth: true } });
     if (!S.tokenTaken) { var gn = S.world.nodes.filter(function (n) { return n.goal; })[0]; if (gn) { var gp = standNow(gn); list.push({ m: CM.token, model: M.chain(M.tr(gp[0], gp[1] + 0.95 + 0.06 * Math.sin(t * 1.8), gp[2]), M.rot('y', t * 0.9)), o: { noShadow: true } }); } }
     facadeDraw(list, t); knockList(list);
-    charList(list, C[0]); charList(list, C[1]);
+    placeHeroes(); charList(list, C[0]); charList(list, C[1]);
     if (window.RITE) RITE.list(list, t); // 第十六版：供器、礼生、典仪……
     var key = pal.key, keyC = hex(pal.keyC), amb = pal.amb || 0.32;
     R.frame({ cam: [RX, UY, VZ], center: cam.c, sx: 2 * cam.ppu / W, sy: 2 * cam.ppu / H, offY: -2 * (cam.base + cam.intro) / H,
@@ -3679,7 +3597,7 @@
   window.addEventListener('focus', function () { if (!document.hidden) AU.pause(false); });
   ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { if (!document.hidden) AU.wake && AU.wake(); }, true); });
 
-  buildChars(); buildChars15(); setMuteUI();
+  setMuteUI();
   S.pal = LEVELS[0].pal; S.def = LEVELS[0]; resize();
   var qs = /[?&]lv=(\d)/.exec(location.search);
   if (qs) enterChapter(clamp(+qs[1], 0, LEVELS.length - 1), false); else openScene();
