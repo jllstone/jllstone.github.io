@@ -99,6 +99,22 @@
     }
     var top = prof[prof.length - 1]; if (top[0] > 0) this.cyl(cx, by + top[1] - 0.001, cz, top[0], top[0], 0.001, col, seg);
   };
+  // 第十七版·二：顺滑车削（剖面点上的法线取相邻两段的平均）——人物长衫不再一圈圈起棱
+  Geo.prototype.latheS = function (cx, by, cz, prof, col, seg) {
+    seg = seg || 18; var N = [], k, i;
+    var sn = function (k) { var dy = prof[k + 1][1] - prof[k][1], dr = prof[k][0] - prof[k + 1][0], l = Math.sqrt(dy * dy + dr * dr) || 1; return [dy / l, dr / l]; };
+    for (k = 0; k < prof.length; k++) { var a = k > 0 ? sn(k - 1) : null, b = k < prof.length - 1 ? sn(k) : null, m = a && b ? [a[0] + b[0], a[1] + b[1]] : (a || b), l = Math.hypot(m[0], m[1]) || 1; N.push([m[0] / l, m[1] / l]); }
+    for (k = 0; k < prof.length - 1; k++) {
+      var r0 = prof[k][0], y0 = prof[k][1], r1 = prof[k + 1][0], y1 = prof[k + 1][1], A = N[k], B = N[k + 1];
+      for (i = 0; i < seg; i++) {
+        var a0 = i / seg * 6.2831853, a1 = (i + 1) / seg * 6.2831853, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        var p00 = [cx + r0 * c0, by + y0, cz + r0 * s0], p01 = [cx + r0 * c1, by + y0, cz + r0 * s1], p10 = [cx + r1 * c0, by + y1, cz + r1 * s0], p11 = [cx + r1 * c1, by + y1, cz + r1 * s1];
+        var n00 = [A[0] * c0, A[1], A[0] * s0], n01 = [A[0] * c1, A[1], A[0] * s1], n10 = [B[0] * c0, B[1], B[0] * s0], n11 = [B[0] * c1, B[1], B[0] * s1];
+        this.v(p00, n00, col); this.v(p01, n01, col); this.v(p11, n11, col);
+        this.v(p00, n00, col); this.v(p11, n11, col); this.v(p10, n10, col);
+      }
+    }
+  };
   Geo.prototype.sphere = function (cx, cy, cz, rx, ry, rz, col, seg) {
     if (ry === undefined || typeof ry !== 'number') { col = ry; seg = rz; ry = rz = rx; }
     var m = seg || 12, n = Math.max(3, m >> 1) + 2, self = this;

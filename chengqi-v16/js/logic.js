@@ -117,11 +117,18 @@
   function warm(W, p) { return W.seam !== null && uOf(p) < W.seam; }
   // 裂隙能否挪到 s：有人站着的铜丝桥不能被烧软
   function canSeam(W, s) {
+    if (seamWhy(W, s)) return false;
+    return true;
+  }
+  // 第十七版·七：火里的地面不能站人——红色一侧整片不可走；裂隙也不能拨过有人站着的格子
+  function hotCell(W, c) { return W.def.seam && W.def.seam.hot && W.seam !== null && c[0] - c[2] < W.seam; }
+  function seamWhy(W, s) {
+    for (var j = 0; j < W.chars.length; j++) { var n = W.chars[j]; if (W.def.seam && W.def.seam.hot && n && n.cell && !n.part.temper && n.cell[0] - n.cell[2] < s) return 'stand'; }
     for (var i = 0; i < W.parts.length; i++) {
       var p = W.parts[i]; if (!p.temper || !anyOn(W, p)) continue;
-      if ((uOf(p) < s) !== warm(W, p)) return false;
+      if ((uOf(p) < s) !== warm(W, p)) return 'bridge';
     }
-    return true;
+    return '';
   }
   // 师傅的颤杆：要阿蓝走到他身边扶住，才稳得住
   function steadyOK(W, p) {
@@ -157,6 +164,7 @@
       else {
         n.stand = [wc[0], wc[1] + 0.5, wc[2]];
         if (n.active && occ[key(wc[0], wc[1] + 1, wc[2])]) n.active = false;
+        if (n.active && !p.temper && hotCell(W, wc) && !occupied(W, n)) n.active = false; // 火里的地面
       }
     }
     // 双晕砖：站位决定；有人站着的砖保持有效
@@ -298,7 +306,7 @@
     return !!(a && b && a !== b && (a.goal || a.goal2) && (b.goal || b.goal2));
   }
 
-  var api = { canHammer: canHammer, autoAlign: autoAlign, partOpen: partOpen, warm: warm, uOf: uOf, canSeam: canSeam, steadyOK: steadyOK, build: build, settle: settle, path: path, edge: edge, locked: locked, anyOn: anyOn, followTarget: followTarget, canFill: canFill, chainWhy: chainWhy, autoWire: autoWire, meetCheck: meetCheck, atGoal: atGoal, drain: drain, needsMet: needsMet,
+  var api = { seamWhy: seamWhy, hotCell: hotCell, canHammer: canHammer, autoAlign: autoAlign, partOpen: partOpen, warm: warm, uOf: uOf, canSeam: canSeam, steadyOK: steadyOK, build: build, settle: settle, path: path, edge: edge, locked: locked, anyOn: anyOn, followTarget: followTarget, canFill: canFill, chainWhy: chainWhy, autoWire: autoWire, meetCheck: meetCheck, atGoal: atGoal, drain: drain, needsMet: needsMet,
     occupied: occupied, scr: scr, tPoint: tPoint, tCell: tCell, rot90: rot90, AXV: AXV, key: key };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SY_LOGIC = api;
 })(typeof window !== 'undefined' ? window : this);
