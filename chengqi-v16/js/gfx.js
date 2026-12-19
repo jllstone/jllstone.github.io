@@ -300,6 +300,12 @@
       gl.drawArrays(gl.TRIANGLES, 0, it.m.n);
     };
     for (i = 0; i < list.length; i++) if (list[i].m && !list[i].o.late) draw(list[i]);
+    // 角色使用已完成的 PNG / GIF 整帧，与地形共用深度缓冲。
+    if (root.CQActors && root.CQActors.draw(gl, v, list)) {
+      gl.useProgram(P.pr);
+      for (var k3 = 0; k3 < 8; k3++) gl.disableVertexAttribArray(k3);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.smTex);
+    }
     for (i = 0; i < list.length; i++) if (list[i].m && list[i].o.late) draw(list[i]);
     gl.depthMask(true);
     if (!this.smOK) void self;

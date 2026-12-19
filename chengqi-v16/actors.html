@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>六向角色动作图鉴 · 成器·器以藏礼</title>
+<style>
+:root {
+  color-scheme:light;
+  --paper:#f4f0e6; --sheet:#fcfaf3; --ink:#233939; --secondary:#586865;
+  --accent:#176862; --on-accent:#fffdf4; --line:#d4d2c3; --line-faint:#e3e1d7;
+  --gold:#997037; --stamp:#a53a2d; --tint:#e4ebe2; --shadow:#46351f38;
+  --song:"Songti SC",STSong,"Noto Serif CJK SC","Noto Serif SC",SimSun,serif;
+  --sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+}
+html.night {
+  color-scheme:dark;
+  --paper:#15252d; --sheet:#213542; --ink:#fff5df; --secondary:#bdc9c6;
+  --accent:#92d6c6; --on-accent:#142b2b; --line:#465858; --line-faint:#344d56;
+  --gold:#e0bb7d; --stamp:#b54b40; --tint:#2a454b; --shadow:#0009;
+}
+* {box-sizing:border-box}
+body,h1,h2,p,figure {margin:0}
+body {
+  font:15px/1.55 var(--sans); color:var(--ink); background:var(--paper);
+  padding:max(0px,env(safe-area-inset-top)) max(18px,3.8vw) max(10px,env(safe-area-inset-bottom));
+  -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent;
+}
+[hidden]{display:none!important}
+button,select,a {font:inherit; color:inherit; cursor:pointer; touch-action:manipulation}
+button,select {padding:0; margin:0; background:none; border:0}
+button {text-align:inherit}
+a {text-decoration:none}
+a:hover,button:hover {color:var(--accent)}
+a:focus-visible,button:focus-visible,select:focus-visible {outline:2px solid var(--gold); outline-offset:2px}
+img {display:block; user-select:none; -webkit-user-drag:none}
+svg {flex:none; display:inline-block; width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round}
+.wrap {max-width:1380px; margin:auto}
+header,.brand,.tools,.toolbar,.players,.raw,.viewer-head,.viewer-foot {display:flex; align-items:center}
+header {min-height:65px; justify-content:space-between; border-bottom:1px solid var(--line)}
+.brand {gap:12px}
+.wordmark {font:bold 30px/1 var(--song); letter-spacing:.13em; color:var(--accent)}
+.seal {
+  writing-mode:vertical-rl; display:block; padding:3px; background:var(--stamp); color:#fff7e8;
+  border-radius:3px; outline:1px solid #fff7e88a; outline-offset:-2px; font:bold 11px/1.08 var(--song); letter-spacing:1px
+}
+h1 {font:600 20px/1.15 var(--song); letter-spacing:.13em; border-left:1px solid var(--line); margin-left:10px; padding-left:22px}
+.tools {gap:24px; font:13px/1.2 var(--sans)}
+.tools>* {display:flex; align-items:center; gap:8px; height:38px}
+.tools a {color:var(--accent)}
+.night .moon,html:not(.night) .sun {display:none}
+#cast {
+  display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:0; border-bottom:1px solid var(--line);
+  padding-top:5px
+}
+.person {display:grid; justify-items:center; position:relative; padding:0 2px 10px; border-bottom:2px solid transparent}
+.person span:last-child {font:600 15px/1.3 var(--song); letter-spacing:.08em; margin-top:5px; white-space:nowrap}
+.person[aria-pressed="true"] {color:var(--accent); border-color:currentColor; background:linear-gradient(to top,var(--tint),transparent 80%)}
+.person[aria-pressed="true"]:after {content:""; position:absolute; bottom:-4px; background:currentColor; width:7px; height:7px; transform:rotate(45deg)}
+.portrait {display:grid; align-items:end; justify-items:center; position:relative; height:clamp(76px,11vh,112px); width:100%}
+.portrait::before,.plate::before {content:""; position:absolute; pointer-events:none; bottom:1%; height:7%; width:43%; border-radius:50%; background:radial-gradient(ellipse,var(--shadow),transparent 68%)}
+.portrait img {position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; scale:var(--height,1); transform-origin:center 95.33%}
+.person:hover img {transform:translateY(-2px)}
+main {display:grid; grid-template-columns: minmax(168px,17%) minmax(0,1fr); gap:clamp(22px,3.3vw,50px); margin-top:clamp(15px,2.4vh,38px)}
+.role-head {padding:1px 0 14px; border-bottom:1px solid var(--line)}
+h2 {font:600 clamp(23px,2vw,30px)/1.3 var(--song); letter-spacing:.1em}
+#descriptor {font-size:13px; color:var(--secondary); margin-top:4px; letter-spacing:.08em}
+#actions {display:grid; gap:2px; margin-top:12px; padding-bottom:6px}
+.action {
+  display:grid; grid-template-columns:26px 1fr 12px; align-items:center; min-height:clamp(31px,4.3vh,43px);
+  padding:4px 10px; gap:5px; color:var(--secondary); font:500 15px/1.45 var(--sans)
+}
+.action:hover {background:var(--tint)}
+.action[aria-pressed="true"] {color:var(--on-accent); background:var(--accent)}
+.action[aria-pressed="true"]::after {content:""; width:6px; height:6px; justify-self:center; border:1px solid currentColor; transform:rotate(45deg)}
+.action .num {font:15px/1 Georgia,serif; font-variant-numeric:tabular-nums; opacity:.76}
+#compact {display:none}
+.stage {min-width:0}
+.toolbar {justify-content:space-between; min-height:49px; padding-bottom:13px; gap:8px}
+h2#take {font-size:22px; white-space:nowrap; letter-spacing:.09em}
+.subtitle {color:var(--secondary); font-size:13px; margin-left:16px; font-variant-numeric:tabular-nums}
+.players {gap:7px; flex:none; margin-left:auto}
+.transport {display:flex; justify-content:center; align-items:center; width:32px; height:36px; border-radius:50%}
+.transport:hover {background:var(--tint)}
+#play {background:var(--accent); color:var(--on-accent); width:36px}
+#play:hover {filter:brightness(1.12)}
+#play svg {fill:currentColor; stroke:none; width:16px; height:16px}
+#play[data-playing="true"] .play-mark,#play[data-playing="false"] .pause-mark {display:none}
+#step-count {display:inline-block; min-width:55px; text-align:center; font:15px/1.1 Georgia,serif; font-variant-numeric:tabular-nums; letter-spacing:.04em; color:var(--secondary)}
+#frames {display:flex; gap:3px; padding:0 6px; width:clamp(90px,10vw,170px)}
+#frames button {height:30px; display:grid; align-items:center; flex:1; min-width:5px}
+#frames button::before {content:""; height:5px; border-radius:1px; background:var(--line)}
+#frames button[aria-current="step"]::before {background:var(--accent); height:7px}
+#frames button:hover::before {background:var(--gold)}
+#speed {font:13px/1.4 var(--sans); padding:5px 2px; cursor:pointer}
+option {background:var(--sheet); color:var(--ink)}
+#views {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); background:var(--line-faint); gap:1px;
+  border:1px solid var(--line)
+}
+figure {display:flex; flex-direction:column; min-width:0; background:var(--sheet); padding:0 clamp(12px,1.4vw,22px) 8px}
+.plate {
+  width:100%; height:clamp(170px,calc(43vh - 140px),303px);
+  display:grid; place-items:end center; position:relative; cursor:zoom-in; padding:0
+}
+.plate::before {bottom:1.5%; height:7.5%; width:49%; max-width:142px}
+.plate img {position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom}
+.plate svg {position:absolute; top:17px; right:0; width:16px; height:16px; color:var(--secondary); opacity:0}
+.plate:hover svg,.plate:focus-visible svg {opacity:.9}
+figcaption {display:flex; flex-wrap:wrap; gap:4px; justify-content:space-between; align-items:center; min-height:34px; padding-top:4px}
+.view-name {font:600 15px/1.25 var(--song); letter-spacing:.06em}
+.raw {gap:12px; color:var(--secondary); font:500 11px/1.1 var(--sans); letter-spacing:.06em}
+.raw a {display:flex; gap:2px; align-items:center; justify-content:center; height:30px}
+.raw svg {width:10px; height:10px}
+.raw a:hover {text-decoration:underline; text-underline-offset:3px}
+.help {display:flex; justify-content:space-between; gap:12px; font-size:12px; color:var(--secondary); padding-top:12px}
+.help kbd {font-family:inherit; border:1px solid var(--line); border-radius:3px; padding:0 5px; margin-right:3px}
+dialog {padding:20px 24px; border:1px solid var(--line); width:min(94vw,590px); max-height:95dvh; background:var(--sheet); color:var(--ink)}
+dialog::backdrop {background:#0c1f26bd}
+.viewer-head,.viewer-foot {gap:10px; justify-content:space-between}
+.viewer-head h2 {font-size:19px; letter-spacing:.045em}
+.viewer-head .transport {height:32px}
+.viewer-art {width:100%; height:min(60vh,470px); object-fit:contain}
+.viewer-foot {padding-top:10px; border-top:1px solid var(--line)}
+.viewer-foot .raw {gap:24px; font-size:13px}
+#error {margin:10vh 4vw; text-align:center; font:19px/2 var(--song)}
+@media (max-width:1010px) {
+  body {padding-inline:20px}
+  header {min-height:66px}
+  .person span:last-child {font-size:13px; letter-spacing:.04em}
+  main {grid-template-columns:158px minmax(0,1fr); gap:17px; margin-top:16px}
+  .subtitle {display:none}
+  .plate {height:clamp(158px,20.8vw,220px)}
+  .help span:last-child {display:none}
+  #frames {width:84px; padding:0}
+  .action {padding-inline:6px; font-size:14px; grid-template-columns:22px 1fr 10px}
+  #descriptor {font-size:12px}
+  .players {gap:3px}
+  .raw {gap:9px}
+  .view-name {font-size:14px}
+}
+@media (max-width:790px) {
+  body {padding-inline:14px}
+  header {min-height:60px}
+  .brand {gap:6px}
+  h1 {font-size:17px; margin-left:6px; padding-left:13px; letter-spacing:.06em}
+  .tools {gap:17px}
+  .wordmark {font-size:24px}
+  .seal {font-size:9px}
+  .person span:last-child {font-size:clamp(11px,1.65vw,13px); letter-spacing:.02em}
+  .portrait {height:clamp(58px,10vw,75px)}
+  main {display:block}
+  .role-head {border:0; padding:0}
+  #descriptor {display:inline; margin-left:10px}
+  #role {display:inline; font-size:21px}
+  aside {display:flex; justify-content:space-between; align-items:center; gap:8px}
+  #actions {display:none}
+  #compact {display:block; border:1px solid var(--line); min-width:126px; border-radius:0; padding:7px 9px; font-size:15px; color:var(--accent); background:var(--sheet)}
+  .toolbar {min-height:56px; padding:9px 0}
+  .players {gap:7px}
+  .subtitle {display:block; margin:0}
+  #take {display:none}
+  #frames {width:25vw}
+  .plate {height:clamp(136px,26vw,195px)}
+}
+@media (max-width:610px) {
+  .tools a span,.tools button span {display:none}
+  .tools {gap:5px}
+  .tools>* {width:32px; justify-content:center}
+  .tools svg {width:20px; height:20px}
+  #cast {grid-template-columns:repeat(4,minmax(0,1fr)); padding:0}
+  .portrait {height:65px}
+  .person {padding-bottom:5px}
+  .person span:last-child {font-size:clamp(11px,3.25vw,14px); margin-top:2px}
+  #views {grid-template-columns:repeat(2,minmax(0,1fr))}
+  figure {padding:0 10px 4px}
+  .plate {height:clamp(138px,38vw,206px)}
+  .players {gap:3px; width:100%; justify-content:space-between}
+  .subtitle {display:none}
+  #frames {flex:1; min-width:28px; padding:0 4px}
+  .help {line-height:1.7; font-size:11px}
+  .view-name {font-size:13px}
+  .raw {gap:8px; font-size:10px}
+  .raw svg {display:none}
+  .viewer-head h2 {font-size:17px}
+  .viewer-foot .raw {gap:16px}
+}
+@media (max-width:365px) {
+  body {padding-inline:9px}
+  h1 {font-size:15px; margin-left:1px; padding-left:8px}
+  #descriptor {display:none}
+  .raw {gap:6px}
+  .view-name {letter-spacing:0}
+  figure {padding-inline:7px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <span class="wordmark">成器</span>
+    <span class="seal" aria-label="器以藏礼">器以<br>藏礼</span>
+    <h1>六向角色动作图鉴</h1>
+  </div>
+  <div class="tools">
+    <button id="theme" type="button" aria-label="切换深色底" title="切换深色底">
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      <span>深色底</span>
+    </button>
+    <a href="index.html" aria-label="进入游戏" title="进入游戏"><span>进入游戏</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+  </div>
+</header>
+<nav id="cast" aria-label="选择角色"></nav>
+<p id="error" hidden>未找到角色图集。请将工程包完整解压后，从工程目录打开本页。</p>
+<main id="app" hidden>
+  <aside>
+    <div class="role-head"><h2 id="role"></h2><p id="descriptor"></p></div>
+    <nav id="actions" aria-label="选择动作"></nav>
+    <select id="compact" aria-label="选择动作"></select>
+  </aside>
+  <section class="stage" aria-label="六向动作预览">
+    <div class="toolbar">
+      <h2 id="take"></h2>
+      <span class="subtitle" id="duration"></span>
+      <div class="players">
+        <button id="prev" type="button" class="transport" aria-label="上一帧" title="上一帧">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5 8 12l10 7Z"/></svg>
+        </button>
+        <button id="play" type="button" class="transport" data-playing="true" aria-label="暂停" title="暂停">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path class="play-mark" d="M4 2 18 10 4 18Z"/><path class="pause-mark" d="M4 2h4v16H4zM12 2h4v16h-4z"/></svg>
+        </button>
+        <button id="next" type="button" class="transport" aria-label="下一帧" title="下一帧">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l10 7-10 7Z"/></svg>
+        </button>
+        <div id="frames" role="group" aria-label="跳至指定帧"></div>
+        <span id="step-count"></span>
+        <select id="speed" aria-label="播放速度" title="播放速度">
+          <option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+        </select>
+      </div>
+    </div>
+    <div id="views"></div>
+    <div class="help">
+      <span>点击人物放大。PNG 打开当前帧，GIF 打开完整动作。</span>
+      <span><kbd>空格</kbd> 播放或暂停　<kbd>←</kbd><kbd>→</kbd> 逐帧查看</span>
+    </div>
+  </section>
+</main>
+</div>
+<dialog id="viewer" aria-labelledby="viewer-title">
+  <div class="viewer-head">
+    <h2 id="viewer-title"></h2>
+    <button class="transport" id="close" aria-label="关闭预览" title="关闭预览"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M5 19 19 5"/></svg></button>
+  </div>
+  <img class="viewer-art" id="large" alt="">
+  <div class="viewer-foot">
+    <button class="transport" id="left" aria-label="上一视角" title="上一视角"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div class="raw"><a id="large-png" href="#" target="_blank" rel="noopener">当前帧 PNG ↗</a><a id="large-gif" href="#" target="_blank" rel="noopener">动图 GIF ↗</a></div>
+    <button class="transport" id="right" aria-label="下一视角" title="下一视角"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  </div>
+</dialog>
+<script src="assets/actors/catalog.js"></script>
+<script>
+(function(){
+  'use strict';
+  const el = id => document.getElementById(id);
+  function setTheme(night) {
+    document.documentElement.classList.toggle('night',night);
+    const label = night ? '浅色底' : '深色底';
+    el('theme').querySelector('span').textContent = label;
+    el('theme').title = '切换' + label;
+    el('theme').setAttribute('aria-label', el('theme').title);
+    try { localStorage.setItem('cq.actors.theme', night ? 'night' : 'day'); } catch (_) {}
+  }
+  try { setTheme(localStorage.getItem('cq.actors.theme') === 'night'); } catch (_) {}
+  el('theme').onclick = () => setTheme(!document.documentElement.classList.contains('night'));
+  const catalog = window.CQCatalog;
+  if (!catalog || !catalog.roles || !Object.keys(catalog.roles).length) { el('error').hidden=false; return; }
+  const roles = catalog.roles, views = Object.keys(catalog.views), ids=Object.keys(roles);
+  const descriptors = {
+    alan:'珐琅作学徒', master:'珐琅作匠人', baihu:'朱笔与册页', lisheng:'捧器上殿',
+    cheng:'主持三献', dian:'唱赞引礼', yue:'击钟奏磬', wu:'执籥秉翟'
+  };
+  // 上方阵列按游戏身高比例排列，下方六视图保留源文件画幅。
+  const heights = {alan:1.06, master:.97, baihu:1.21, lisheng:1.21, cheng:1.36, dian:1.27, yue:1.24, wu:.84};
+  const two = n => String(n).padStart(2,'0');
+  const png = (r, pose, view) => 'assets/actors/'+r+'/png/'+pose+'/'+view+'.png';
+  const gif = (r, action, view) => 'assets/actors/'+r+'/gif/'+action+'/'+view+'.gif';
+  function make(tag, parent, cls, text) {
+    const n=document.createElement(tag);
+    if(cls)n.className=cls;
+    if(text!==undefined)n.textContent=text;
+    parent.appendChild(n);
+    return n;
+  }
+  function rawLink(parent, type) {
+    const a=make('a',parent);
+    a.target='_blank'; a.rel='noopener';
+    a.innerHTML=type+'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 10 2M3 2h7v7"/></svg>';
+    return a;
+  }
+  const thumbs={}, actionBtns={}, cards=[];
+  let who, act, seq, frame=0, ticker, viewIx=0, preload=[];
+  let playing=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  ids.forEach(id => {
+    const r=roles[id], idle=r.actions.idle || Object.values(r.actions)[0];
+    const b=thumbs[id]=make('button',el('cast'),'person');
+    const img=make('img',make('span',b,'portrait'));
+    img.alt=''; img.src=png(id,idle.poses[0],'front');
+    img.style.setProperty('--height', (heights[id] || 1.2)/1.2);
+    make('span',b,'',r.name);
+    b.onclick=()=>pickPerson(id);
+  });
+  views.forEach((view,i) => {
+    const fig=make('figure',el('views'));
+    const board=make('button',fig,'plate');
+    board.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6m-11-14v6m-3-3h6"/></svg>';
+    const img=make('img',board);
+    const caption=make('figcaption',fig);
+    make('span',caption,'view-name',catalog.views[view]);
+    const raw=make('span',caption,'raw');
+    cards.push({view: view, board:board, img:img, png:rawLink(raw,'PNG'), gif:rawLink(raw,'GIF')});
+    board.onclick=()=>{ viewIx=i; el('viewer').showModal(); updateViewer(); };
+  });
+  function pickPerson(id, requested) {
+    who=id;
+    const r=roles[id], keys=Object.keys(r.actions);
+    el('role').textContent=r.name;
+    el('descriptor').textContent=descriptors[id] || '';
+    Object.keys(thumbs).forEach(k=>thumbs[k].setAttribute('aria-pressed',k===id));
+    el('actions').replaceChildren(); el('compact').replaceChildren();
+    keys.forEach((k,i)=>{
+      const b=actionBtns[k]=make('button',el('actions'),'action');
+      make('span',b,'num',two(i+1)).setAttribute('aria-hidden','true');
+      make('span',b,'',r.actions[k].name); b.onclick=()=>pickAction(k);
+      make('option',el('compact'),'',r.actions[k].name).value=k;
+    });
+    const preferred = requested || act;
+    pickAction(keys.includes(preferred) ? preferred : keys.find(k=>k!=='idle') || keys[0]);
+  }
+  function pickAction(k) {
+    act=k; seq=roles[who].actions[k]; frame=0;
+    const label=roles[who].name+' · '+seq.name, n=seq.poses.length;
+    Object.keys(roles[who].actions).forEach(id=>actionBtns[id].setAttribute('aria-pressed',id===act));
+    el('compact').value=k;
+    el('take').textContent=seq.name;
+    const total=seq.delay.reduce((sum,d)=>sum+Number(d),0);
+    el('duration').textContent=n+' 帧　'+Number((total/1000).toFixed(2))+' 秒';
+    el('frames').replaceChildren();
+    seq.poses.forEach((pose,i)=>{
+      const b=make('button',el('frames'));
+      b.title='第 '+(i+1)+' 帧 · '+seq.delay[i]+' 毫秒'; b.setAttribute('aria-label',b.title);
+      b.onclick=()=>stepTo(i);
+    });
+    preload=[];
+    cards.forEach(c=>{
+      const desc=label+' · '+catalog.views[c.view];
+      c.img.alt=desc; c.board.setAttribute('aria-label','放大 '+desc);
+      c.png.title=desc+' · 当前帧 PNG'; c.png.setAttribute('aria-label',c.png.title);
+      c.gif.title=desc+' · 完整动作 GIF'; c.gif.setAttribute('aria-label',c.gif.title);
+      c.gif.href=gif(who,act,c.view);
+      new Set(seq.poses).forEach(pose=>{const im=new Image(); im.src=png(who,pose,c.view); preload.push(im);});
+    });
+    display(); schedule();
+  }
+  // 以 GIF 原始帧时长驱动六个 PNG 序列，让所有视角能在同一帧暂停、步进、续播。
+  function display() {
+    cards.forEach(c=>{
+      const url=png(who,seq.poses[frame],c.view);
+      if (c.img.getAttribute('src')!==url) { c.img.src=url; c.png.href=url; }
+    });
+    el('step-count').textContent=two(frame+1)+' / '+two(seq.poses.length);
+    Array.from(el('frames').children).forEach((b,i)=>b.setAttribute('aria-current',i===frame?'step':'false'));
+    if(el('viewer').open)updateViewer();
+  }
+  function schedule() {
+    clearTimeout(ticker);
+    el('play').dataset.playing=String(playing); el('play').title=playing?'暂停':'播放';
+    el('play').setAttribute('aria-label',el('play').title);
+    if (!playing || document.hidden || seq.poses.length<2) return;
+    ticker=setTimeout(()=>{
+      frame=(frame+1)%seq.poses.length; display(); schedule();
+    }, Math.max(12,seq.delay[frame]/Number(el('speed').value)));
+  }
+  function stepTo(i) {
+    playing=false; frame=(i+seq.poses.length)%seq.poses.length; display(); schedule();
+  }
+  function toggle() {playing=!playing;schedule();}
+  function updateViewer() {
+    const c=cards[viewIx];
+    el('viewer-title').textContent=c.img.alt;
+    if(el('large').src!==c.img.src)el('large').src=c.img.src;
+    el('large').alt=c.img.alt;
+    el('large-png').href=c.png.href; el('large-gif').href=c.gif.href;
+  }
+  function turn(d) {viewIx=(viewIx+d+cards.length)%cards.length; updateViewer();}
+  el('compact').onchange=e=>pickAction(e.target.value);
+  el('play').onclick=toggle; el('prev').onclick=()=>stepTo(frame-1); el('next').onclick=()=>stepTo(frame+1);
+  el('speed').onchange=schedule; document.addEventListener('visibilitychange',schedule);
+  el('close').onclick=()=>el('viewer').close();
+  el('left').onclick=()=>turn(-1); el('right').onclick=()=>turn(1);
+  el('viewer').addEventListener('click',e=>{
+    if(e.target!==el('viewer'))return;
+    const b=el('viewer').getBoundingClientRect();
+    if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)el('viewer').close();
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.target.tagName==='SELECT' || e.altKey || e.metaKey || e.ctrlKey)return;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault(); const d=e.key==='ArrowLeft'?-1:1;
+      if(el('viewer').open)turn(d); else stepTo(frame+d);
+    } else if(e.code==='Space' && !e.repeat && e.target.tagName!=='BUTTON') {
+      e.preventDefault(); toggle();
+    }
+  });
+  el('app').hidden=false;
+  const q=new URLSearchParams(location.search);
+  pickPerson(ids.includes(q.get('role'))?q.get('role'):ids[0],q.get('action')||'walk');
+})();
+</script>
+</body>
+</html>
