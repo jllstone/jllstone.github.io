@@ -122,10 +122,23 @@
     { mode: 'gong', root: 55, bpm: 52, lead: 'qin', drone: [43, 50], beatsPerBar: 4, bells: 1,
       A: [[5, 2], [7, 2], [8, 4], [7, 2], [5, 2], [4, 4], [5, 2], [7, 2], [8, 2], [10, 2], [9, 4], [null, 4]],
       B: [[10, 2], [9, 2], [8, 4], [7, 2], [8, 2], [5, 4], [7, 2], [5, 2], [4, 2], [3, 2], [5, 6], [null, 2]] },
-    // 第十六版·释奠（占位）：仿中和韶乐「一字一音」——编钟领奏、特磬相和、搏拊记拍，极慢
-    { mode: 'gong', root: 55, bpm: 34, lead: 'zhong', drone: [43, 50], perc: 'bofu', beatsPerBar: 4,
+    // 第十七版·释奠六段（合成的中和韶乐风格）：「一字一音」——四字一句，一字两拍；编钟领奏、特磬相和、搏拊每小节一记。
+    // 9 迎神《咸平》· 10 奠帛、初献《宁平》· 11 亚献《安平》· 12 终献《景平》· 13 送神《咸平》（收束下行）。柷起（AU.chu）、敔止（AU.yu）。
+    { mode: 'gong', root: 55, bpm: 60, lead: 'zhong', drone: [43, 50], perc: 'bofu', beatsPerBar: 4,
       A: [[5, 2], [7, 2], [8, 2], [7, 2], [5, 2], [4, 2], [5, 4], [8, 2], [9, 2], [10, 2], [9, 2], [8, 2], [7, 2], [8, 4]],
-      B: [[10, 2], [9, 2], [8, 2], [7, 2], [8, 2], [7, 2], [5, 4], [4, 2], [5, 2], [7, 2], [5, 2], [4, 2], [3, 2], [5, 4]] }
+      B: [[10, 2], [9, 2], [8, 2], [7, 2], [8, 2], [7, 2], [5, 4], [4, 2], [5, 2], [7, 2], [5, 2], [4, 2], [3, 2], [5, 4]] },
+    { mode: 'gong', root: 55, bpm: 60, lead: 'zhong', double: 'xiao', drone: [43, 50], perc: 'bofu', beatsPerBar: 4,
+      A: [[7, 2], [8, 2], [10, 2], [9, 2], [8, 2], [7, 2], [8, 4], [10, 2], [9, 2], [8, 2], [10, 2], [9, 2], [7, 2], [8, 4]],
+      B: [[5, 2], [7, 2], [8, 2], [10, 2], [9, 2], [8, 2], [7, 4], [8, 2], [7, 2], [5, 2], [7, 2], [8, 2], [9, 2], [8, 4]] },
+    { mode: 'zhi', root: 55, bpm: 60, lead: 'zhong', double: 'xiao', drone: [43, 50], perc: 'bofu', beatsPerBar: 4,
+      A: [[5, 2], [6, 2], [7, 2], [9, 2], [8, 2], [7, 2], [5, 4], [7, 2], [8, 2], [9, 2], [8, 2], [7, 2], [6, 2], [7, 4]],
+      B: [[9, 2], [8, 2], [7, 2], [8, 2], [9, 2], [10, 2], [9, 4], [8, 2], [7, 2], [6, 2], [5, 2], [6, 2], [7, 2], [5, 4]] },
+    { mode: 'gong', root: 57, bpm: 60, lead: 'zhong', drone: [45, 52], perc: 'bofu', beatsPerBar: 4, bells: 1,
+      A: [[8, 2], [7, 2], [5, 2], [7, 2], [8, 2], [10, 2], [9, 4], [8, 2], [9, 2], [10, 2], [12, 2], [10, 2], [9, 2], [10, 4]],
+      B: [[12, 2], [10, 2], [9, 2], [8, 2], [9, 2], [8, 2], [7, 4], [5, 2], [7, 2], [8, 2], [7, 2], [5, 2], [4, 2], [5, 4]] },
+    { mode: 'gong', root: 55, bpm: 54, lead: 'zhong', drone: [43, 50], perc: 'bofu', beatsPerBar: 4,
+      A: [[10, 2], [9, 2], [8, 2], [7, 2], [5, 2], [4, 2], [5, 4], [7, 2], [5, 2], [4, 2], [3, 2], [2, 2], [3, 2], [0, 4]],
+      B: [[5, 2], [4, 2], [3, 2], [5, 2], [4, 2], [2, 2], [0, 4], [null, 8]] }
   ];
   function notesFor(ch, b0, b1) { // 返回 [beat, kind, midi, durBeats, vel, extra]
     var S = SONGS[ch], out = [], form = [S.A, S.A, S.B, S.A], seq = [], at = 0;
@@ -257,6 +270,8 @@
     kneel: function (b, t, k) { var o = out(b, 1, 0.5); noiseSrc(b, t, 0.18, o, 0.05, 'lowpass', 500, 0.7, 0.02); if (k) qing(b, deg('gong', 67, k % 5), t + 0.04, o, 0.03); },
     xiang: function (b, t) { var o = out(b, 1, 0.8); noiseSrc(b, t, 1.2, o, 0.015, 'highpass', 3000, 0.6, 0.6); qing(b, deg('gong', 67, 4), t + 0.1, o, 0.05); bell(b, 55, t + 0.12, o, 0.05, 3); },
     licheng: function (b, t) { var o = out(b, 1, 1); [0, 2, 4, 5, 7].forEach(function (d, i) { bell(b, deg('gong', 43, d), t + i * 0.5, o, 0.16, 5); qing(b, deg('gong', 67, d), t + i * 0.5 + 0.02, o, 0.05); }); pad(b, [43, 50, 55, 59], t, 6, o, 0.012); drum(b, t + 2.6, o, 0.24, 66); },
+    chu: function (b, t) { var o = out(b, 1, 0.9); for (var i = 0; i < 3; i++) { drum(b, t + i * 0.55, o, 0.34, 62 + i * 4); noiseSrc(b, t + i * 0.55, 0.12, o, 0.08, 'lowpass', 420, 0.8, 0.03); osc(b, 'triangle', 98, t + i * 0.55, 0.16, o, 0.05); } }, // 第十七版：柷——木箱，击三下，乐起
+    yu: function (b, t) { var o = out(b, 1, 0.9); for (var i = 0; i < 3; i++) { var t0 = t + i * 0.75; drum(b, t0, o, 0.14, 180); var w = noiseSrc(b, t0 + 0.08, 0.5, o, 0.05, 'bandpass', 1400, 2.2, 0.05); w.f.frequency.linearRampToValueAtTime(2600, t0 + 0.55); } }, // 敔——木虎，击首三下、刮背三下，乐止
     slice: function (b, t, k) { var o = out(b, 1, 0.9); bell(b, deg('gong', 43, k), t, o, 0.16, 3.6); qing(b, deg('gong', 67, k), t + 0.02, o, 0.04); drum(b, t, o, 0.12, 70 + k * 6); }
   };
 
@@ -273,7 +288,7 @@
     if (cur.pending !== undefined) AU.music(cur.pending);
   };
   function sched() {
-    if (!ctx || !cur.gain) return;
+    if (!ctx || !cur.gain || cur.hushed) return;
     var S = SONGS[cur.ch], spb = 60 / S.bpm, now = ctx.currentTime, until = now + 0.3;
     var b0 = cur.nextBeat, b1 = Math.max(b0, (until - cur.t0) / spb);
     if (b1 <= b0) return;
@@ -281,8 +296,11 @@
     cur.nextBeat = b1;
   }
   function playNoteTo(n, t, spb) { var b2 = { ctx: bus.ctx, cache: bus.cache, noise: bus.noise, mus: cur.gain, musRev: cur.rev, sfx: bus.sfx, sfxRev: bus.sfxRev, revIn: bus.revIn }; playNote(b2, n, t, spb, 1); }
+  AU.hush = function (sec) { // 第十七版：乐止（送神后敔声三刮，音乐渐息、不再排新音；下一次 AU.music 恢复）
+    rec('hush', [sec]); if (!ctx || !cur.gain) return; var now = ctx.currentTime; cur.gain.gain.setTargetAtTime(0.0001, now, (sec || 2) / 3); cur.rev.gain.setTargetAtTime(0.0001, now, (sec || 2) / 2); cur.hushed = 1;
+  };
   AU.music = function (ch) {
-    rec('music', [ch]);
+    rec('music', [ch]); cur.hushed = 0;
     cur.pending = ch; if (!ctx) { cur.ch = ch; return; }
     var now = ctx.currentTime;
     if (cur.gain) { var og = cur.gain, orv = cur.rev; og.gain.setTargetAtTime(0.0001, now, 0.6); orv.gain.setTargetAtTime(0.0001, now, 0.6); setTimeout(function () { og.disconnect(); orv.disconnect(); }, 4000); }

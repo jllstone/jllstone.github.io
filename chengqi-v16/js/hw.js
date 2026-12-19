@@ -11,7 +11,7 @@
  */
 (function () {
   'use strict';
-  var VERSION = 16, CH = 'chengqi-hw';
+  var VERSION = 17, CH = 'chengqi-hw';
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var now = function () { return window.HW && HW.clock ? HW.clock() : performance.now() / 1000; }; // 录演示视频时换成游戏时钟
   var timers = [];
@@ -32,7 +32,7 @@
     showcase: { name: '展柜屏：10″（浏览器第二窗口）' },
     printer: { name: '成器签：热敏打印机（80 mm 576 点 / 58 mm 384 点）', w: 576, band: 128, chunk: 3072 }
   };
-  var CHAP_RGB = [[70, 110, 220], [235, 120, 50], [245, 190, 80], [40, 195, 180], [255, 96, 24], [205, 214, 235], [255, 200, 90], [255, 168, 92], [220, 70, 50], [255, 190, 110]]; // 第十六版：陈设（朱红）、释奠（烛光暖金）
+  var CHAP_RGB = [[70, 110, 220], [235, 120, 50], [245, 190, 80], [40, 195, 180], [255, 96, 24], [205, 214, 235], [255, 200, 90], [255, 168, 92], [255, 190, 110]]; // 第十七版：陈设并入释奠（烛光暖金）
   var FLAP_CH = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5 }; // 掐丝..镀金 → 舵机 1..5（舵机 0 是器座转台）
   var FLAP_OPEN = 110, FLAP_SHUT = 20;
 
