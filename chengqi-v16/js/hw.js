@@ -126,7 +126,7 @@
   function onHall(id, on) {
     var CQ = window.CQ, S = CQ.S, prev = HW.inp[id]; HW.inp[id] = on; if (prev === on) return;
     if (id === 'stand') {
-      if (S.mode === 'open') { if (on) CQ.act.tap(); else CQ.act.pull(); } // 第十五版：放上器座 = 轻触继续（介绍 → 擦拭）；擦过之后拿起来 = 镜头入器
+      if (S.mode === 'open') { if (on) CQ.act.tap(); else CQ.act.pull(); } // 第十五版：放上器座 = 轻触继续；拿起来 = 镜头入器（第十七版·二：开篇不再擦色）
       else if (on && (S.mode === 'card' || S.mode === 'trans' || S.mode === 'inter')) CQ.act.tap();
       pulse([255, 214, 150], 0.45, 0.5); servoAll();
     } else if (id === 'kiln') {
@@ -160,7 +160,7 @@
     var flips = 0, en = 0; for (var i = 1; i < imu.rub.length; i++) { if (imu.rub[i][1] * imu.rub[i - 1][1] < 0) flips++; en += Math.abs(imu.rub[i][1]); }
     var rubbing = flips >= 3 && en / Math.max(1, imu.rub.length) > 70;
     if (rubbing && S.mode === 'play' && CQ.act.polish(0.03)) pulse([235, 240, 255], 0.12, 0.2);
-    if (rubbing && S.mode === 'open' && (!imu.wipeCD || t > imu.wipeCD) && CQ.act.wipe(0.12)) { imu.wipeCD = t + 0.25; pulse([120, 170, 255], 0.15, 0.25); } // 第十五版·开场：手里来回擦实体铜胎 = 擦去屏上那件器的釉色
+    if (rubbing && S.mode === 'open' && (!imu.wipeCD || t > imu.wipeCD) && CQ.act.wipe(0.12)) { imu.wipeCD = t + 0.25; pulse([120, 170, 255], 0.15, 0.25); } // 第十五版·开场：手里摩挲实体铜胎 = 轻触继续（第十七版·二起开篇不再擦色）
     // 静止 1 秒：记下“放平”的姿态；转视角结束
     var moving = gm > 22 || Math.abs(am - 1) > 0.12;
     if (moving) imu.still = 0; else imu.still += dt;
@@ -372,7 +372,7 @@
     x.fillText(S.mode === 'open' ? '作坊' : S.mode === 'fin' ? '成器' : CQ.chLabel(d) + ' · ' + d.name, w * 0.04, h * 0.08);
     x.textAlign = 'right'; x.fillText(CQ.name(), w * 0.96, h * 0.08);
     var hint = $('hint').classList.contains('on') ? $('hint').textContent : '', sy = $('say').classList.contains('on') ? $('saywho').textContent + '：' + $('saytext').textContent : '';
-    var t = HW.printing ? '成器签正在出纸，请稍候' : sy || hint || (S.mode === 'open' ? ({ photo: '雍正七年冬，为孔庙备一份珐琅供器', wipe: HW.has('vessel') ? '拿起铜胎来回擦，擦去釉色' : '在屏上来回擦，擦去釉色', copper: HW.has('io') ? '拿起铜胎，入器' : '轻触，入器', enter: '入器……', name: '给自己起个名字', dive: '入器……' })[S.op && S.op.ph] || '' : S.mode === 'fin' ? CQ.qiWhy() : S.mode === 'end' && gate ? gate.text : '');
+    var t = HW.printing ? '成器签正在出纸，请稍候' : sy || hint || (S.mode === 'open' ? ({ photo: HW.has('io') ? '雍正七年冬，为孔庙备一份珐琅供器 · 拿起铜胎，入器' : '雍正七年冬，为孔庙备一份珐琅供器 · 轻触，入器', enter: '入器……', tunnel: '入器……', name: '给自己起个名字', dive: '入器……' })[S.op && S.op.ph] || '' : S.mode === 'fin' ? CQ.qiWhy() : S.mode === 'end' && gate ? gate.text : '');
     x.fillStyle = '#f3ead6'; x.textAlign = 'center'; var fs = Math.round(h * 0.13); x.font = '600 ' + fs + 'px ' + F();
     var L = wrapLines(x, t, w * 0.9); while (L.length > 4 && fs > 12) { fs -= 2; x.font = '600 ' + fs + 'px ' + F(); L = wrapLines(x, t, w * 0.9); }
     L.forEach(function (ln, i) { x.fillText(ln, w / 2, h * 0.58 + (i - (L.length - 1) / 2) * fs * 1.35); });
