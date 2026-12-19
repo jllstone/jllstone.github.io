@@ -65,10 +65,13 @@
     return hit[m.index].rgba;
   }
   // 平面只在屏幕上展开，深度斜率统一。地形参与遮挡，人物间不会逐肢交错。
+  // 相邻且画格、尺寸、深度策略相同的角色可在一次调用里完成。
+  // 固定顶点带位置编号，逐批只传人物脚下坐标。沿用原有前后顺序和三角形对角线。
+  var GROUP=48;
   var vertex=[
-    'attribute vec2 corner; uniform vec3 base,sc; uniform vec4 opt; uniform vec2 shadow;uniform float clearance;',
+    'attribute vec3 corner; uniform vec3 bases['+GROUP+'],sc; uniform vec4 opt; uniform vec2 shadow;uniform float clearance;',
     'varying vec2 uv;',
-    'void main(){uv=corner; vec2 d=(vec2(corner.x,1.-corner.y)-vec2(.5,.046875))*opt.x*1.33333333;',
+    'void main(){vec3 base=bases[int(corner.z)];uv=corner.xy; vec2 d=(vec2(corner.x,1.-corner.y)-vec2(.5,.046875))*opt.x*1.33333333;',
     'if(opt.y<0.)uv.x=1.-uv.x;',
     'float depth=d.y*opt.z+clearance;',
     'if(shadow.x>.0){d=vec2(corner.x-.5,.5-corner.y)*shadow;depth=d.y*opt.w+clearance;}',
@@ -94,10 +97,15 @@
     var pr=gl.createProgram();
     gl.attachShader(pr,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(pr);
     if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
-    var u={};['base','sc','opt','frame','shadow','clearance','alpha','belt','band[0]'].forEach(function(n){u[n]=gl.getUniformLocation(pr,n);});
+    var u={};['bases[0]','sc','opt','frame','shadow','clearance','alpha','belt','band[0]'].forEach(function(n){u[n]=gl.getUniformLocation(pr,n);});
     var buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
-    var state={pr:pr,u:u,a:gl.getAttribLocation(pr,'corner'),buffer:buffer,pool:new Map()};
+    var corners=[], bases=new Float32Array(GROUP*3), slices=[];
+    for(var i=0;i<GROUP;i++){
+      corners.push(0,0,i, 1,0,i, 0,1,i, 0,1,i, 1,0,i, 1,1,i);
+      slices[i+1]=bases.subarray(0,(i+1)*3);
+    }
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(corners),gl.STATIC_DRAW);
+    var state={pr:pr,u:u,a:gl.getAttribLocation(pr,'corner'),buffer:buffer,pool:new Map(),bases:bases,slices:slices};
     states.set(gl,state);return state;
   }
   function bind(gl,s,m){
@@ -132,27 +140,42 @@
     batch.sort(function(a,b){return (a.z-a.y*slope)-(b.z-b.y*slope);});
     for(var k=0;k<8;k++)gl.disableVertexAttribArray(k);
     gl.useProgram(s.pr);gl.bindBuffer(gl.ARRAY_BUFFER,s.buffer);
-    gl.enableVertexAttribArray(s.a);gl.vertexAttribPointer(s.a,2,gl.FLOAT,false,0,0);
+    gl.enableVertexAttribArray(s.a);gl.vertexAttribPointer(s.a,3,gl.FLOAT,false,0,0);
     gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.frame,0);gl.uniform3f(u.sc,v.sx,v.sy,v.offY);
     gl.depthMask(false);gl.uniform2f(u.belt,0,0);
     gl.uniform4f(u.opt,1,1,slope,-B[1][1]/Math.max(.09,pitch));
-    batch.forEach(function(b){
-      var a=b.a, h=a.h, dy=a.o.groundY===undefined?0:a.o.groundY-a.p[1];
-      gl.uniform3f(u.base,b.x,b.y+dy*B[1][1],b.z+dy*pitch);
-      gl.uniform1f(u.alpha,b.alpha);gl.uniform1f(u.clearance,a.o.stair ? .15:.028);
-      gl.uniform2f(u.shadow,h*.62,h*.42*Math.max(.15,pitch));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-    });
+    function group(from,shadow){
+      var first=batch[from], a=first.a, m=first.m, n=0;
+      while(n<GROUP && from+n<batch.length){
+        var b=batch[from+n], item=b.a;
+        if(n && (b.alpha!==first.alpha || item.h!==a.h || !!item.o.stair!==!!a.o.stair))break;
+        if(n && !shadow && (b.m.id!==m.id || b.m.flip!==m.flip || item.o.belt || a.o.belt))break;
+        var dy=shadow && item.o.groundY!==undefined ? item.o.groundY-item.p[1] : 0;
+        s.bases[3*n]=b.x;s.bases[3*n+1]=b.y+dy*B[1][1];s.bases[3*n+2]=b.z+dy*pitch;
+        n++;
+      }
+      gl.uniform3fv(u['bases[0]'],s.slices[n]);
+      gl.uniform1f(u.alpha,first.alpha);
+      if(shadow){
+        gl.uniform1f(u.clearance,a.o.stair ? .15:.028);
+        gl.uniform2f(u.shadow,a.h*.62,a.h*.42*Math.max(.15,pitch));
+      }else{
+        var mark=m.mark&&m.mark.belt;
+        bind(gl,s,m);
+        gl.uniform4f(u.opt,m.scale,m.flip?-1:1,slope,0);
+        gl.uniform1f(u.clearance,a.o.stair ? .20:.043);
+        if(mark&&a.o.belt&&m.view!=='rear'&&m.view!=='back'){
+          gl.uniform2fv(u.belt,mark);gl.uniform3fv(u['band[0]'],new Float32Array([].concat.apply([],a.o.belt)));
+        }else gl.uniform2f(u.belt,0,0);
+        gl.depthMask(first.alpha>.96);
+      }
+      gl.drawArrays(gl.TRIANGLES,0,6*n);
+      return n;
+    }
+    var j;
+    for(j=0;j<batch.length;)j+=group(j,true);
     gl.uniform2f(u.shadow,0,0);
-    batch.forEach(function(b){
-      var a=b.a, m=b.m, mark=m.mark&&m.mark.belt;
-      bind(gl,s,m);gl.uniform3f(u.base,b.x,b.y,b.z);
-      gl.uniform4f(u.opt,m.scale,m.flip?-1:1,slope,0);
-      gl.uniform1f(u.alpha,b.alpha);gl.uniform1f(u.clearance,a.o.stair ? .20:.043);
-      if(mark&&a.o.belt&&m.view!=='rear'&&m.view!=='back'){
-        gl.uniform2fv(u.belt,mark);gl.uniform3fv(u['band[0]'],new Float32Array([].concat.apply([],a.o.belt)));
-      }else gl.uniform2f(u.belt,0,0);
-      gl.depthMask(b.alpha>.96);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-    });
+    for(j=0;j<batch.length;)j+=group(j,false);
     gl.depthMask(true);return true;
   }
   root.CQActors={add:add,draw:draw,icon:icon};

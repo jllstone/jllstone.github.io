@@ -159,8 +159,10 @@
     'for(int i=0;i<4;i++){vec2 o=vec2(float(i-(i/2)*2)-.5,float(i/2)-.5)*uSMs.y;s+=step(vL.z-b,unpack(texture2D(uSM,vL.xy+o)));}return s*.25;}',
     'void main(){vec3 n=normalize(vN);float mat=floor(vE.y+.5);float e=max(vE.x,uOpt.x);vec3 V=normalize(uCF);',
     // 溶解：釉液自注入点流开 / 氧化渣被磨去
+    '#ifdef DISSOLVE',
     'if(uDis.w>.5){float r=distance(vW,uDis.xyz);if(r>uOpt.w*4.+fbm(vW*3.1)*.6-.3)discard;}',
     'if(uDis.w<-.5){if(fbm(vW*3.1)<uOpt.w*1.08-.04)discard;}',
+    '#endif',
     'vec3 base=vC*uTint.rgb;float sh=.3+.7*shadow(n);float ndl=max(dot(n,uKey),0.);',
     'vec3 amb=mix(uGnd,uSky,n.y*.5+.5);vec3 c;vec3 R=reflect(-V,n);float spec=0.;',
     'if(mat<.5||mat>4.5&&mat<5.5){float g=.9+.1*vn(vW*14.);c=base*g*(amb+uKeyC*ndl*sh);}',
@@ -220,7 +222,10 @@
       return o;
     };
     var common = ['uM', 'uCen', 'uSc', 'uLX', 'uLY', 'uLZ', 'uLS', 'uCR', 'uCU', 'uCF'];
-    this.P = mk(VS, FS, common.concat(['uKey', 'uKeyC', 'uSky', 'uGnd', 'uFogC', 'uFog', 'uOpt', 'uDis', 'uTint', 'uSeam', 'uAdd', 'uPL', 'uPC', 'uPR', 'uSM', 'uSMs']));
+    var uniforms = common.concat(['uKey', 'uKeyC', 'uSky', 'uGnd', 'uFogC', 'uFog', 'uOpt', 'uDis', 'uTint', 'uSeam', 'uAdd', 'uPL', 'uPC', 'uPR', 'uSM', 'uSMs']);
+    // 无溶解效果的画面不使用 discard，让显卡提前跳过被遮挡的像素。
+    this.P = mk(VS, FS, uniforms);
+    this.PD = mk(VS, '#define DISSOLVE\n' + FS, uniforms);
     this.SP = mk(SVS, SFS, common);
     // 阴影贴图
     this.smN = 2048;
@@ -240,11 +245,53 @@
   }
   Renderer.prototype.mesh = function (geo) {
     if (!geo.d.length) return null;
-    var gl = this.gl, b = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(geo.d), gl.STATIC_DRAW);
-    return { buf: b, n: geo.d.length / STRIDE };
+    var gl = this.gl, b = gl.createBuffer(), data = new Float32Array(geo.d);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    // 网格上传后不再改写。记录局部包围盒，供正交相机保守剔除画外整件器物。
+    var lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (var i = 0; i < data.length; i += STRIDE) for (var j = 0; j < 3; j++) {
+      var v = data[i + j]; if (v < lo[j]) lo[j] = v; if (v > hi[j]) hi[j] = v;
+    }
+    for (var k = 0; k < 3; k++) { hi[k] = (hi[k] - lo[k]) * 0.5; lo[k] += hi[k]; }
+    return { buf: b, n: data.length / STRIDE, mid: lo, half: hi };
   };
-  Renderer.prototype.free = function (m) { if (m) this.gl.deleteBuffer(m.buf); };
+  Renderer.prototype.free = function (m) { if (m) { this.gl.deleteBuffer(m.buf); this.shadowState = null; } };
+  function outsideAxis(axis, scale, offset, q, r, m, center) {
+    var x = axis[0], y = axis[1], z = axis[2];
+    var a = x*m[0]+y*m[1]+z*m[2], b = x*m[4]+y*m[5]+z*m[6], c = x*m[8]+y*m[9]+z*m[10];
+    var p = a*q[0]+b*q[1]+c*q[2]+x*(m[12]-center[0])+y*(m[13]-center[1])+z*(m[14]-center[2]);
+    var span = Math.abs(a)*r[0]+Math.abs(b)*r[1]+Math.abs(c)*r[2];
+    return Math.abs(p * scale + offset) > 1.005 + span * Math.abs(scale);
+  }
+  function outsideView(it, v) {
+    var cam = v.cam || ISO, q = it.m.mid, r = it.m.half;
+    return q && (outsideAxis(cam[0], v.sx, 0, q, r, it.model, v.center) ||
+                 outsideAxis(cam[1], v.sy, v.offY, q, r, it.model, v.center));
+  }
+  // 阴影着色器只读主光方向、投影中心、范围和投影物的网格与变换。
+  // 完整比对上一帧快照，按值保存矩阵，避免复用的对象在原地更新后漏刷新。
+  // 镜头以外的物件仍参与投影，灯光、材质与人物在主通道中逐帧更新。
+  function shadowChanged(renderer, v, list, ext) {
+    var s = renderer.shadowState;
+    if (!s) s = renderer.shadowState = { key: [], center: [], casters: [] };
+    var change = s.ext !== ext, i, j, n = 0;
+    s.ext = ext;
+    for (i = 0; i < 3; i++) {
+      if (s.key[i] !== v.key[i] || s.center[i] !== v.center[i]) change = true;
+      s.key[i] = v.key[i]; s.center[i] = v.center[i];
+    }
+    for (i = 0; i < list.length; i++) {
+      var it = list[i]; if (!it.m || it.o.noShadow || it.o.dis) continue;
+      var old = s.casters[n];
+      if (!old) old = s.casters[n] = { matrix: new Float64Array(16) };
+      n++;
+      if (!change && (old.buf !== it.m.buf || old.n !== it.m.n)) change = true;
+      if (!change) for (j = 0; j < 16; j++) if (old.matrix[j] !== it.model[j]) { change = true; break; }
+      if (change) { old.buf = it.m.buf; old.n = it.m.n; old.matrix.set(it.model); }
+    }
+    if (s.casters.length !== n) { s.casters.length = n; change = true; }
+    return change;
+  }
   function bindMesh(gl, P, m) {
     gl.bindBuffer(gl.ARRAY_BUFFER, m.buf);
     var a = P.a, s = STRIDE * 4;
@@ -267,7 +314,7 @@
       gl.uniform3fv(P.u.uLX, LX); gl.uniform3fv(P.u.uLY, LY); gl.uniform3fv(P.u.uLZ, LZ); gl.uniform4f(P.u.uLS, 1 / ext, -1 / (ext * 1.6), 0, 0);
     };
     // 阴影通道
-    if (this.smOK && v.shadows !== false) {
+    if (this.smOK && v.shadows !== false && shadowChanged(this, v, list, ext)) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.smFB); gl.viewport(0, 0, this.smN, this.smN);
       gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND);
       gl.useProgram(this.SP.pr); setCommon(this.SP);
@@ -281,20 +328,23 @@
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.BLEND);
-    var P = this.P, u = P.u;
+    var P = this.P;
+    for (i = 0; i < list.length; i++) if (list[i].m && list[i].o.dis) { P = this.PD; break; }
+    var u = P.u;
     for (var k2 = 0; k2 < 8; k2++) gl.disableVertexAttribArray(k2);
     gl.useProgram(P.pr); setCommon(P);
-    gl.uniform3fv(u.uKey, norm(v.key)); gl.uniform3fv(u.uKeyC, v.keyC); gl.uniform3fv(u.uSky, v.sky); gl.uniform3fv(u.uGnd, v.gnd); gl.uniform3fv(u.uFogC, v.fogC);
+    gl.uniform3fv(u.uKey, LZ); gl.uniform3fv(u.uKeyC, v.keyC); gl.uniform3fv(u.uSky, v.sky); gl.uniform3fv(u.uGnd, v.gnd); gl.uniform3fv(u.uFogC, v.fogC);
     gl.uniform4fv(u.uFog, v.fog); gl.uniform4f(u.uSeam, v.seam !== undefined && v.seam !== null ? v.seam : 0, v.seam !== undefined && v.seam !== null ? 1 : 0, v.time || 0, 0);
     var pl = [], pc = [], pr = [];
     for (i = 0; i < 6; i++) { var L = v.lights[i]; if (L) { pl.push(L.p[0], L.p[1], L.p[2]); pc.push(L.c[0], L.c[1], L.c[2]); pr.push(L.r); } else { pl.push(0, 0, 0); pc.push(0, 0, 0); pr.push(0); } }
     gl.uniform3fv(u.uPL, pl); gl.uniform3fv(u.uPC, pc); gl.uniform1fv(u.uPR, pr);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.smTex); gl.uniform1i(u.uSM, 0); gl.uniform2f(u.uSMs, this.smN, this.smOK && v.shadows !== false ? 1 / this.smN : 0);
     var draw = function (it) {
+      if (outsideView(it, v)) return;
       var o = it.o;
       bindMesh(gl, P, it.m); gl.uniformMatrix4fv(u.uM, false, it.model);
       gl.uniform4f(u.uOpt, o.emis || 0, (o.alpha === undefined ? 1 : o.alpha) * v.ga, v.time, o.dis ? o.dis.k : 0);
-      gl.uniform4f(u.uDis, o.dis && o.dis.p ? o.dis.p[0] : 0, o.dis && o.dis.p ? o.dis.p[1] : 0, o.dis && o.dis.p ? o.dis.p[2] : 0, o.dis ? (o.dis.p ? 1 : -1) : 0);
+      if (u.uDis) gl.uniform4f(u.uDis, o.dis && o.dis.p ? o.dis.p[0] : 0, o.dis && o.dis.p ? o.dis.p[1] : 0, o.dis && o.dis.p ? o.dis.p[2] : 0, o.dis ? (o.dis.p ? 1 : -1) : 0);
       gl.uniform1f(u.uAdd, o.add ? 1 : 0); var t = o.tint || [1, 1, 1, 1]; gl.uniform4f(u.uTint, t[0], t[1], t[2], t[3] === undefined ? 1 : t[3]);
       gl.depthMask(!o.noDepth);
       gl.drawArrays(gl.TRIANGLES, 0, it.m.n);
