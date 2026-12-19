@@ -13,13 +13,12 @@
 <body>
 <canvas id="c"></canvas>
 <div id="tip">展柜屏 · 等待游戏…… 双击全屏</div>
-<script src="js/vase8.js"></script>
 <script src="js/forms.js"></script>
 <script>
 /*
  * 成器 · 第十二版 展柜屏（10″ 竖放的第二块屏）
  * 不跑游戏，只听游戏发来的 {t:'state'}：同一台电脑走 BroadcastChannel；另一台电脑在地址后加 ?hw=ws://电脑IP:8765（tools/bridge.py）。
- * 没人玩时轮播七件传世器；玩的时候显示「这一程」的铜胎（制胎里随锤声变形）；成器后是那件真实的器、名字与器谱号。
+ * 没人玩时轮播七件传世器（第十七版：轮播五供里的三件——炉、烛台、花觚）；玩的时候显示「这一程」的铜胎（制胎里随锤声变形）；成器后是那件真实的器、名字与器谱号。
  */
 (function () {
   var cv = document.getElementById('c'), x = cv.getContext('2d'), W, H, DPR;
@@ -27,8 +26,8 @@
   function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; x.setTransform(DPR, 0, 0, DPR, 0, 0); }
   addEventListener('resize', resize); resize();
   addEventListener('dblclick', function () { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(function () { }); });
-  var ORDER = ['gu', 'shiwen', 'baidi', 'hulu', 'meiping', 'gufu', 'guangkou'], NM = { meiping: '梅瓶', hulu: '葫芦瓶', gu: '觚', gufu: '鼓腹瓶', guangkou: '广口瓶', baidi: '白地瓶', shiwen: '狮纹瓶' };
-  var IM = {}; ORDER.forEach(function (id) { var s = id === 'meiping' ? window.VASE8 : (window.QIFORMS || {})[id]; if (!s) return; var im = new Image(); im.src = s.img; IM[id] = { im: im, w: s.w, h: s.h }; });
+  var ORDER = ['lu', 'zhutai', 'gu'], NM = { lu: '香炉', zhutai: '烛台', gu: '花觚' };
+  var IM = {}; ORDER.forEach(function (id) { var s = (window.QIFORMS || {})[id]; if (!s) return; var im = new Image(); im.src = s.img; IM[id] = { im: im, w: s.w, h: s.h }; });
   var S = null, lastT = 0, t0 = performance.now(), shownVP = null;
   function onMsg(m) { if (!m || m.t !== 'state') { if (m && m.t === 'who') hello(); return; } S = m; lastT = performance.now(); document.getElementById('tip').style.display = 'none'; }
   var bc = new BroadcastChannel('chengqi-hw'); bc.onmessage = function (e) { var m = e.data; if (m && m.from !== 'showcase') onMsg(m); };
