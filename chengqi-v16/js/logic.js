@@ -223,6 +223,7 @@
       var g = W.parts[i]; if (!g.glaze || !g.filled || !anyOn(W, g)) continue;
       for (var k = 0; k < g.glaze.need.length; k++) if (g.glaze.need[k][0] === part.id) return true;
     }
+    if (duoWhy(W, part)) return true;
     if (part.temper && !warm(W, part)) return true; // 冷下来的铜丝是硬的
     if (part.steady && !steadyOK(W, part)) return true;
     if (part.kind !== 'rot' || part.axis === 'y') return false;
@@ -245,7 +246,21 @@
     if (out.length) settle(W);
     return out;
   }
-  function anyOn(W, part) { for (var i = 0; i < W.chars.length; i++) if (W.chars[i] && W.chars[i].part === part) return true; return false; }
+  function anyOn(W, part) { for (var i = 0; i < W.chars.length; i++) if (W.chars[i] && W.chars[i].part === part) return true; return !!(W.fol && W.fol.part === part); }
+  // 评委反馈 3（18.3）：跟在后面的那个人也是实实在在走路的——W.fol 是跟随者脚下的砖（跟随章才有）。
+  //   机关不能把两人拆开：一人在上、一人不在，就不动（升降台、转盘都要两人一起站上去）；
+  //   也不能从跟随者脚下把路抽走（她站着的丝格、横转的金丝）。返回原因，供界面提示。
+  function duoWhy(W, part) {
+    var F = W.fol; if (!F || W.chars.length !== 1) return '';
+    for (var i = 0; i < W.parts.length; i++) {
+      var g = W.parts[i]; if (!g.glaze || !g.filled || F.part !== g) continue;
+      for (var k = 0; k < g.glaze.need.length; k++) if (g.glaze.need[k][0] === part.id) return 'cell';
+    }
+    var A = W.chars[0], onA = !!(A && A.part === part), onF = F.part === part;
+    if (onF && part.kind === 'rot' && part.axis !== 'y') return 'cell';
+    if (onA !== onF) return onA ? 'wait' : 'cell';
+    return '';
+  }
   // 联动 / 托举机关的目标状态
   function followTarget(W, p) {
     if (p.collapse) { // 一次性：所有人都到了指定处，身后的路就塌进火里
@@ -301,12 +316,12 @@
   // 两扇门不分左右：两个人各站一扇即可
   function atGoal(W) {
     var g2 = false; for (var i = 0; i < W.nodes.length; i++) if (W.nodes[i].goal2) { g2 = true; break; }
-    if (!g2) return !!(W.chars[0] && W.chars[0].goal);
+    if (!g2) return !!(W.chars[0] && W.chars[0].goal) && (!W.fol || !!path(W.fol, W.chars[0], [])); // 18.3：跟随的人也得走得到门前
     var a = W.chars[0], b = W.chars[1];
     return !!(a && b && a !== b && (a.goal || a.goal2) && (b.goal || b.goal2));
   }
 
-  var api = { seamWhy: seamWhy, hotCell: hotCell, canHammer: canHammer, autoAlign: autoAlign, partOpen: partOpen, warm: warm, uOf: uOf, canSeam: canSeam, steadyOK: steadyOK, build: build, settle: settle, path: path, edge: edge, locked: locked, anyOn: anyOn, followTarget: followTarget, canFill: canFill, chainWhy: chainWhy, autoWire: autoWire, meetCheck: meetCheck, atGoal: atGoal, drain: drain, needsMet: needsMet,
+  var api = { duoWhy: duoWhy, seamWhy: seamWhy, hotCell: hotCell, canHammer: canHammer, autoAlign: autoAlign, partOpen: partOpen, warm: warm, uOf: uOf, canSeam: canSeam, steadyOK: steadyOK, build: build, settle: settle, path: path, edge: edge, locked: locked, anyOn: anyOn, followTarget: followTarget, canFill: canFill, chainWhy: chainWhy, autoWire: autoWire, meetCheck: meetCheck, atGoal: atGoal, drain: drain, needsMet: needsMet,
     occupied: occupied, scr: scr, tPoint: tPoint, tCell: tCell, rot90: rot90, AXV: AXV, key: key };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SY_LOGIC = api;
 })(typeof window !== 'undefined' ? window : this);

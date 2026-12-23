@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1b2238">
-<meta name="description" content="成器·器以藏礼 — 雍正年间，造办处的老师傅和徒弟阿蓝为重修的曲阜孔庙造一堂掐丝珐琅五供。走过寻矿、制胎、掐丝、点蓝、烧蓝、磨光、镀金、复磨，你这一程的手迹决定成的是香炉、烛台还是花觚；终章在释奠的礼乐里，看它被送上供案。玉不琢，不成器；器以藏礼。">
+<meta name="description" content="成器·器以藏礼 — 雍正年间，造办处的老师傅和他的徒弟为重修的曲阜孔庙造一堂掐丝珐琅五供。走过寻矿、制胎、掐丝、点蓝、烧蓝、磨光、镀金、复磨，你这一程的手迹决定成的是香炉、烛台还是花觚；终章在释奠的礼乐里，看它被送上供案。玉不琢，不成器；器以藏礼。">
 <title>成器·器以藏礼</title>
 <style>
 :root{--k:1;--paper:#1b2238;--gold:#d9b45a;--gold-soft:rgba(217,180,90,.5);--ink:#efe8da;--ink-soft:rgba(239,232,218,.45);--ts:0 1px 10px rgba(0,0,0,.45);--tq:#3fb6a8;
@@ -77,17 +77,17 @@ body.opening #chapter,body.opening #bre,body.opening #bhint,body.opening #who,bo
 #card .c-rule{width:9px;height:9px;border:1px solid var(--gold);transform:rotate(45deg);margin-bottom:30px}
 #card .c-poem{font-size:calc(17px*var(--k));font-weight:500;letter-spacing:.28em;padding-left:.28em;opacity:.9;text-align:center;max-width:22em;line-height:2;text-shadow:var(--ts)}
 
-#levels{z-index:5;background:#08161b}
+#levels{z-index:5;background:#232c4a}
 /* 18.1：关卡目录「瓶形九章」——瓶身九段是九章的缩略，章名在瓶的两侧，引线指到瓶上的金菱；返回键做成金框签条 */
 #lvcv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #lvlist{position:absolute;inset:0;display:block;pointer-events:none}
 #lvlist .lv2{pointer-events:auto}
-.lv2{position:absolute;transform:translate(0,-50%);font-size:calc(15px*var(--k));letter-spacing:.22em;color:#f0d9a0;padding:8px 4px;white-space:nowrap;text-shadow:0 0 10px rgba(255,214,140,.35);cursor:pointer;background:none;border:0}
+.lv2{position:absolute;transform:translate(0,-50%);font-size:calc(15px*var(--k));font-weight:400;letter-spacing:.3em;color:#efe8da;padding:8px 4px;white-space:nowrap;text-shadow:0 1px 8px rgba(0,0,0,.6);cursor:pointer;background:none;border:0}
 .lv2.l{transform:translate(-100%,-50%)}
-.lv2 b{font-weight:700;margin-right:.35em;color:#f6e6b8}
-.lv2.locked{color:rgba(220,206,170,.34);text-shadow:none;cursor:default}.lv2.locked b{color:rgba(220,206,170,.34)}
-.lv2:not(.locked):hover,.lv2.hov{color:#fff3cf;text-shadow:0 0 14px rgba(255,220,150,.8)}
+.lv2 b{font-weight:500;margin-right:.45em;color:#d9b45a}
+.lv2.locked{color:rgba(239,232,218,.32);cursor:default}.lv2.locked b{color:rgba(217,180,90,.32)}
+.lv2:not(.locked):hover,.lv2.hov{color:#fff6e2;text-shadow:0 1px 8px rgba(0,0,0,.6),0 0 12px rgba(255,236,200,.35)}
 #lvclose{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;width:150px;height:44px;padding:0;opacity:0;font-size:1px;color:transparent;background:none;border:0}
 #levels h2{font-size:calc(13px*var(--k));font-weight:700;letter-spacing:.6em;padding-left:.6em;color:var(--gold);margin-bottom:52px}
 #lvlist{display:flex;gap:clamp(10px,3vw,34px);flex-direction:row-reverse;flex-wrap:wrap;justify-content:center}
@@ -203,7 +203,7 @@ body.cap #hud,body.cap #who,body.cap #hint,body.cap #endline{display:none}
       <h1 class="t-name">成器</h1>
       <div class="t-side"><div class="t-gem"></div><div class="t-seal">器以藏礼</div></div>
     </div>
-    <p class="t-pro">玉不琢，不成器；器以藏礼。<br>雍正七年冬，曲阜孔庙重修将成，<br>造办处的老师傅带着徒弟阿蓝，为文庙造一堂五供。</p>
+    <p class="t-pro">玉不琢，不成器；器以藏礼。<br>雍正七年冬，曲阜孔庙重修将成，<br>造办处的老师傅带着徒弟，为文庙造一堂五供。</p>
     <p class="t-go" id="tgo">轻触开始</p>
     <p class="t-en">CHENG QI · VESSELS THAT HOLD THE RITES</p>
   </section>
@@ -234,7 +234,7 @@ body.cap #hud,body.cap #who,body.cap #hint,body.cap #endline{display:none}
 
   <section id="levels" class="screen solid">
     <canvas id="lvcv" aria-hidden="true"></canvas>
-    <h2 class="sr">成器九章 · 九道工序</h2>
+    <h2 class="sr">器之来路 · 从一块矿，到一场礼</h2>
     <div id="lvlist"></div>
     <button id="lvclose" aria-label="返回">返回</button>
   </section>
