@@ -1872,7 +1872,7 @@
     var it = S.inter; if (!it) return; var t = it.t, cc = CARDC[S.idx] || CARDC[0];
     var a = clamp(t / 0.6, 0, 1) * (it.out >= 0 ? 1 - clamp(it.out / 0.75, 0, 1) : 1);
     c.save(); c.globalAlpha = a;
-    paper(c, mixHex(cc[0], '#15121b', 0.72), '#07060a');
+    stage(c, 0.52); c.fillStyle = rgba(cc[0], 0.1); c.fillRect(0, 0, W, H); // 18.4：知识卡也落在同一张展台底上，只染一层本章的釉色
     var isc = S.interScale || 1, small = W < 520, fsS = clamp(Math.min(W / 19.5, H * 0.028), 16, 28) * isc, fsK = Math.max(13.5, fsS * 0.74);
     var mw = Math.min(W * 0.84, fsS * 24), x0 = W / 2, scl = Math.min(W, H) * (small ? 0.085 : 0.07) * (0.6 + 0.4 * isc);
     // 纹样：金丝一笔笔勾出来
@@ -2140,7 +2140,7 @@
     if (window.__openForm) pick = window.__openForm;
     S.mode = 'open'; S.op = { t: 0, ph: 'photo', pt: 0, form: pick, wipe: 0, dust: [], idle: 0 }; S.seq = [];
     opPrep(S.op);
-    if (!OPB.img && window.OPBG) { OPB.img = new Image(); OPB.img.onload = function () { OPB.ok = 1; OPB.key = ''; }; OPB.img.src = window.OPBG; } // 入器之后的底图先解码
+    if (OPB_ON && !OPB.img && window.OPBG) { OPB.img = new Image(); OPB.img.onload = function () { OPB.ok = 1; OPB.key = ''; }; OPB.img.src = window.OPBG; } // 入器之后的底图先解码（仅 ?opbg=1）
     ['title', 'levels', 'finale', 'card'].forEach(function (id) { $(id).classList.remove('on'); });
     $('chapter').classList.remove('on'); $('who').classList.remove('on'); $('endline').classList.remove('on'); setHint(''); say(null);
     $('hud').classList.add('on'); document.body.classList.add('opening');
@@ -2177,15 +2177,10 @@
     if (o.ph === 'tunnel' && o.pt > 2.0) opNext();
     if (o.ph === 'dive' && o.pt > 2.1) { document.body.classList.remove('opening'); if (save.done >= LEVELS.length) newJourney(); enterChapter(save.done >= LEVELS.length ? 0 : save.done, true); }
   }
-  function opBG(c, t, L2, k) { // 作坊案头：暗暖的底、左上一盏油灯、器下一条案沿与影
-    var g = c.createLinearGradient(0, -H, 0, H * 2); g.addColorStop(0, '#0e0b0a'); g.addColorStop(0.6, '#1a1410'); g.addColorStop(1, '#241a13'); c.fillStyle = g; c.fillRect(-W, -H, W * 3, H * 3);
-    var lf = 0.88 + 0.12 * Math.sin(t * 6.3) * Math.sin(t * 2.1), lx = L2.land ? L2.cx - L2.pw * 1.1 : W * 0.12, ly = L2.y + L2.ph * 0.3;
-    g = c.createRadialGradient(lx, ly, 0, lx, ly, Math.max(W, H) * 0.75); g.addColorStop(0, 'rgba(255,176,96,' + 0.26 * lf * k + ')'); g.addColorStop(0.45, 'rgba(255,140,70,' + 0.07 * lf * k + ')'); g.addColorStop(1, 'rgba(255,140,70,0)'); c.fillStyle = g; c.fillRect(-W, -H, W * 3, H * 3);
-    g = c.createRadialGradient(L2.cx, L2.y + L2.ph * 0.4, 0, L2.cx, L2.y + L2.ph * 0.4, L2.ph * 0.75); g.addColorStop(0, 'rgba(255,236,200,' + 0.1 * k + ')'); g.addColorStop(1, 'rgba(255,236,200,0)'); c.fillStyle = g; c.fillRect(-W, -H, W * 3, H * 3); // 一束顶光落在器上
-    c.fillStyle = 'rgba(58,42,30,' + k + ')'; c.fillRect(-W, L2.base + 2, W * 3, H * 2);
-    g = c.createLinearGradient(0, L2.base, 0, L2.base + 40); g.addColorStop(0, 'rgba(255,200,140,' + 0.16 * k + ')'); g.addColorStop(1, 'rgba(255,200,140,0)'); c.fillStyle = g; c.fillRect(-W, L2.base + 2, W * 3, 40);
-    g = c.createRadialGradient(L2.cx, L2.base + 4, 0, L2.cx, L2.base + 4, L2.pw * 0.75); g.addColorStop(0, 'rgba(0,0,0,' + 0.55 * k + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.save(); c.translate(L2.cx, L2.base + 4); c.scale(1, 0.18); c.translate(-L2.cx, -L2.base - 4); c.fillStyle = g; c.fillRect(L2.cx - L2.pw, L2.base - L2.pw, L2.pw * 2, L2.pw * 2); c.restore();
-    for (var i = 0; i < 22; i++) { var dx = hash(i) * W, dy = fract(hash(i + 9) - t * 0.01 * (0.5 + hash(i + 3))) * H; c.fillStyle = 'rgba(255,220,170,' + (0.1 + 0.14 * Math.sin(t + i)) * k + ')'; c.fillRect(dx, dy, 1.5, 1.5); }
+  function opBG(c, t, L2, k) { // 18.4：五供放上与关卡同一套「展台」——靛青夜色、哑金台沿、顶光（原来是棕色木案和油灯，和后面各屏是两个世界）
+    stageLight(c, L2.cx, L2.y + L2.ph * 0.45, Math.max(L2.pw * 0.7, L2.ph * 1.1), k);
+    stageLedge(c, L2.base + 2, L2.cx, Math.max(L2.pw * 0.75, W * 0.42), k);
+    var g = c.createRadialGradient(L2.cx, L2.base + 4, 0, L2.cx, L2.base + 4, L2.pw * 0.75); g.addColorStop(0, 'rgba(0,0,0,' + 0.5 * k + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.save(); c.translate(L2.cx, L2.base + 4); c.scale(1, 0.18); c.translate(-L2.cx, -L2.base - 4); c.fillStyle = g; c.fillRect(L2.cx - L2.pw, L2.base - L2.pw, L2.pw * 2, L2.pw * 2); c.restore();
   }
   function opVessel(c, L2) { // 器：一整堂五供，保持珐琅本色（第十七版·二：不擦色、不变铜黄）
     var o = S.op; if (!o.ok) return;
@@ -2211,7 +2206,7 @@
       if (o.ph === 'name') { spaced(c, '器里的路，要两个人走。', W / 2, Math.max(40, H * 0.5 - ($('namecard').offsetHeight || 260) * 0.35 - 34 * UIK), Math.round(15 * UIK), Math.round(5 * UIK), 'rgba(239,232,218,' + 0.85 * clamp(o.pt / 1.2, 0, 1) + ')'); }
       var fl = o.ph === 'name' ? 1 - clamp(o.pt / 0.9, 0, 1) : (o.named ? 0 : 1 - clamp(o.pt / 0.9, 0, 1)); // 从隧道尽头的光里淡出来
       if (fl > 0) { c.fillStyle = 'rgba(214,236,238,' + fl + ')'; c.fillRect(0, 0, W, H); }
-      if (o.ph === 'dive') { var dk = clamp((o.pt - 1.3) / 0.8, 0, 1); c.fillStyle = 'rgba(5,4,3,' + dk + ')'; c.fillRect(0, 0, W, H); }
+      if (o.ph === 'dive') { var dk = clamp((o.pt - 1.3) / 0.8, 0, 1); c.fillStyle = 'rgba(11,15,31,' + dk + ')'; c.fillRect(0, 0, W, H); }
       return;
     }
     if (o.ph === 'tunnel') { opTunnel(c, o.pt); return; }
@@ -2222,7 +2217,8 @@
     var z2 = Math.pow(zb, zk) * Math.exp(zd * Math.log(Math.max(4, Math.max(W, H) / mw)));
     var fk = ease(clamp(pt / 1.4, 0, 1)), fx2 = W / 2 + (mx - W / 2) * (1 - fk), fy2 = H * 0.5 + (my - H * 0.5) * (1 - fk);
     var lift = ease(clamp((pt - 0.45) / 1.2, 0, 1)), glow = clamp((pt - 0.8) / 1.0, 0, 1), tilt = 0.3 + 0.55 * ease(clamp((pt - 1.0) / 1.6, 0, 1));
-    c.fillStyle = '#0e0b0a'; c.fillRect(0, 0, W, H);
+    c.save(); var zs = Math.pow(z2, 0.25); c.translate(W / 2, H / 2); c.scale(zs, zs); c.translate(-W / 2, -H / 2); stage(c, 0.12); c.restore(); // 天幕略随镜头推近（视差）
+    stageSnow(c, t, 1 - clamp(pt / 1.2, 0, 1), 30);
     c.save();
     c.translate(fx2, fy2); c.scale(z2, z2); c.translate(-mx, -my);
     opBG(c, t, L2, 1);
@@ -2245,7 +2241,7 @@
     }
     c.restore();
     if (en) { var wk = clamp((pt - 2.55) / 0.5, 0, 1); if (wk > 0) { c.fillStyle = 'rgba(214,236,238,' + wk + ')'; c.fillRect(0, 0, W, H); } }
-    var fadeIn = clamp(t / 1.2, 0, 1); if (fadeIn < 1) { c.fillStyle = 'rgba(5,4,3,' + (1 - fadeIn) + ')'; c.fillRect(0, 0, W, H); }
+    var fadeIn = clamp(t / 1.2, 0, 1); if (fadeIn < 1) { c.fillStyle = 'rgba(11,15,31,' + (1 - fadeIn) + ')'; c.fillRect(0, 0, W, H); }
     var ta = o.ph === 'photo' ? 1 : 1 - clamp(o.pt / 0.5, 0, 1);
     if (ta > 0) opText(c, L2, ta);
     if (o.ph === 'photo' && o.pt > 5.4) { var pa = clamp((o.pt - 5.4) / 0.8, 0, 1) * (0.55 + 0.3 * Math.sin(t * 2.2)); spaced(c, '轻点，入器', W / 2, L2.hintY ? L2.hintY : H - 34 * UIK, Math.round(13 * UIK), Math.round(6 * UIK), 'rgba(255,232,190,' + pa + ')'); }
@@ -2253,16 +2249,16 @@
   // 第十七版·二：入器——炉口里一圈圈掐丝珐琅的内壁迎面而来，尽头一点光（参考团队的镜头小样，色彩保持珐琅的青蓝，不变黄）
   function opTunnel(c, pt) {
     var cx = W / 2, cy = H / 2, R = Math.hypot(W, H) * 0.62, N = 13, sp = 2.6, sh = pt * sp;
-    c.fillStyle = '#03121a'; c.fillRect(0, 0, W, H);
-    var g0 = c.createRadialGradient(cx, cy, 0, cx, cy, R); g0.addColorStop(0, 'rgba(40,110,130,0.55)'); g0.addColorStop(1, 'rgba(3,18,26,0)'); c.fillStyle = g0; c.fillRect(0, 0, W, H);
-    var EN = ['#1f5e8c', '#2a8f8a', '#24478f', '#2f7f9a'], DOT = ['#e7a79c', '#e9c34e', '#cf5a40', '#f4ecdb'];
+    c.fillStyle = '#0f1428'; c.fillRect(0, 0, W, H); // 18.4：底色与展台同一靛青；釉色压到关卡砖面的饱和度
+    var g0 = c.createRadialGradient(cx, cy, 0, cx, cy, R); g0.addColorStop(0, 'rgba(70,96,140,0.5)'); g0.addColorStop(1, 'rgba(15,20,40,0)'); c.fillStyle = g0; c.fillRect(0, 0, W, H);
+    var EN = ['#2f5b7e', '#357d79', '#33497e', '#3b7088'], DOT = ['#d9a99f', '#d9b95e', '#c0684f', '#efe6d4'];
     for (var i = N - 1; i >= 0; i--) {
       var zz = ((i - sh) % N + N) % N + 0.55, r1 = R / zz * 1.15, r0 = r1 * 0.8, fog = clamp((zz - 1) / (N - 1), 0, 1), rot = (Math.floor(i + sh) * 0.7) % 6.28 + pt * 0.25;
       if (r1 < 2) continue;
       c.save(); c.globalAlpha = (1 - fog * 0.85) * clamp((N - zz) / 1.5, 0, 1);
       c.beginPath(); c.arc(cx, cy, r1, 0, 6.2832); c.arc(cx, cy, r0, 6.2832, 0, true); c.fillStyle = EN[(Math.floor(i + sh) % 4 + 4) % 4]; c.fill();
-      c.fillStyle = 'rgba(0,10,16,0.35)'; c.beginPath(); c.arc(cx, cy, r0 + (r1 - r0) * 0.25, 0, 6.2832); c.arc(cx, cy, r0, 6.2832, 0, true); c.fill();
-      c.strokeStyle = '#d8b46a'; c.lineWidth = Math.max(0.6, 5 / zz); c.beginPath(); c.arc(cx, cy, r1, 0, 6.2832); c.stroke();
+      c.fillStyle = 'rgba(10,12,26,0.35)'; c.beginPath(); c.arc(cx, cy, r0 + (r1 - r0) * 0.25, 0, 6.2832); c.arc(cx, cy, r0, 6.2832, 0, true); c.fill();
+      c.strokeStyle = '#d0ad62'; c.lineWidth = Math.max(0.6, 5 / zz); c.beginPath(); c.arc(cx, cy, r1, 0, 6.2832); c.stroke();
       c.lineWidth = Math.max(0.4, 2.4 / zz); c.beginPath(); c.arc(cx, cy, r0, 0, 6.2832); c.stroke();
       var nd = 16, rm = (r0 + r1) / 2, ds = (r1 - r0) * 0.16;
       for (var k = 0; k < nd; k++) { var a = rot + k / nd * 6.2832, px = cx + Math.cos(a) * rm, py = cy + Math.sin(a) * rm; c.fillStyle = DOT[k % 4]; c.beginPath(); c.arc(px, py, ds, 0, 6.2832); c.fill(); c.strokeStyle = '#d8b46a'; c.lineWidth = Math.max(0.3, 1.4 / zz); c.beginPath(); c.arc(px, py, ds * 1.7, a + 1.2, a + 4.4); c.stroke(); }
@@ -2274,8 +2270,27 @@
     if (aa > 0) { c.fillStyle = 'rgba(214,236,238,' + aa + ')'; c.fillRect(0, 0, W, H); }
   }
   // 器里的底：团队参考图（js/opbg.js）。横屏两侧用同图的模糊放大补满；金屑缓缓上浮
-  var OPB = { img: null, ok: 0, key: '', cv: null };
+  // 18.4：「器里」改用与关卡、目录同一套画法——展台夜色上一只大器的哑金双线轮廓（我们就在它里面），器口洒下一束光、底雾缓缓流动。
+  //   原来的团队参考图（js/opbg.js，水彩烟云+景深虚化）与前后各屏画法不一，默认不再使用；地址栏加 ?opbg=1 可切回。
+  var OPB = { img: null, ok: 0, key: '', cv: null }, OPB_ON = /[?&]opbg=1/.test(location.search);
   function opInside(c, t, z, pt) {
+    if (OPB_ON) return opInsideImg(c, t, z, pt);
+    var fx = W / 2, fy = H * 0.42, br = 1.0 + 0.02 * Math.sin(t * 0.25), k = clamp(pt / 0.8, 0, 1);
+    c.save(); c.translate(fx, fy); c.scale(z * br, z * br); c.translate(-fx, -fy);
+    stage(c, 0.1);
+    var vh = Math.min(Math.max(H * 1.05, W * 1.48), W * 1.63), vcx = W / 2, vcy = H * 0.56, mn = Math.min(W, H); // 器腹两壁贴着屏幕两侧：我们就在器里
+    var beam = c.createLinearGradient(0, 0, 0, H * 0.85); beam.addColorStop(0, 'rgba(255,238,206,' + 0.15 * k + ')'); beam.addColorStop(1, 'rgba(255,238,206,0)');
+    c.fillStyle = beam; c.beginPath(); c.moveTo(vcx - mn * 0.12, 0); c.lineTo(vcx + mn * 0.12, 0); c.lineTo(vcx + mn * 0.5, H * 0.85); c.lineTo(vcx - mn * 0.5, H * 0.85); c.closePath(); c.fill();
+    c.lineWidth = 1.3; c.strokeStyle = 'rgba(217,180,90,' + 0.42 * k + ')'; vasePath(c, vcx, vcy, vh, VP0); c.stroke();
+    c.lineWidth = 0.8; c.strokeStyle = 'rgba(217,180,90,' + 0.18 * k + ')'; vasePath(c, vcx, vcy, vh * 0.955, VP0); c.stroke();
+    for (var b = 0; b < 3; b++) { var yy = H * (0.66 + b * 0.11) + Math.sin(t * 0.3 + b * 2) * 6, fg = c.createLinearGradient(0, yy - 40, 0, yy + 40); fg.addColorStop(0, 'rgba(120,132,180,0)'); fg.addColorStop(0.5, 'rgba(120,132,180,' + 0.07 * k + ')'); fg.addColorStop(1, 'rgba(120,132,180,0)'); c.fillStyle = fg; c.fillRect(-W, yy - 40, W * 3, 80); }
+    c.restore();
+    for (var i = 0; i < 36; i++) { // 金屑（与器口的光同色，缓缓上浮）
+      var px = hash(i * 3.1) * W, py = H - fract(hash(i + 7.7) + t * 0.012 * (0.6 + hash(i + 2))) * H * 1.1, tw = 0.35 + 0.65 * Math.max(0, Math.sin(t * (0.8 + hash(i)) + i));
+      c.fillStyle = 'rgba(236,206,140,' + (0.2 + 0.45 * tw) * clamp(pt / 1.2, 0, 1) + ')'; var rs = 0.8 + 1.4 * hash(i + 5); c.fillRect(px, py, rs, rs);
+    }
+  }
+  function opInsideImg(c, t, z, pt) {
     if (!OPB.img && window.OPBG) { OPB.img = new Image(); OPB.img.onload = function () { OPB.ok = 1; OPB.key = ''; }; OPB.img.src = window.OPBG; }
     c.fillStyle = '#0b1c22'; c.fillRect(0, 0, W, H);
     if (OPB.ok && OPB.key !== W + 'x' + H) {
@@ -2443,7 +2458,7 @@
   }
   function drawTrans(c) {
     var tn = S.trn, t = tn.t, wr = winRect(), cc = CARDC[tn.loaded ? S.idx : Math.min(CARDC.length - 1, tn.next)];
-    paper(c, '#1f1b26', '#0c0a10');
+    stage(c, 0.45);
     var shr = ease(clamp(t / 0.9, 0, 1)), big = Math.max(W, H) * 3.2 / wr.h, sc = big + (1 - big) * shr, vh = wr.h * sc * VFIT;
     var cs = 1 + (wr.s - 1) * shr; // 窗里的画面跟着缩小
     var tw = transWin(), cyC = wr.cy + (0.5 - tw.tc) * wr.h * VFIT * shr; cs *= 1 + (tw.k - 1) * shr; // 第十版：腰细的器形（葫芦、觚），把画面挪到最宽的那一截
@@ -2686,9 +2701,10 @@
   }
   function drawFinale(c) {
     var f = S.fin, t = f.t, Lo = finLayout(), r = function (k) { var q = FIN_T[k]; return clamp((t - q[0]) / (q[1] - q[0]), 0, 1); };
-    paper(c, '#1e1a26', '#0a080c');
+    stage(c, 0.38); // 18.4：成器与实物，同一张展台底（原为近黑紫色纸底）
     var wrapK = ease(r('wrap')), zoom = 1 - 0.14 * Math.sin(Math.PI * clamp((t - 3.6) / 3.8, 0, 1)); // 一缩一扩
     var F0 = Lo.F, F = vaseFrame(F0.cx, F0.cy, F0.h * zoom);
+    stageLedge(c, F0.y0, F0.cx, Math.max(F0.h * 0.75, Math.min(W * 0.42, F0.h * 1.4)), clamp(t / 1.5, 0, 1)); stageSnow(c, S.t, 0.8, 24);
     var tone = c.createRadialGradient(F.cx, F.cy + F.h * 0.1, 0, F.cx, F.cy, F.h * 1.3); tone.addColorStop(0, rgba(craft().main, 0.16 * clamp(t / 2, 0, 1))); tone.addColorStop(1, rgba(craft().main, 0)); c.fillStyle = tone; c.fillRect(0, 0, W, H); // 第十四版：终章的色调随这一程选的矿色
     var sp = c.createRadialGradient(F.cx, F.cy - F.h * 0.2, 0, F.cx, F.cy, F.h * 0.9); sp.addColorStop(0, 'rgba(255,214,160,' + 0.2 * wrapK + ')'); sp.addColorStop(1, 'rgba(255,214,160,0)'); c.fillStyle = sp; c.fillRect(0, 0, W, H);
     var fp = r('fire'), ph = { copper: ease(clamp((t - 4.2) / 1.2, 0, 1)), fill: ease(r('fill')), fire: Math.sin(Math.PI * fp), fireP: fp, fireDone: clamp(fp * 1.3 - 0.15, 0, 1), polish: r('polish'), gild: ease(r('gild')) };
@@ -2696,7 +2712,7 @@
     var litT = (t - FIN_T.lit[0]) * ((NCRAFT * 0.36 + 1.2) / (FIN_T.lit[1] - FIN_T.lit[0])) + 0.8;
     drawPathVase(c, F, ph, f.rot, wrapK, litT, 1);
     if (t > 5.5 && t < 6.6) { var fl = Math.sin(Math.PI * (t - 5.5) / 1.1); c.fillStyle = 'rgba(255,240,210,' + 0.22 * fl + ')'; c.fillRect(0, 0, W, H); }
-    if (t > REV8 && (V8.ok & 1)) { var veil = clamp((t - REV8 - 0.35) / 1.1, 0, 1); if (veil > 0) { c.save(); c.globalAlpha = veil; paper(c, '#1e1a26', '#0a080c'); c.restore(); } drawRealVase(c, F0, t - REV8, f); }
+    if (t > REV8 && (V8.ok & 1)) { var veil = clamp((t - REV8 - 0.35) / 1.1, 0, 1); if (veil > 0) { c.save(); c.globalAlpha = veil; stage(c, 0.38); c.restore(); } drawRealVase(c, F0, t - REV8, f); }
   }
   // ── 第八版：成器之后，落成一只真实存世的梅瓶（实拍抠图在 js/vase8.js，可整体替换）──
   // 第十版：实拍随你的器形而换——梅瓶在 js/vase8.js，其余六件在 js/forms.js；只解码你自己那一件
@@ -2709,6 +2725,10 @@
     var b = new Image(); b.onload = function () { if (V8.det === b) V8.ok |= 2; }; V8.det = b; b.src = ph.detail;
   }
   if (FORM) loadPhoto();
+  function footY(r) { // 18.4：实拍抠图里器足真正落地的那一行（逐行看不透明像素），展台金线就画在这里——器稳稳立在台上，不悬空
+    if (V8.footId !== V8.id && V8.img && (V8.ok & 1)) { try { var cw = 64, ch = Math.max(8, Math.round(64 * V8.img.naturalHeight / V8.img.naturalWidth)), o = document.createElement('canvas'); o.width = cw; o.height = ch; var x = o.getContext('2d'); x.drawImage(V8.img, 0, 0, cw, ch); var d = x.getImageData(0, 0, cw, ch).data, y, i, last = ch - 1; for (y = ch - 1; y >= 0; y--) { var n = 0; for (i = 0; i < cw; i++) if (d[(y * cw + i) * 4 + 3] > 140) n++; if (n >= 2) { last = y; break; } } V8.foot = (last + 0.7) / ch; } catch (e) { V8.foot = null; } V8.footId = V8.id; }
+    var P8 = PH(); return r.y + r.h * (V8.foot || P8.prof[P8.prof.length - 1][0]);
+  }
   function photoRect(F) { var P8 = PH(), h = F.h * 1.02, w = h * P8.w / P8.h; return { x: F.cx - w / 2, y: F.y0 - h, w: w, h: h }; }
   function silAt(r, y01) { // 剪影在某高度的左右边（0 顶 1 底）
     var P = PH().prof, i = 0; while (i < P.length - 2 && P[i + 1][0] < y01) i++;
@@ -2752,6 +2772,7 @@
     var la = clamp((u - 0.2) / 1.2, 0, 1), sp = c.createRadialGradient(r.x + r.w / 2 - px * 16, r.y + r.h * 0.42, 0, r.x + r.w / 2, r.y + r.h * 0.5, r.h * 0.85);
     sp.addColorStop(0, 'rgba(255,214,160,' + 0.22 * la + ')'); sp.addColorStop(0.45, 'rgba(120,170,190,' + 0.07 * la + ')'); sp.addColorStop(1, 'rgba(255,214,160,0)'); c.fillStyle = sp; c.fillRect(0, 0, W, H);
     for (var i = 0; i < 18; i++) { var ph2 = fract(S.t * 0.05 + hash(i * 3.1)), mx = r.x + r.w * (-0.3 + 1.6 * hash(i + 11)) + Math.sin(S.t * 0.6 + i) * 6, my = r.y + r.h * (1.05 - 1.2 * ph2); glowDotOn(c, mx, my, 2.4 + 2 * hash(i + 5), '#ffe3a8', 0.5 * la * Math.sin(Math.PI * ph2)); }
+    var P8b = PH(); if (P8b) { var fyb = footY(r); stageLedge(c, fyb, r.x + r.w / 2, Math.max(r.w * 0.9, Math.min(W * 0.42, r.h * 1.4)), clamp(u / 0.8, 0, 1)); stageLight(c, r.x + r.w / 2, r.y + r.h * 0.45, r.h * 0.9, la); }
     if (wipe > 0) vaseFloor(c, r, wipe);
     // 由下往上「上釉」：金线描出剪影后，实拍一层层显出来
     if (wipe > 0) {
@@ -2784,8 +2805,7 @@
     W = w; H = h; DPR = 1;
     try {
       // 底：墨色宣纸 + 瓶后一盏暖光
-      var g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#191621'); g.addColorStop(0.62, '#121019'); g.addColorStop(1, '#0b0a0f'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-      if (grain) { c.globalAlpha = 0.7; c.fillStyle = c.createPattern(grain, 'repeat'); c.fillRect(0, 0, w, h); c.globalAlpha = 1; }
+      c.drawImage(lvBack(w, h), 0, 0); c.fillStyle = 'rgba(11,15,31,0.42)'; c.fillRect(0, 0, w, h); // 18.4：分享图与成器页同一张展台底
       var P8c = PH(), F = vaseFrame(w / 2 + 10, 0, Math.min(880 * VFIT, 560 / 1.02 * P8c.h / P8c.w)); F.y0 = 1090; /* 第十版：宽身的器收窄一点，别压到右侧图注和局部圆 */ F.cy = F.y0 - F.h / 2; var r = photoRect(F);
       var sp = c.createRadialGradient(w / 2, r.y + r.h * 0.4, 0, w / 2, r.y + r.h * 0.5, 720); sp.addColorStop(0, 'rgba(255,214,160,0.24)'); sp.addColorStop(0.5, 'rgba(90,150,170,0.08)'); sp.addColorStop(1, 'rgba(255,214,160,0)'); c.fillStyle = sp; c.fillRect(0, 0, w, h);
       // 金线双框，四角内收（与章节题签同一语言）
@@ -2794,7 +2814,7 @@
       // 题头
       spaced(c, '七 道 工 序 · 一 只 器', w / 2, 112, 24, 6, 'rgba(232,196,106,0.85)');
       // 器
-      vaseFloor(c, r, 0.8, 0.45); paintVase(c, r, 0.3, 0.9, 1);
+      stageLedge(c, footY(r), w / 2, 430, 1); vaseFloor(c, r, 0.8, 0.45); paintVase(c, r, 0.3, 0.9, 1);
       // 左：竖排题字「成器」+ 朱印
       var ph = { alpha: 1, wire: 1, fill: 1, fireDone: 1, gild: 1, polish: 1 }; clText(c, '成器', 150, 400, 128, ph, true, ['#3fb6a8', '#2f5fb0', '#e0786a', '#f0c24b', '#f6f0e2']);
       drawSeal(c, 150, 620, NAME()); // 第十一版：落款是玩家自己起的名字
@@ -3648,8 +3668,7 @@
     var cv = $('lvcv'), c = cv.getContext('2d'), w = Math.round(W * DPR), h = Math.round(H * DPR); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     c.setTransform(DPR, 0, 0, DPR, 0, 0); var L2 = LVS.lay, t = LVS.t, k, i;
     // 评委反馈 2：底子改成与关卡同一套画法——靛青水彩天、远山哑金脊线、底雾、宣纸颗粒（每次排版时画一张，逐帧只贴图）
-    if (!LVS.back || LVS.back.width !== w || LVS.back.height !== h) LVS.back = lvBack(w, h);
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(LVS.back, 0, 0); c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    stage(c, 0);
     var gl = c.createRadialGradient(W / 2, L2.Y(0.5), 0, W / 2, L2.Y(0.5), L2.rm * 2.4); gl.addColorStop(0, 'rgba(255,226,170,0.10)'); gl.addColorStop(1, 'rgba(255,226,170,0)'); c.fillStyle = gl; c.fillRect(0, 0, W, H);
     // 九段缩略
     for (k = 0; k < 9; k++) {
@@ -3705,6 +3724,27 @@
     tag(0); c.strokeStyle = 'rgba(232,196,106,0.9)'; c.lineWidth = 1.4; c.stroke();
     tag(4); c.strokeStyle = 'rgba(232,196,106,0.45)'; c.lineWidth = 0.8; c.stroke();
     spaced(c, '返回', 0, 1, 15, 10, hk ? '#fff6e2' : '#efe8da'); c.restore();
+  }
+  // 18.4 · 画面统一：首屏、起名、过场、知识卡、成器实物、目录，统一用同一张「展台底」——
+  //   关卡同一套画法（第一章的靛青夜色、水彩晕、远山哑金脊线、底雾、宣纸颗粒），只在上面加暗、加光。
+  var STB = null;
+  function stage(c, dim) {
+    var w = Math.round(W * DPR), h = Math.round(H * DPR);
+    if (!STB || STB.width !== w || STB.height !== h) STB = lvBack(w, h);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(STB, 0, 0); c.restore();
+    if (dim) { c.fillStyle = 'rgba(11,15,31,' + dim + ')'; c.fillRect(0, 0, W, H); }
+  }
+  function stageLight(c, x, y, r, k) { // 一束暖白顶光落在器上（与目录瓶后的光同色）
+    var g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,232,190,' + 0.2 * k + ')'); g.addColorStop(0.5, 'rgba(255,226,170,' + 0.06 * k + ')'); g.addColorStop(1, 'rgba(255,226,170,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  function stageLedge(c, y, cx, hw, k) { // 展台台面：半透的夜雾色 + 一道与远山脊线同款的哑金细线（替换原来的棕色木案）
+    var g = c.createLinearGradient(0, y, 0, y + Math.max(80, H * 0.5)); g.addColorStop(0, 'rgba(52,60,100,' + 0.5 * k + ')'); g.addColorStop(0.18, 'rgba(24,29,54,' + 0.62 * k + ')'); g.addColorStop(1, 'rgba(12,15,30,' + 0.8 * k + ')');
+    c.fillStyle = g; c.fillRect(-W, y, W * 3, H * 3);
+    var l = c.createLinearGradient(cx - hw, 0, cx + hw, 0); l.addColorStop(0, 'rgba(217,180,90,0)'); l.addColorStop(0.18, 'rgba(217,180,90,' + 0.62 * k + ')'); l.addColorStop(0.82, 'rgba(217,180,90,' + 0.62 * k + ')'); l.addColorStop(1, 'rgba(217,180,90,0)');
+    c.fillStyle = l; c.fillRect(cx - hw, y - 0.6, hw * 2, 1.2);
+  }
+  function stageSnow(c, t, k, n) { // 细雪：与第一章、目录同样的慢落白点
+    for (var i = 0; i < (n || 36); i++) { var px = fract(hash(i * 1.7) + Math.sin(t * 0.2 + i) * 0.01) * W, py = fract(hash(i + 9.1) + t * 0.012 * (0.5 + hash(i + 4))) * H, rs = 0.8 + 1.5 * hash(i + 2); c.fillStyle = 'rgba(244,238,226,' + (0.16 + 0.28 * hash(i + 5)) * k + ')'; c.beginPath(); c.arc(px, py, rs, 0, 6.2832); c.fill(); }
   }
   function lvBack(w, h) { // 用关卡的天空画法画一张目录底：第一章的靛青夜色（与标题页同一色调）
     var cv = document.createElement('canvas'); cv.width = w; cv.height = h; var cx = cv.getContext('2d'); cx.setTransform(DPR, 0, 0, DPR, 0, 0);
